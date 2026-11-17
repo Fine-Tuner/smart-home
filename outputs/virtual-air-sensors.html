@@ -1,0 +1,205 @@
+<div id="virtual-air-sensors">
+  <div class="vas-heading">
+    <h2>가상 센서 배치 실험</h2>
+    <span class="text-small text-muted">예시 집 · 방별 평균 CO₂ (ppm) · 다구역 모델 · CFD 아님</span>
+  </div>
+  <div class="vas-controls">
+    <div>
+      <div class="form-label">가상 센서 위치</div>
+      <div class="viz-row">
+        <label class="form-check"><input class="form-check-input" type="checkbox" data-room="0"><span class="form-check-label">침실</span></label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" data-room="1" checked><span class="form-check-label">거실</span></label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" data-room="2"><span class="form-check-label">서재</span></label>
+      </div>
+    </div>
+    <div class="viz-row">
+      <label class="form-check"><input id="vas-door" class="form-check-input" type="checkbox" checked><span class="form-check-label">방문 열림</span></label>
+      <label class="form-check"><input id="vas-window" class="form-check-input" type="checkbox" checked><span class="form-check-label">거실 환기창 열림</span></label>
+    </div>
+    <div class="viz-controls">
+      <label class="form-label" for="vas-model">모델이 가정하는 공기 교환량
+        <select id="vas-model" class="form-select">
+          <option value="1">가상 집의 실제값과 같음</option>
+          <option value="0.5">실제값의 절반으로 과소평가</option>
+          <option value="1.5">실제값의 1.5배로 과대평가</option>
+        </select>
+      </label>
+    </div>
+    <div>
+      <label class="form-label" for="vas-time">시뮬레이션 시간 <span id="vas-time-value" class="tabular-nums">45분</span></label>
+      <input id="vas-time" class="form-range" type="range" min="0" max="120" value="45" step="1">
+    </div>
+  </div>
+  <div id="vas-map"></div>
+  <div class="viz-row vas-result" aria-live="polite">
+    <span>센서 <strong id="vas-count" class="tabular-nums"></strong>개</span>
+    <span>전체 방 추정 오차 <strong id="vas-error" class="tabular-nums"></strong> ppm <span class="text-small text-muted">RMSE</span></span>
+  </div>
+  <div class="text-small text-muted">외기 420 ppm · 서재 1명 · 센서 잡음 표준편차 35 ppm · 초기 농도는 추정기에 비공개</div>
+</div>
+<style>
+  #virtual-air-sensors { display: grid; gap: calc(var(--font-size-base) * 1); color: var(--foreground); }
+  #virtual-air-sensors .vas-heading { display: grid; gap: calc(var(--font-size-base) * .25); padding-right: 90px; }
+  #virtual-air-sensors .vas-controls { display: grid; gap: calc(var(--font-size-base) * .75); }
+  #virtual-air-sensors .vas-result { gap: calc(var(--font-size-base) * 1.5); }
+  #virtual-air-sensors #vas-map { min-width: 0; }
+  #virtual-air-sensors .vas-diagram { display: block; width: 100%; color: var(--foreground); }
+  #virtual-air-sensors .vas-diagram text { fill: var(--foreground); font-family: inherit; font-size: inherit; }
+  #virtual-air-sensors .vas-diagram .muted-label { fill: var(--muted-foreground); }
+  #virtual-air-sensors strong { font-weight: 500; }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('virtual-air-sensors');
+  const $ = selector => root.querySelector(selector);
+  const roomInputs = [...root.querySelectorAll('[data-room]')];
+  const roomNames = ['침실', '거실', '서재'];
+  const volumes = [36, 60, 30];
+  const defaults = { sensors: [false, true, false], doors: true, window: true, factor: 1, minute: 45 };
+  let settings = { ...defaults, sensors: [...defaults.sensors] };
+  let history;
+
+  // Educational multizone model, not a CFD solver. Each room is perfectly mixed.
+  // Units: m³, h, ppm. The paired inter-room exchanges conserve contaminant mass.
+  // The known occupant emits 0.018 m³ CO₂ per hour into the study.
+  // The estimator receives only selected, noisy sensors and known source/controls.
+  function matrix(doors, windowOpen, factor) {
+    const exchange = (doors ? 60 : 0.3) * factor;
+    const outdoor = [5.4, 15 + (windowOpen ? 100 : 0), 4.5].map(q => q * factor);
+    const F = Array.from({length: 3}, () => [0, 0, 0]);
+    for (let i = 0; i < 3; i++) F[i][i] = 1 - outdoor[i] / volumes[i] / 60;
+    for (const [a, b] of [[0, 1], [1, 2]]) {
+      F[a][b] += exchange / volumes[a] / 60;
+      F[a][a] -= exchange / volumes[a] / 60;
+      F[b][a] += exchange / volumes[b] / 60;
+      F[b][b] -= exchange / volumes[b] / 60;
+    }
+    return F;
+  }
+  function transpose(A) { return A[0].map((_, i) => A.map(row => row[i])); }
+  function multiply(A, B) {
+    return A.map(row => B[0].map((_, j) => row.reduce((sum, value, k) => sum + value * B[k][j], 0)));
+  }
+  function advance(x, F) {
+    return F.map((row, i) => row.reduce((sum, value, k) => sum + value * x[k], 0) + (i === 2 ? 10 : 0));
+  }
+  function simulate(config) {
+    const truthF = matrix(config.doors, config.window, 1);
+    const modelF = matrix(config.doors, config.window, config.factor);
+    let truth = [80, 80, 680]; // Concentrations above outdoor 420 ppm.
+    let estimate = [80, 80, 80];
+    let covariance = [[160000, 0, 0], [0, 160000, 0], [0, 0, 160000]];
+    let seed = 4919;
+    function random() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return (seed + 1) / 4294967297; }
+    function noise() { return Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random()) * 35; }
+    const result = [];
+    for (let t = 0; t <= 120; t++) {
+      if (t > 0) {
+        truth = advance(truth, truthF);
+        estimate = advance(estimate, modelF);
+        covariance = multiply(multiply(modelF, covariance), transpose(modelF));
+        for (let i = 0; i < 3; i++) covariance[i][i] += 16;
+      }
+      // Generate every room's noise regardless of placement, for fair comparisons.
+      const measurements = truth.map(value => value + noise());
+      for (let sensor = 0; sensor < 3; sensor++) {
+        if (!config.sensors[sensor]) continue;
+        const variance = covariance[sensor][sensor] + 35 * 35;
+        const gain = covariance.map(row => row[sensor] / variance);
+        const residual = measurements[sensor] - estimate[sensor];
+        const measuredRow = [...covariance[sensor]];
+        estimate = estimate.map((value, i) => value + gain[i] * residual);
+        covariance = covariance.map((row, i) => row.map((value, j) => value - gain[i] * measuredRow[j]));
+      }
+      result.push({
+        truth: truth.map(value => value + 420),
+        estimate: estimate.map(value => value + 420),
+        measurements: measurements.map(value => value + 420),
+        error: Math.sqrt(truth.reduce((sum, value, i) => sum + (value - estimate[i]) ** 2, 0) / 3)
+      });
+    }
+    return result;
+  }
+
+  function restore(value) {
+    if (!value || typeof value !== 'object') return;
+    settings = {
+      sensors: Array.isArray(value.sensors) && value.sensors.length === 3 ? value.sensors.map(Boolean) : [...defaults.sensors],
+      doors: typeof value.doors === 'boolean' ? value.doors : defaults.doors,
+      window: typeof value.window === 'boolean' ? value.window : defaults.window,
+      factor: [0.5, 1, 1.5].includes(Number(value.factor)) ? Number(value.factor) : defaults.factor,
+      minute: Number.isFinite(Number(value.minute)) ? Math.max(0, Math.min(120, Math.round(Number(value.minute)))) : defaults.minute
+    };
+    roomInputs.forEach((input, i) => input.checked = settings.sensors[i]);
+    $('#vas-door').checked = settings.doors;
+    $('#vas-window').checked = settings.window;
+    $('#vas-model').value = settings.factor;
+    $('#vas-time').value = settings.minute;
+  }
+  function save() {
+    if (window.openai?.setWidgetState) window.openai.setWidgetState({
+      modelContent: { ...settings, simulation: 'three-zone-co2-educational', sensorRooms: roomNames.filter((_, i) => settings.sensors[i]) },
+      privateContent: null
+    }).catch(() => {});
+  }
+  function render() {
+    const snapshot = history[settings.minute];
+    $('#vas-time-value').textContent = settings.minute + '분';
+    $('#vas-count').textContent = settings.sensors.filter(Boolean).length;
+    $('#vas-error').textContent = Math.round(snapshot.error);
+    const width = Math.max(280, $('#vas-map').clientWidth || 700);
+    const stacked = width < 590;
+    const gap = stacked ? 38 : 30;
+    const boxWidth = stacked ? width - 56 : (width - 2 * gap - 4) / 3;
+    const boxHeight = 136;
+    const height = stacked ? 3 * boxHeight + 2 * gap + 4 : boxHeight + 4;
+    const locations = roomNames.map((_, i) => ({ x: stacked ? 28 : 2 + i * (boxWidth + gap), y: stacked ? 2 + i * (boxHeight + gap) : 2 }));
+    const connectors = [0, 1].map(i => {
+      const a = locations[i], b = locations[i + 1];
+      const x1 = stacked ? width / 2 : a.x + boxWidth;
+      const y1 = stacked ? a.y + boxHeight : boxHeight / 2;
+      const x2 = stacked ? width / 2 : b.x;
+      const y2 = stacked ? b.y : boxHeight / 2;
+      const mark = settings.doors ? '↔' : '·';
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--border)" stroke-width="1"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2+5}" text-anchor="middle">${mark}</text>`;
+    }).join('');
+    const rooms = roomNames.map((name, i) => {
+      const {x, y} = locations[i];
+      const opacity = Math.max(.035, Math.min(.22, (snapshot.truth[i] - 420) / 7000));
+      const measured = settings.sensors[i] ? `센서 ${Math.round(snapshot.measurements[i])} ppm` : '센서 없음';
+      return `<g>
+        <rect x="${x}" y="${y}" width="${boxWidth}" height="${boxHeight}" fill="var(--viz-series-1)" fill-opacity="${opacity}"/>
+        <rect x="${x}" y="${y}" width="${boxWidth}" height="${boxHeight}" fill="none" stroke="var(--border)" stroke-width="1"/>
+        <text x="${x+14}" y="${y+25}" font-weight="500">${name} · ${volumes[i]} m³</text>
+        <text x="${x+14}" y="${y+55}">가상 정답 ${Math.round(snapshot.truth[i])}</text>
+        <text x="${x+14}" y="${y+81}" class="muted-label">${measured}</text>
+        <text x="${x+14}" y="${y+109}">모델 추정 ${Math.round(snapshot.estimate[i])}</text>
+      </g>`;
+    }).join('');
+    $('#vas-map').innerHTML = `<svg class="vas-diagram" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="vas-svg-title vas-svg-desc">
+      <title id="vas-svg-title">${settings.minute}분 후 방별 CO₂ 비교, 단위 ppm</title>
+      <desc id="vas-svg-desc">${roomNames.map((name,i) => `${name}: 가상 정답 ${Math.round(snapshot.truth[i])}, 모델 추정 ${Math.round(snapshot.estimate[i])}, ${settings.sensors[i] ? '센서 설치' : '센서 없음'}`).join('. ')}. 공기 교환은 침실과 거실, 거실과 서재 사이에서 일어납니다.</desc>
+      ${connectors}${rooms}</svg>`;
+  }
+  function update(recompute) {
+    if (recompute) history = simulate(settings);
+    render();
+    save();
+  }
+  roomInputs.forEach((input, i) => input.addEventListener('change', () => { settings.sensors[i] = input.checked; update(true); }));
+  $('#vas-door').addEventListener('change', event => { settings.doors = event.target.checked; update(true); });
+  $('#vas-window').addEventListener('change', event => { settings.window = event.target.checked; update(true); });
+  $('#vas-model').addEventListener('change', event => { settings.factor = Number(event.target.value); update(true); });
+  $('#vas-time').addEventListener('input', event => { settings.minute = Number(event.target.value); update(false); });
+  restore(window.openai?.widgetState?.modelContent);
+  history = simulate(settings);
+  render();
+  window.addEventListener('openai:set_globals', event => {
+    const incoming = event.detail?.globals?.widgetState;
+    if (incoming) { restore(incoming.modelContent); history = simulate(settings); render(); }
+  });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => render()).observe($('#vas-map'));
+  // Numerical inspection hook; contains no sensor observations from a real home.
+  root.airModel = { simulate, matrix };
+})();
+</script>
