@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Airflow Lab · 3D 실측 비교</title><link rel="stylesheet" href="minibat.css"><script src="minibat.js" defer></script></head>
+<body>
+<header><a href="/">← 2D 센서 실험실</a><a href="/twinhouse3d.html">주택 전체 3D</a><a href="/twinhouse.html">여러 방 주택의 실측 비교 →</a><span>MINIBAT / 공개 실측 벤치마크</span></header>
+<main>
+<div class="intro"><div><p class="eyebrow">AIRFLOW LAB · 3D</p><h1>계산한 흐름을,<br>측정한 흐름과 비교합니다.</h1><p>3.10 × 3.10 × 2.50 m 시험실 · 등온 급기 1.67 m/s · 3성분 유속</p></div><div class="note"><strong id="result-state">가정을 명시한 첫 기준 모델</strong><p id="result-note">배기 위치·차폐판 일부 치수·유입 난류는 구현 가정입니다. 수렴과 실측 오차를 확인하며, 정확도 검증 완료를 뜻하지 않습니다.</p></div></div>
+<p id="status" role="status">3D 결과를 불러오고 있습니다…</p>
+<section class="stats"><div><span>실제 3D 계산 셀</span><strong id="cells">—</strong></div><div><span>비교 측정점 / 원본 행</span><strong id="points">—</strong></div><div><span>벡터 RMSE</span><strong id="rmse">—</strong></div><div><span>RMSE / 급기 속도</span><strong id="relative">—</strong></div></section>
+<section class="viewer">
+<div class="toolbar"><label>측정면 <select id="plane"><option value="all">전체 5개 면</option><option>M1</option><option>T1</option><option>T2</option><option>T3</option><option>T4</option></select></label><label>표시 <select id="mode"><option value="observed">실측 속력</option><option value="predicted">같은 위치의 CFD 속력</option><option value="error">벡터 오차</option><option value="field">방 전체 CFD 유동</option></select></label><label><input type="checkbox" id="focus" checked> 측정 영역 확대</label><button id="reset" type="button">시점 초기화</button></div>
+<canvas id="view" aria-label="마우스로 회전 가능한 3차원 방과 유속 측정점"></canvas>
+<div class="legend"><span>드래그: 회전 · 휠: 확대</span><span id="color-label">속력</span><i></i><span id="color-range">—</span></div>
+<p class="help">실측은 천장 근처의 5개 평면에 한정됩니다. ‘방 전체 CFD 유동’은 계산 셀 일부를 표시하며 실측이 아닙니다.</p>
+</section>
+<section><h2>측정면별 비교</h2><div class="table-wrap"><table><thead><tr><th>측정면</th><th>비교 / 원본</th><th>x RMSE</th><th>y RMSE</th><th>z RMSE</th><th>벡터 RMSE</th></tr></thead><tbody id="metrics"></tbody></table></div><p class="help">단위 m/s. 벡터 RMSE = √평균(Δu² + Δv² + Δw²). 측정 불확도는 논문상 0.05 m/s입니다. 이는 자동 합격 기준이 아닙니다.</p></section>
+<section><h2>성분별 실측과 계산</h2><img id="comparison" src="/minibat-coarse.png" alt="3방향 유속의 실측값과 CFD 예측값 산점도"><p class="help">대각선에 가까울수록 일치합니다. 측정값을 입력 경계조건에 맞춰 보정하지 않았습니다.</p></section>
+<details open><summary>계산 가정과 측정 범위</summary><ul id="assumptions"></ul><p id="mesh-warning"></p><p id="excluded"></p><p>온도·CO₂의 실측 비교와 격자 독립성 검증은 이 결과에 포함되지 않습니다. 기존 2D CO₂ 센서 실험과 별개입니다.</p></details>
+<footer><p>Gresse, Teddy (2020), MINIBAT data, V3 · <a href="https://data.mendeley.com/datasets/hp2cx64vw6/3" target="_blank" rel="noreferrer">데이터 원본</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · <a href="https://doi.org/10.1016/j.dib.2020.105382" target="_blank" rel="noreferrer">실험 논문</a></p><p>변경: 원본 XLSX를 변환하고 측정 범위를 벗어난 행을 비교에서 제외. 원본 보존. CFD는 이 프로젝트의 계산입니다.</p></footer>
+</main></body></html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Airflow Lab · 가상 센서 실험실</title>
+  <link rel="stylesheet" href="style.css"><script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div><div class="eyebrow">AIRFLOW LAB <span>01 / BENCHMARK ROOM</span></div><h1>흐름을 알고, 센서를 줄이다.</h1><p>실측과 비교한 CFD 흐름 위에서 동적 환경과 센서 배치를 시험합니다.</p></div>
+  <div class="scope">9 × 3 m 단면<br><strong>2D · 등온 · 가상 CO₂</strong><br><a href="/minibat.html">단일 시험실 3D 비교 →</a><br><a href="/twinhouse3d.html">주택 전체 3D · 실측 비교 →</a><br><a href="/twinhouse-rom.html">POD + Kalman 실측 비교 →</a> · <a href="/twinhouse.html">구역 평균 비교 →</a><br><a href="/apt-guide.html">오늘의 아파트 난방·환기 가이드 →</a></div>
+</header>
+<main>
+  <aside>
+    <form id="conditions">
+      <div class="section-heading"><span class="step">01</span><h2>환경 변화</h2></div>
+      <p class="help">조건은 60분짜리 시나리오에 적용됩니다.</p>
+      <div class="field-pair">
+        <label>처음 급기<select name="flow_before"><option value="0.5">기준의 0.5배</option><option value="1" selected>기준 풍량</option><option value="1.5">기준의 1.5배</option></select></label>
+        <label>변경 후<select name="flow_after"><option value="0.5" selected>기준의 0.5배</option><option value="1">기준 풍량</option><option value="1.5">기준의 1.5배</option></select></label>
+      </div>
+      <label>풍량 변경 시점 <output for="flow-minute">30분</output><input id="flow-minute" name="flow_minute" type="range" min="5" max="55" value="30" data-unit="분"></label>
+      <hr>
+      <div class="field-pair">
+        <label>처음 CO₂ 발생량<input name="rate_before" aria-label="처음 CO2 발생량 L/h" type="number" min="0" max="72" value="18"><small>L/h</small></label>
+        <label>변경 후 발생량<input name="rate_after" aria-label="변경 후 CO2 발생량 L/h" type="number" min="0" max="72" value="36"><small>L/h</small></label>
+      </div>
+      <label>발생원 변경 시점 <output for="source-minute">15분</output><input id="source-minute" name="source_minute" type="range" min="5" max="55" value="15" data-unit="분"></label>
+      <label>새 위치 · 가로 x <output for="source-x">6.5 m</output><input id="source-x" name="source_x" type="range" min="0.5" max="8.5" step="0.1" value="6.5" data-unit=" m"></label>
+      <label>새 위치 · 천장에서 아래로 y <output for="source-y">1.6 m</output><input id="source-y" name="source_y" type="range" min="0.3" max="2.7" step="0.1" value="1.6" data-unit=" m"></label>
+      <details><summary>센서와 모델의 불확실성</summary>
+        <label>센서 잡음 표준편차 <output for="noise">25 ppm</output><input id="noise" name="noise" type="range" min="0" max="100" step="5" value="25" data-unit=" ppm"></label>
+        <label>추정기가 가정하는 이류량 <output for="model-factor">1배</output><input id="model-factor" name="model_factor" type="range" min="0.75" max="1.25" step="0.05" value="1" data-unit="배"></label>
+      </details>
+      <button id="apply" class="primary" type="submit">조건 적용</button>
+    </form>
+    <section class="sensor-section">
+      <div class="section-heading"><span class="step">02</span><h2>센서 배치</h2></div>
+      <p class="help">후보 지점을 눌러 센서를 켜거나 끕니다.</p>
+      <div id="sensor-buttons" class="sensor-grid" role="group" aria-label="가상 센서 선택"></div>
+      <label>허용 추정 오차 <output for="target">25 ppm</output><input id="target" type="range" min="5" max="150" step="5" value="25" data-unit=" ppm"></label>
+      <button id="optimize" type="button">최소 배치 찾기 <span>후보 9개 · 최대 4개</span></button>
+      <p id="placement" class="placement" aria-live="polite">독립된 탐색 시나리오 3개로 배치를 고릅니다.</p>
+    </section>
+  </aside>
+  <div class="workspace">
+    <div class="stats">
+      <div><span>유속 실측 NRMSE / 급기 속도</span><strong id="benchmark-error">—</strong><small>CO₂ 실측 검증과는 별개</small></div>
+      <div><span>현재 센서</span><strong id="sensor-count">—</strong><small>선택한 센서만 추정기에 전달</small></div>
+      <div><span>현재 시나리오 추정 오차 P95</span><strong id="scenario-error">—</strong><small>처음 2분 제외 · 공간 RMSE</small></div>
+    </div>
+    <div class="timeline">
+      <button id="play" type="button" aria-label="시나리오 재생">▶ 재생</button>
+      <div><label for="time">시나리오 시간 <strong id="time-label">35:00</strong></label><input id="time" type="range" min="0" max="120" value="70"></div>
+      <label class="check"><input type="checkbox" id="vectors" checked>흐름 표시</label>
+    </div>
+    <div id="event-state" class="event-state" aria-live="polite">계산 환경을 준비하고 있습니다.</div>
+    <section class="map-panel">
+      <div class="map-heading"><h2>가상 정답</h2><span>전체 공간 · 보존형 CO₂ 수송 계산</span></div>
+      <canvas id="truth-map" role="img" aria-label="CFD 흐름 위에서 계산한 가상 CO2 농도와 센서 위치"></canvas>
+      <div class="map-heading"><h2>센서 + 모델 추정</h2><span id="frame-error">—</span></div>
+      <canvas id="estimate-map" role="img" aria-label="선택된 센서만 사용한 CO2 공간 추정"></canvas>
+      <div class="legend"><span><i class="sensor-dot"></i>센서</span><span><i class="source-dot"></i>CO₂ 발생원</span><span class="color-key"><span id="scale-min">420</span><i></i><span id="scale-max">— ppm</span></span></div>
+    </section>
+    <section class="error-panel"><div class="map-heading"><h2>시간에 따른 공간 추정 오차</h2><span>RMSE · ppm</span></div><canvas id="error-chart" role="img" aria-label="시간별 추정 오차와 허용 오차"></canvas></section>
+    <details class="evidence"><summary>실측 비교와 이 실험의 범위</summary>
+      <p id="validation-summary"></p><img src="/benchmark.png" alt="IEA Annex 20 실측 4개 유속 프로파일과 두 격자의 OpenFOAM 결과 비교" loading="lazy">
+      <ul>
+        <li>공개 실측은 축소 실험의 정규화된 유속입니다. 방 안 CO₂ 실측은 포함하지 않습니다.</li>
+        <li>풍량별 정상 CFD 세 결과를 전환합니다. CO₂는 계속 변하지만, 전환 순간의 비정상 유동·열 부력·창문·가구는 계산하지 않습니다.</li>
+        <li>최소 배치는 지정한 후보 9곳·시나리오 3개·오차 기준 안에서만 성립합니다. 현재 화면 시나리오는 배치 선택에 사용하지 않습니다.</li>
+        <li>표시된 공간 RMSE는 방의 평균적인 추정 오차입니다. 국소 최대 농도나 건강 안전 기준을 보증하지 않습니다.</li>
+      </ul>
+      <a href="https://www.en.build.aau.dk/web/cfd-benchmarks/two-dimensional-benchmark-test" target="_blank" rel="noreferrer">실측 데이터 출처 ↗</a>
+    </details>
+  </div>
+</main>
+<div id="status" role="status" aria-live="polite">초기 계산 중…</div>
+<footer>OpenFOAM 2412 · k–ε RANS · 보존형 수송 · POD / Kalman 추정 · 로컬 실험 환경</footer>
+</body>
+</html>

@@ -1,0 +1,96 @@
+{
+  "dataset": "Twin House Experiment IEA EBC Annex 71",
+  "authors": [
+    "Matthias Kersken",
+    "Paul Strachan"
+  ],
+  "doi": "10.24406/fordatis/76.2",
+  "version": 2,
+  "published": "2020-06-23",
+  "downloaded": "2026-11-17",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "landing_url": "https://fordatis.fraunhofer.de/handle/fordatis/161.2",
+  "timestamp_timezone": "fixed CET UTC+01:00, no DST",
+  "files": [
+    {
+      "file": "CONCENTRATION_10Min.xlsx",
+      "archive": "extended.zip",
+      "member": "04_Data_Extended_Experiment/TracerGas/CONCENTRATION_10Min.xlsx",
+      "sha256": "1fbf7a64f07b516e2074e0678ace22c83c03d7969cf14f90f494dbc228f39d85",
+      "bytes": 2043140
+    },
+    {
+      "file": "Twin_house_O5_exp2_full1_10min.xlsx",
+      "archive": "extended.zip",
+      "member": "04_Data_Extended_Experiment/Experiment2 - open/Twin_house_O5_exp2_full1_10min.xlsx",
+      "sha256": "09962f1e56d6123897460cc5b1abb9c72357118973c9da8a9970dd35a6d20ec7",
+      "bytes": 6542471
+    },
+    {
+      "file": "Twin_house_weather_exp2_10min_compensated.xlsm",
+      "archive": "extended.zip",
+      "member": "04_Data_Extended_Experiment/Weather Data/Twin_house_weather_exp2_10min_compensated.xlsm",
+      "sha256": "ec88a9f2a5ae12c201896cc022c68c506c537d9693fb1353f8dc0cb8f2c080fa",
+      "bytes": 2259960
+    },
+    {
+      "file": "Plans_TwinHouses.pdf",
+      "archive": "additional.zip",
+      "member": "02_Additional Documents/Geometry/Plans_TwinHouses.pdf",
+      "sha256": "4cc6827bb55578c1a0fea6599bae99b0c6e6ed6e3c3db214e9ddd70af85fa6be",
+      "bytes": 35327
+    },
+    {
+      "file": "Measurement Channel List.xlsx",
+      "archive": "additional.zip",
+      "member": "02_Additional Documents/Instrumentation/Measurement Channel List.xlsx",
+      "sha256": "2fe6716316f2e4941a81ee8dc04dad48fdb18879b1161d017b5ec81ecfe1ef3a",
+      "bytes": 42811
+    },
+    {
+      "file": "twinhouse-spec.pdf",
+      "archive": null,
+      "member": null,
+      "sha256": "0cfdc5d5a0a73362b4195ed53c5ca95493c7b2a50c64d10a14403047f73d5180",
+      "bytes": 7110681
+    },
+    {
+      "file": "Twin_house_O5_exp2_full2_10min.xlsx",
+      "archive": "extended.zip",
+      "member": "04_Data_Extended_Experiment/Experiment2 - open/Twin_house_O5_exp2_full2_10min.xlsx",
+      "sha256": "3cd221d1302e0195bd2af8ecdce63f09aae934b6ec3738671710022873ead79c",
+      "bytes": 10069716
+    },
+    {
+      "file": "CONCENTRATION_60Min.xlsx",
+      "archive": "extended.zip",
+      "member": "04_Data_Extended_Experiment/TracerGas/CONCENTRATION_60Min.xlsx",
+      "sha256": "859c35336dbb55958c46119f6f507bbafc8582f84ccc54951fb12ca39ca9d8c5",
+      "bytes": 381686
+    },
+    {
+      "file": "04_RoofStructure Model.pdf",
+      "archive": "additional.zip",
+      "member": "02_Additional Documents/Geometry/04_RoofStructure Model.pdf",
+      "sha256": "e1206838641840044e8620ffd0835e6081fe9896d1142f7f3a411f467f342dae",
+      "bytes": 51717
+    }
+  ],
+  "archives": [
+    {
+      "file": "extended.zip",
+      "url": "https://fordatis.fraunhofer.de/bitstream/fordatis/161.2/5/04_Data_Extended_Experiment.zip",
+      "sha256": "73183bda3bed2caa0e6099d6aa1c40edfed29e0e81678c29ab3ebea9722355e9",
+      "bytes": 53674589
+    },
+    {
+      "file": "additional.zip",
+      "url": "https://fordatis.fraunhofer.de/bitstream/fordatis/161.2/3/02_Additional%20Documents.zip",
+      "sha256": "08e7d39cd5e3eb06821f60cc0f809926d3d8badd48798ce66dbb33f08bce5da9",
+      "bytes": 313280733
+    }
+  ],
+  "specification_url": "https://fordatis.fraunhofer.de/bitstream/fordatis/161.2/2/01_Experimental%20specification%20BESmodVAL_annex71_final_v1_0.pdf",
+  "note": "Publisher-prepared measurements; repository metadata rawdata=false. Selected files preserved byte-for-byte; archive CRC checked by 7zz during extraction."
+}

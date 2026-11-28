@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오늘의 난방·환기 가이드</title><link rel="stylesheet" href="minibat.css"><style>
+.form{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;margin:10px 0 6px}.form label{display:flex;flex-direction:column;gap:4px}.form input,.form select{font:inherit;padding:6px 10px;border:1px solid #bdcbc5;border-radius:5px;background:#fff;width:130px;margin:0}
+.stats strong{font-variant-numeric:tabular-nums}.stats small{display:block;color:#65767b;font-size:13px;margin-top:4px}.action{font-size:15px;font-weight:550;color:#1e363c;margin-top:8px;display:block}
+.tier{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;margin-left:6px;vertical-align:middle}.t1{background:#dfefe6;color:#245d4c}.t2{background:#f1e6d8;color:#875e30}
+#week svg{width:100%;height:auto;display:block}.hours{display:grid;grid-template-columns:repeat(13,minmax(44px,1fr));gap:4px;overflow-x:auto}.hours div{background:#fff;border:1px solid #d7ded7;border-radius:6px;padding:6px 4px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}.hours .ok{border-color:#7fb8a0}.hours .bad{background:#f6e7e1;border-color:#e0b8aa}.hours .best{background:#dfefe6;border:2px solid #167d67}.hours b{display:block;font-size:13px}
+#error{color:#a34932}details{margin:30px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #e0e5df;padding:8px;text-align:left;vertical-align:top}
+@media(max-width:700px){.stats{grid-template-columns:1fr}.intro{grid-template-columns:1fr}}
+</style><script src="apt-guide.js" defer></script></head><body>
+<header><a href="/">← 실험실</a><span>KOREAN APARTMENT / PUBLIC-DATA GUIDE</span></header><main>
+<div class="intro"><div><p class="eyebrow">TODAY · HEATING &amp; VENTILATION</p><h1>오늘의 난방·환기 가이드</h1><p>센서 없이 공개 자료(서울 개별난방 아파트 571곳의 2023년 월별 가스, 기상·미세먼지 예보, 30년 평년기온)만으로 계산합니다.</p></div>
+<div class="note"><strong>단지 평균 기준의 안내입니다.</strong><p>같은 유형 단지들의 평균 반응으로 계산합니다. 층·방향·생활 습관에 따른 우리 집만의 차이는 반영하지 않습니다. 켜는 시각과 방별 조언은 아직 제공하지 않습니다.</p></div></div>
+<form class="form" id="form"><label>전용면적(㎡)<input name="area" type="number" min="20" max="300" step="1" value="84"></label><label>준공연도<input name="year" type="number" min="1960" max="2030" step="1" value="2005"></label><label>분양형태<select name="tenure"><option>분양</option><option>임대</option><option>기타</option></select></label><label>가스 단가(원/MJ, 선택)<input name="price" type="number" min="0" max="1000" step="0.01" placeholder="고지서 참고"></label><button type="submit">다시 계산</button></form>
+<p id="status" role="status">예보를 불러오는 중입니다…</p><p id="error" role="alert"></p>
+<section class="stats">
+<div><span>난방 기간 <i class="tier t1">자료 추정</i></span><strong id="season">—</strong><small id="season-detail"></small></div>
+<div><span>오늘 난방 수요 <i class="tier t1">자료 추정</i></span><strong id="today">—</strong><small id="today-detail"></small></div>
+<div><span>설정온도 1°C 낮추면 <i class="tier t2">자료 + 도일법 가정</i></span><strong id="setpoint">—</strong><small id="setpoint-detail"></small></div>
+<div><span>환기 추천 시각 <i class="tier t2">예보 + 물리 계산</i></span><strong id="vent">—</strong><small id="vent-detail"></small></div>
+</section>
+<section><h2>앞으로 7일 난방 수요</h2><p id="week-summary"></p><div id="week"></div><p class="help plain">막대는 예보 기온으로 계산한 하루 난방 가스(kWh), 점선은 같은 날짜의 평년(1996–2025) 값입니다. 급탕·취사 기저 사용량은 빠져 있습니다.</p></section>
+<section><h2>오늘 시간대별 환기 조건 (09–21시)</h2><div class="hours" id="hours"></div><p class="help plain">위 숫자는 PM2.5(µg/m³), 아래는 기온(°C)입니다. 초록 테두리는 PM2.5 35 이하·PM10 80 이하(환경부 예보 "보통" 상한)인 시각, 진한 칸은 그중 가장 따뜻한 추천 시각입니다.</p></section>
+<details><summary>근거와 한계</summary><table><thead><tr><th>항목</th><th>근거</th><th>한계</th></tr></thead><tbody>
+<tr><td>난방 기간, 오늘·7일 수요</td><td>서울 개별난방 아파트 571곳의 2023년 월별 가스를 기온에 회귀. 균형온도 17°C는 자료에서 추정(단지별 중앙값 16.5°C).</td><td>단지 평균이며 2023년 한 해, 서울 한 지점 기온. 2021 자료와의 교차 확인 실패로 절대값은 잠정치.</td></tr>
+<tr><td>설정온도 1°C</td><td>위 회귀의 난방 기울기 + "설정온도가 1°C 내려가면 균형온도도 1°C 내려간다"는 표준 도일법 가정.</td><td>가정 자체는 실측으로 검증하지 않음. 비율로 보는 것이 안전.</td></tr>
+<tr><td>환기 시각·비용</td><td>Open-Meteo 미세먼지(CAMS)·기온 예보, 공기 열용량 계산.</td><td>CAMS는 해상도가 거친 전지구 모델로 에어코리아 공식 예보가 아님. 10분 맞통풍을 공기 1–3회 교체로 가정. 벽·가구가 식는 손실은 제외.</td></tr>
+</tbody></table><p id="assumptions"></p></details>
+<footer><p id="sources"></p><p>방법: 저장소의 docs/apt-guide-protocol.md, docs/apt-guide.md ·<a href="/api/apt-guide" target="_blank">계산 결과 JSON</a></p></footer>
+</main></body></html>

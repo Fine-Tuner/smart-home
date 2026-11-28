@@ -1,0 +1,14 @@
+[project]
+name = "indoor-air-lab"
+version = "0.1.0"
+description = "Measured airflow benchmark and dynamic virtual sensor laboratory"
+requires-python = ">=3.12"
+dependencies = [
+  "numpy==2.5.5",
+  "scipy==1.18.1",
+  "xlrd==2.0.2",
+  "matplotlib==3.11.2",
+  "openpyxl==3.1.5",
+  "gmsh==4.15.1",
+]
+

@@ -1,0 +1,20 @@
+{
+  "dataset": "10.17632/hp2cx64vw6.3",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "retrieved_at_utc": "2026-11-17T15:19:06.327030+00:00",
+  "files": [
+    {
+      "file": "minibat-v3.zip",
+      "url": "https://data.mendeley.com/public-api/zip/hp2cx64vw6/download/3",
+      "bytes": 1834296,
+      "sha256": "22e684a4b39f4ec48033b2631ee2f6a308010ca81a5ccf91249b7b98b7d25c6b"
+    },
+    {
+      "file": "metadata-v3.json",
+      "url": "https://data.mendeley.com/public-api/datasets/hp2cx64vw6",
+      "bytes": 26951,
+      "sha256": "5644c6d1fde4e5352c01e383b1e47c53a029ffb8fec489689c51971cadd10d12"
+    }
+  ]
+}

@@ -30,6 +30,8 @@ Illinois 주택 32곳의 총 41주 측정이며, 9곳에는 whole-house mechanic
 
 현재 검토할 링크는 [Mendeley v3](https://data.mendeley.com/datasets/hp2cx64vw6/3)이며, 원논문은 v1 DOI를 가리킨다. 직접 접근 확인은 [v1, DOI 10.17632/hp2cx64vw6.1](https://data.mendeley.com/datasets/hp2cx64vw6/1)의 공개 기록·Download All·CC BY 4.0에 대해 수행했다. 파일 형식은 논문과 저장소 설명에 따른 것이며, 직접 다운로드 요청이 403으로 막혀 원본 XLSX 바이트나 전체 용량, v1과 v3의 파일 차이는 이번 조사에서 확인하지 못했다.
 
+후속 확인: 2026-11-17의 3D 구현 작업에서 v3 공개 ZIP 경로로 다운로드에 성공했다. 30개 XLSX 모두 공식 SHA256과 일치하며, CC BY 4.0을 확인했다. 원본은 `data/minibat/raw/`에 보존했다. [다운로드·사용 조건·3D 형상 가정](3d-dataset-research.md)과 [실행 결과](minibat-validation.md)를 참고한다. 위 403은 초기 조사 당시의 접근 기록이다.
+
 설계 판단: 일부 온도 측정점을 센서처럼 남기고 나머지 위치를 맞히는 실험, 또는 CFD 속도·온도 예측을 독립 실측에 비교하는 작업에 적합하다. CO₂ 데이터는 포함하지 않으므로 환기 알림 모델 전체를 검증하지는 못한다.
 
 ## 4. Chamber Database: CO₂와 온도를 함께 다루되 공개 범위를 확인할 것

@@ -1,0 +1,19 @@
+{
+  "retrieved_utc": "2026-11-28T07:04:23+00:00",
+  "sources": {
+    "seoul_openaptinfo_OA-15818.csv": "https://data.seoul.go.kr/dataList/OA-15818/S/1/datasetView.do",
+    "land_seoul_energy_2021.jsonl": "https://land.seoul.go.kr/land/other/energyConsumption.do",
+    "kapt_basis_v5.jsonl": "https://www.data.go.kr/data/15058453/openapi.do (AptBasisInfoServiceV5/getAphusBassInfoV5)",
+    "bld_gas_2023.jsonl": "https://www.data.go.kr/data/15135963/openapi.do (BldEngyHubService/getBeGasUsgInfo)",
+    "openmeteo_seoul_2023.json": "https://archive-api.open-meteo.com (ERA5-based, CC BY 4.0)"
+  },
+  "sha256": {
+    "seoul_openaptinfo_OA-15818.csv": "bb11dbfff515a53db2afa0282deddf8e294306121a62bf67a08e8d09b9a7caad",
+    "land_seoul_energy_2021.jsonl": "99061ef5e5228fa0b4964f71f09719a2f3a84c325d820498b8427acfcb466d6f",
+    "kapt_basis_v5.jsonl": "71004d4ac787cab7e85ede4d7f53cf9f7c58e0bcfa02abe326cef537ca262953",
+    "bld_gas_2023.jsonl": "c4ca8f842df2ee35552680b6ebe088fefcd23af8d2b92876b11894475d6f4d28",
+    "openmeteo_seoul_2023.json": "50594df708c2910090773afee705e4ab03cee666164dced81f2947e47c7d3257",
+    "monthly_sample_codes.json": "d3b560624aff57f0def271008ef03aee399894ed0ca948bc4d34f5253a742522"
+  },
+  "monthly_retrieved_utc": "2026-11-28T10:56:43+00:00"
+}
