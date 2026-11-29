@@ -4,11 +4,13 @@ Follows docs/seoul-apt-monthly-protocol.md. Needs DATA_GO_KR_KEY in .env
 (data.go.kr key approved for 공동주택 기본 정보제공 서비스 and 건축HUB 건물에너지정보 서비스).
 The key is never written to disk outputs. Resumable: completed requests are skipped.
 
-    uv run python -m scripts.fetch_seoul_apt_monthly
+    uv run python -m scripts.fetch_seoul_apt_monthly                 # 2023 sample (monthly study)
+    uv run python -m scripts.fetch_seoul_apt_monthly --complex-study  # 2022 gas + site weather for the clean sample
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import threading
@@ -27,7 +29,6 @@ RAW = ROOT / "data" / "seoul_apt" / "raw"
 API = "https://apis.data.go.kr/1613000/"
 BASIS = "AptBasisInfoServiceV5/getAphusBassInfoV5"
 GAS = "BldEngyHubService/getBeGasUsgInfo"
-MONTHS = [f"2023{m:02d}" for m in range(1, 13)]
 WORKERS = 1
 MIN_INTERVAL_S = 0.4  # data.go.kr returns HTTP 429 under concurrent bursts
 
@@ -116,16 +117,16 @@ def fetch_basis(codes: list[str]) -> Path:
     return out
 
 
-def fetch_gas(basis_path: Path) -> Path:
-    out = RAW / "bld_gas_2023.jsonl"
+def fetch_gas(basis_path: Path, year: int = 2023, codes: set[str] | None = None) -> Path:
+    out = RAW / f"bld_gas_{year}.jsonl"
     done = done_keys(out, lambda r: (r["kaptCode"], r["useYm"]))
     jobs = []
     for line in basis_path.read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
         loc = sm.basis_location(rec["response"])
-        if loc is None:
+        if loc is None or (codes is not None and rec["kaptCode"] not in codes):
             continue
-        for ym in MONTHS:
+        for ym in (f"{year}{m:02d}" for m in range(1, 13)):
             if (rec["kaptCode"], ym) not in done:
                 jobs.append((rec["kaptCode"], loc, ym))
 
@@ -155,24 +156,78 @@ def fetch_weather() -> Path:
     return out
 
 
+def site_key(lat: float, lon: float) -> str:
+    return f"{round(lat * 20) / 20:.2f},{round(lon * 20) / 20:.2f}"
+
+
+def fetch_site_weather(codes: list[str]) -> Path:
+    """Daily mean temperature 2022–2023 at each complex's coordinates (rounded to 0.05°)."""
+    from airlab import seoul_apt as sa
+
+    out = RAW / "openmeteo_sites_2022_2023.json"
+    kmap = {k["k-아파트코드"]: k for k in sa.load_kapt()}
+    sites = {}
+    for c in codes:
+        k = kmap.get(c, {})
+        if k.get("좌표X") and k.get("좌표Y"):
+            sites[c] = site_key(float(k["좌표Y"]), float(k["좌표X"]))
+    keys = sorted(set(sites.values()) | {site_key(37.57, 126.98)})
+    data = json.loads(out.read_text()) if out.exists() else {"complex_site": {}, "sites": {}}
+    todo = [k for k in keys if k not in data["sites"]]
+    for i in range(0, len(todo), 20):
+        batch = todo[i:i + 20]
+        url = ("https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode({
+            "latitude": ",".join(k.split(",")[0] for k in batch), "longitude": ",".join(k.split(",")[1] for k in batch),
+            "start_date": "2022-01-01", "end_date": "2023-12-31", "daily": "temperature_2m_mean", "timezone": "Asia/Seoul"}))
+        with urllib.request.urlopen(url, timeout=120) as resp:
+            res = json.loads(resp.read())
+        res = res if isinstance(res, list) else [res]
+        for k, r in zip(batch, res):
+            data["sites"][k] = {"grid": [r["latitude"], r["longitude"]], "time": r["daily"]["time"],
+                                "t": r["daily"]["temperature_2m_mean"]}
+        time.sleep(1)
+    data["complex_site"] = sites
+    data["city_hall"] = site_key(37.57, 126.98)
+    out.write_text(json.dumps(data) + "\n")
+    return out
+
+
+def record(files: list[Path], sources: dict[str, str]) -> None:
+    prov_path = RAW / "provenance.json"
+    prov = json.loads(prov_path.read_text()) if prov_path.exists() else {"sources": {}, "sha256": {}}
+    prov["monthly_retrieved_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    prov["sources"].update(sources)
+    for f in files:
+        prov["sha256"][f.name] = hashlib.sha256(f.read_bytes()).hexdigest()
+    prov_path.write_text(json.dumps(prov, ensure_ascii=False, indent=2) + "\n")
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--complex-study", action="store_true", help="2022 gas + site weather for the clean 2023 sample")
+    args = ap.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
+    basis = RAW / "kapt_basis_v5.jsonl"
+    gas_src = "https://www.data.go.kr/data/15135963/openapi.do (" + GAS + ")"
+    if args.complex_study:
+        codes = sorted(u["code"] for u in sm.load_clean_units())
+        weather = fetch_site_weather(codes)
+        print(f"site weather: {weather.name}", flush=True)
+        gas = fetch_gas(basis, 2022, set(codes))
+        record([gas, weather], {gas.name: gas_src,
+                                weather.name: "https://archive-api.open-meteo.com (ERA5-based, CC BY 4.0)"})
+        print("done", flush=True)
+        return
     codes = sm.sample_codes()
     (RAW / "monthly_sample_codes.json").write_text(json.dumps(codes) + "\n")
     basis = fetch_basis(codes)
     gas = fetch_gas(basis)
     weather = fetch_weather()
-    prov_path = RAW / "provenance.json"
-    prov = json.loads(prov_path.read_text()) if prov_path.exists() else {"sources": {}, "sha256": {}}
-    prov["monthly_retrieved_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    prov["sources"].update({
+    record([basis, gas, weather, RAW / "monthly_sample_codes.json"], {
         basis.name: "https://www.data.go.kr/data/15058453/openapi.do (" + BASIS + ")",
-        gas.name: "https://www.data.go.kr/data/15135963/openapi.do (" + GAS + ")",
+        gas.name: gas_src,
         weather.name: "https://archive-api.open-meteo.com (ERA5-based, CC BY 4.0)",
     })
-    for f in (basis, gas, weather, RAW / "monthly_sample_codes.json"):
-        prov["sha256"][f.name] = hashlib.sha256(f.read_bytes()).hexdigest()
-    prov_path.write_text(json.dumps(prov, ensure_ascii=False, indent=2) + "\n")
     print("done", flush=True)
 
 
