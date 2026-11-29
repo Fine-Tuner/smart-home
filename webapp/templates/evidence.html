@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}근거 · 우리 집 겨울 가이드{% endblock %}
+{% block main %}
+  <div class="container">
+    <article class="prose">
+      <p class="section__eyebrow">계산 근거 · docs/logic-overview.md를 그대로 보여줍니다</p>
+      {{ body | safe }}
+    </article>
+  </div>
+{% endblock %}

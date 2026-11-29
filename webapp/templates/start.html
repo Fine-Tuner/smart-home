@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}질문 · 우리 집 겨울 가이드{% endblock %}
+{% block main %}
+  <div class="container container--narrow stack stack--loose">
+    <header class="section__header">
+      <p class="section__eyebrow">질문 3단계 · 모르면 건너뛰어도 돼요</p>
+      <h1>우리 집을 알려주세요</h1>
+      <p class="muted">답하지 않은 항목은 서울 아파트 가구의 평균적인 분포로 계산하고, 그만큼 결과 범위가 넓어져요.</p>
+    </header>
+
+    {% if error %}
+      <div class="callout callout--warn" role="alert"><span class="callout__title">다시 확인해 주세요</span>{{ error }}</div>
+    {% endif %}
+
+    <ol class="stepper" data-stepper hidden>
+      {% for key, title, _desc, _qs in steps %}<li class="stepper__item" data-step-label="{{ key }}">{{ title }}</li>{% endfor %}
+    </ol>
+
+    <form class="stack stack--loose" method="post" action="/runs" data-wizard>
+      {% for key, title, desc, qs in steps %}
+        <section class="step" data-step="{{ key }}" aria-labelledby="step-{{ key }}">
+          <header class="section__header">
+            <h2 id="step-{{ key }}">{{ loop.index }}. {{ title }}</h2>
+            <p class="muted">{{ desc }}</p>
+          </header>
+
+          {% for q in qs %}
+            <fieldset class="field" id="q-{{ q.key }}">
+              <legend class="field__legend">
+                {{ q.title }}
+                {% if q.priority %}<span class="chip chip--assumption">답하면 범위가 좁아져요</span>{% endif %}
+              </legend>
+              {% if q.hint %}<p class="field__hint">{{ q.hint }}</p>{% endif %}
+              <div class="field__options">
+                {% for o in q.options %}
+                  <label class="choice">
+                    <input class="choice__input" type="radio" name="{{ q.key }}" value="{{ o.value }}"
+                      {% if values[q.key] == o.value %}checked{% endif %} {% if q.required %}required{% endif %} />
+                    <span class="choice__label">{{ o.label }}</span>
+                    {% if o.note %}<span class="choice__note">{{ o.note }}</span>{% endif %}
+                  </label>
+                {% endfor %}
+                {% if not q.required %}
+                  <label class="choice choice--unknown">
+                    <input class="choice__input" type="radio" name="{{ q.key }}" value=""
+                      {% if values[q.key] == "" %}checked{% endif %} />
+                    <span class="choice__label">{{ q.unknown_label }}</span>
+                    <span class="choice__note">평균 분포로 계산</span>
+                  </label>
+                {% endif %}
+              </div>
+              {% if q.default_text or q.why %}
+                <p class="field__hint">
+                  {% if q.why %}{{ q.why }} {% endif %}
+                  {% if q.default_text %}답하지 않으면: {{ q.default_text }} (근거 {{ q.grade }}).{% endif %}
+                </p>
+              {% endif %}
+            </fieldset>
+          {% endfor %}
+
+          <div class="step__actions">
+            {% if not loop.first %}<button class="button button--ghost" type="button" data-prev>이전</button>{% else %}<span></span>{% endif %}
+            <span class="cluster">
+              {% if not loop.last %}
+                <button class="button" type="submit" data-skip-submit>여기까지로 결과 보기</button>
+                <button class="button button--primary" type="button" data-next>다음</button>
+              {% else %}
+                <button class="button button--primary" type="submit">결과 보기</button>
+              {% endif %}
+            </span>
+          </div>
+        </section>
+      {% endfor %}
+    </form>
+  </div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', path='js/wizard.js') }}"></script>{% endblock %}

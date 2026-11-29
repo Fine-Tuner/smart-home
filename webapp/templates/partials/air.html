@@ -1,0 +1,116 @@
+{% from "macros.html" import chip, chips, details, labelled_bar, range_bar %}
+{% if air %}
+  <div class="stack stack--loose">
+    {% if air.tradeoffs %}
+      <section class="section" aria-labelledby="tradeoffs">
+        <header class="section__header">
+          <p class="section__eyebrow">난방 × 공기질</p>
+          <h2 id="tradeoffs">맞교환: 난방을 아끼면 공기는?</h2>
+          <p class="muted">환기는 난방을 늘리고 공기를 좋게 해요. 두 숫자를 같이 보고 정하세요.</p>
+        </header>
+        <div class="grid">
+          {% for t in air.tradeoffs %}
+            <article class="card card--air" id="{{ t.id }}">
+              <header class="card__header">
+                <h3 class="card__title">{{ t.title }}</h3>
+                <p class="small muted">{{ t.lever }}</p>
+                {{ chips([{"mod": "draft", "label": "초안 모델 v0", "desc": ""}]) }}
+              </header>
+              {% if t.heat %}
+                <div class="stack stack--tight">
+                  <p class="small muted">난방 변화</p>
+                  <p class="stat"><span class="stat__value">{{ t.heat.value }}</span><span class="stat__range">범위 {{ t.heat.range }}</span></p>
+                  {{ range_bar(t.heat.bar) }}
+                </div>
+              {% endif %}
+              {% if t.rows %}
+                <p class="small muted">{{ t.note }}</p>
+                <ul class="rank">
+                  {% for r in t.rows %}{{ labelled_bar(r.name, r.bar, r.bar.value, r.bar.range, r.verdict) }}{% endfor %}
+                </ul>
+              {% endif %}
+              {% if t.table %}
+                <div class="table-wrap">
+                  <table class="table">
+                    <caption class="visually-hidden">{{ t.note }}</caption>
+                    <thead>
+                      <tr><th scope="col">창 열기</th><th scope="col">거실 CO₂ 1,000 넘는 시간/일</th><th scope="col">난방 변화</th></tr>
+                    </thead>
+                    <tbody>
+                      {% for r in t.table %}
+                        <tr>
+                          <th scope="row">{{ r.name }}</th>
+                          <td>{{ r.minutes }} <span class="muted small">({{ r.minutes_range }})</span></td>
+                          <td>{{ r.heat }} {% if r.heat_range %}<span class="muted small">({{ r.heat_range }})</span>{% endif %}</td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+                <p class="small muted">{{ t.note }}.</p>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="section" aria-labelledby="air-cards">
+      <header class="section__header">
+        <p class="section__eyebrow">공기질 · 기준선과 비교</p>
+        <h2 id="air-cards">공기질 질문별 답</h2>
+        <p class="muted">빨간 세로선은 기준선(CO₂ 1,000ppm, 미세먼지 35µg/㎥)이에요. 주택 법정 기준은 없어서 다중이용시설 기준을 참고했어요.</p>
+      </header>
+      <div class="grid">
+        {% for c in air.cards %}
+          <article class="card card--air" id="{{ c.id }}">
+            <header class="card__header">
+              <h3 class="card__title">{{ c.title }}</h3>
+              {{ chips(c.chips) }}
+            </header>
+            <p class="card__answer">{{ c.answer }}</p>
+            {% if c.rows %}
+              <ul class="rank">
+                {% for r in c.rows %}{{ labelled_bar(r.name, r.bar, r.bar.value, r.bar.range, r.verdict) }}{% endfor %}
+              </ul>
+            {% endif %}
+            {% if c.groups %}
+              {% for cls, rows in c.groups.items() %}
+                <div class="stack stack--tight">
+                  <h4>{{ cls }}</h4>
+                  <ul class="rank">
+                    {% for r in rows %}{{ labelled_bar(r.name, r.bar, r.bar.value, r.bar.range, r.verdict, r.minutes) }}{% endfor %}
+                  </ul>
+                </div>
+              {% endfor %}
+            {% endif %}
+            {% if c.table %}
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr><th scope="col">가습</th><th scope="col">안방 평균 습도</th><th scope="col">곰팡이 위험 표본</th><th scope="col">결로 생기는 날</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for r in c.table %}
+                      <tr>
+                        <th scope="row">{{ r.name }}</th>
+                        <td>{{ r.rh }} <span class="muted small">({{ r.rh_range }})</span></td>
+                        <td>{{ r.risk }}</td>
+                        <td>{{ r.cond }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+            {% if c.measure %}<div class="callout callout--info"><span class="callout__title">확인하는 법</span>{{ c.measure }}</div>{% endif %}
+            {{ details(c.details) }}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% else %}
+  {% set kind = "air" %}
+  {% include "partials/pending.html" %}
+{% endif %}

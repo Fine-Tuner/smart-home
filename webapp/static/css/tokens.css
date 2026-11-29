@@ -1,0 +1,189 @@
+/*
+ * Design tokens. The only file allowed to hold raw values (stylelint override).
+ * Everything else must use var(--…). Breakpoints cannot be variables: 40rem (phone → tablet),
+ * 64rem (tablet → desktop). Spec: docs/webapp-design.md §3.
+ */
+@layer tokens {
+  :root {
+    /* ---- primitives: colour ---- */
+    --gray-0: #fff;
+    --gray-50: #f7f8fa;
+    --gray-100: #eef0f3;
+    --gray-200: #dde1e7;
+    --gray-300: #c4cad3;
+    --gray-400: #9aa3af;
+    --gray-500: #6b7480;
+    --gray-600: #4f5865;
+    --gray-700: #374050;
+    --gray-800: #232a36;
+    --gray-850: #1a2029;
+    --gray-900: #12161d;
+    --blue-50: #ebf3ff;
+    --blue-200: #b8d4ff;
+    --blue-500: #2f6fe4;
+    --blue-600: #2459c2;
+    --blue-700: #1c4596;
+    --green-50: #e9f7ef;
+    --green-200: #a9dfc0;
+    --green-600: #1f8a51;
+    --green-700: #186b3f;
+    --teal-50: #e6f6f7;
+    --teal-200: #9fd9de;
+    --teal-600: #137f8a;
+    --teal-700: #0f646d;
+    --amber-50: #fff6e0;
+    --amber-200: #f7d68a;
+    --amber-600: #a86a00;
+    --amber-700: #82520a;
+    --orange-50: #fff0e8;
+    --orange-200: #ffc3a3;
+    --orange-500: #e8641b;
+    --orange-700: #a8430c;
+    --red-50: #fdecec;
+    --red-200: #f4b3b3;
+    --red-600: #c43333;
+    --red-700: #9c2424;
+
+    /* ---- semantic: surface & text ---- */
+    --color-bg: var(--gray-50);
+    --color-surface: var(--gray-0);
+    --color-surface-sunken: var(--gray-100);
+    --color-text: var(--gray-900);
+    --color-text-muted: var(--gray-600);
+    --color-text-inverse: var(--gray-0);
+    --color-border: var(--gray-200);
+    --color-border-strong: var(--gray-300);
+    --color-accent: var(--blue-600);
+    --color-accent-hover: var(--blue-700);
+    --color-accent-soft: var(--blue-50);
+    --color-focus: var(--blue-500);
+    --color-track: var(--gray-200);
+
+    /* ---- semantic: evidence grade (chips, range bands) ---- */
+    --color-evidence-measured: var(--green-700);
+    --color-evidence-measured-bg: var(--green-50);
+    --color-evidence-model-measured: var(--blue-700);
+    --color-evidence-model-measured-bg: var(--blue-50);
+    --color-evidence-model: var(--gray-700);
+    --color-evidence-model-bg: var(--gray-100);
+    --color-evidence-assumption: var(--amber-700);
+    --color-evidence-assumption-bg: var(--amber-50);
+
+    /* ---- semantic: verdict against a threshold ---- */
+    --color-verdict-over: var(--red-700);
+    --color-verdict-over-bg: var(--red-50);
+    --color-verdict-mixed: var(--amber-700);
+    --color-verdict-mixed-bg: var(--amber-50);
+    --color-verdict-under: var(--green-700);
+    --color-verdict-under-bg: var(--green-50);
+    --color-threshold: var(--red-600);
+
+    /* ---- semantic: domain ---- */
+    --color-heat: var(--orange-500);
+    --color-heat-soft: var(--orange-50);
+    --color-heat-band: var(--orange-200);
+    --color-air: var(--teal-600);
+    --color-air-soft: var(--teal-50);
+    --color-air-band: var(--teal-200);
+
+    /* ---- spacing (4px base) ---- */
+    --space-0: 0;
+    --space-1: 0.125rem;
+    --space-2: 0.25rem;
+    --space-3: 0.5rem;
+    --space-4: 0.75rem;
+    --space-5: 1rem;
+    --space-6: 1.5rem;
+    --space-7: 2rem;
+    --space-8: 3rem;
+    --space-9: 4rem;
+
+    /* ---- typography ---- */
+    --font-family-base:
+      pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --font-family-mono: ui-monospace, "SF Mono", menlo, monospace;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-md: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.25rem;
+    --font-size-2xl: 1.5rem;
+    --font-size-3xl: 2rem;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-bold: 700;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.7;
+
+    /* ---- shape & depth ---- */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-pill: 999px;
+    --border-width: 1px;
+    --border-width-strong: 2px;
+    --shadow-sm: 0 1px 2px rgb(18 22 29 / 6%), 0 1px 3px rgb(18 22 29 / 8%);
+    --shadow-md: 0 4px 12px rgb(18 22 29 / 10%);
+    --z-sticky: 10;
+    --z-overlay: 100;
+
+    /* ---- motion ---- */
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+    /* ---- layout ---- */
+    --content-max: 72rem;
+    --content-narrow: 44rem;
+    --range-height: 0.75rem;
+    --range-dot: 0.875rem;
+    --focus-ring: 0 0 0 3px var(--color-focus);
+    --selected-ring: inset 0 0 0 1px var(--color-accent);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-bg: var(--gray-900);
+      --color-surface: var(--gray-850);
+      --color-surface-sunken: var(--gray-800);
+      --color-text: var(--gray-50);
+      --color-text-muted: var(--gray-400);
+      --color-text-inverse: var(--gray-900);
+      --color-border: var(--gray-700);
+      --color-border-strong: var(--gray-600);
+      --color-accent: var(--blue-200);
+      --color-accent-hover: var(--gray-0);
+      --color-accent-soft: var(--gray-800);
+      --color-track: var(--gray-700);
+      --color-evidence-measured: var(--green-200);
+      --color-evidence-measured-bg: var(--gray-800);
+      --color-evidence-model-measured: var(--blue-200);
+      --color-evidence-model-measured-bg: var(--gray-800);
+      --color-evidence-model: var(--gray-300);
+      --color-evidence-model-bg: var(--gray-800);
+      --color-evidence-assumption: var(--amber-200);
+      --color-evidence-assumption-bg: var(--gray-800);
+      --color-verdict-over: var(--red-200);
+      --color-verdict-over-bg: var(--gray-800);
+      --color-verdict-mixed: var(--amber-200);
+      --color-verdict-mixed-bg: var(--gray-800);
+      --color-verdict-under: var(--green-200);
+      --color-verdict-under-bg: var(--gray-800);
+      --color-threshold: var(--red-200);
+      --color-heat-soft: var(--gray-800);
+      --color-heat-band: var(--orange-700);
+      --color-air-soft: var(--gray-800);
+      --color-air-band: var(--teal-700);
+      --shadow-sm: none;
+      --shadow-md: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --duration-fast: 0ms;
+      --duration-normal: 0ms;
+    }
+  }
+}

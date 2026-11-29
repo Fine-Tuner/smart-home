@@ -1,0 +1,86 @@
+{# Component macros. The only place that writes component markup; class names follow components.css. #}
+
+{% macro chip(c) -%}
+  <span class="chip chip--{{ c.mod }}" title="{{ c.desc }}">{{ c.label }}</span>
+{%- endmacro %}
+
+{% macro chips(list) -%}
+  <span class="cluster">{% for c in list %}{{ chip(c) }}{% endfor %}</span>
+{%- endmacro %}
+
+{% macro range_bar(b, caption="") -%}
+  <div class="range{% if b.kind == 'air' %} range--air{% endif %}">
+    <div
+      class="range__track"
+      role="img"
+      aria-label="{{ b.aria }}"
+      style="--lo: {{ b.lo }}%; --hi: {{ b.hi }}%; --mid: {{ b.mid }}%;{% if b.thr is not none %} --thr: {{ b.thr }}%;{% endif %}"
+    >
+      <span class="range__band"></span>
+      {% if b.thr is not none %}<span class="range__threshold"></span>{% endif %}
+      <span class="range__dot"></span>
+    </div>
+    <div class="range__scale" aria-hidden="true"><span>{{ b.scale[0] }}</span><span>{{ b.scale[1] }}</span></div>
+    {% if caption %}<p class="range__caption">{{ caption }}</p>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro stat(s) -%}
+  <p class="stat">
+    <span class="stat__value">{{ s.value }}</span><span class="stat__unit">{{ s.unit }}</span>
+    <span class="stat__range">{{ s.range }}{% if s.note %} · {{ s.note }}{% endif %}</span>
+  </p>
+{%- endmacro %}
+
+{% macro details(items, summary="왜 이렇게 나왔나요") -%}
+  {% if items %}
+    <details class="card__details">
+      <summary>{{ summary }}</summary>
+      <ul>
+        {% for d in items %}<li>{{ d }}</li>{% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+{%- endmacro %}
+
+{% macro labelled_bar(name, b, value, rng, verdict=none, extra="") -%}
+  <li class="rank__item">
+    <span class="rank__name">{{ name }}{% if verdict %} {{ chip(verdict) }}{% endif %}</span>
+    {{ range_bar(b) }}
+    <span class="rank__value">{{ value }} <small>{{ rng }}{% if extra %} · {{ extra }}{% endif %}</small></span>
+  </li>
+{%- endmacro %}
+
+{% macro heat_card(c) -%}
+  {% if c.applicable is defined and not c.applicable %}
+    <article class="card card--muted" id="{{ c.id }}">
+      <header class="card__header">
+        <h3 class="card__title">{{ c.title }}</h3>
+        <span class="cluster"><span class="chip chip--model chip--plain">해당 없음</span></span>
+      </header>
+      <p class="card__answer muted">{{ c.reason }}.</p>
+    </article>
+  {% else %}
+    <article class="card card--heat" id="{{ c.id }}">
+      <header class="card__header">
+        <h3 class="card__title">{{ c.title }}</h3>
+        {{ chips(c.chips) }}
+      </header>
+      <p class="card__answer">{{ c.answer }}</p>
+      <div class="card__figure">
+        {{ stat(c.stat) }}
+        {% if c.bars | length > 1 %}
+          <ul class="rank">
+            {% for b in c.bars %}{{ labelled_bar(b.label, b, b.value, b.range) }}{% endfor %}
+          </ul>
+        {% else %}
+          {{ range_bar(c.bars[0], "막대: 5–95% 범위, 점: 중앙값") }}
+        {% endif %}
+      </div>
+      {% if c.caveat %}
+        <div class="callout callout--warn"><span class="callout__title">하지 않는 말</span>{{ c.caveat }}</div>
+      {% endif %}
+      {{ details(c.details) }}
+    </article>
+  {% endif %}
+{%- endmacro %}

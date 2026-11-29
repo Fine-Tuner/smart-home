@@ -1,0 +1,61 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["stylelint-declaration-strict-value"],
+  "rules": {
+    "selector-class-pattern": [
+      "^[a-z][a-z0-9]*(-[a-z0-9]+)*(__[a-z0-9]+(-[a-z0-9]+)*)?(--[a-z0-9]+(-[a-z0-9]+)*)?$",
+      { "message": "Use BEM: block__element--modifier (kebab-case)" }
+    ],
+    "selector-max-id": 0,
+    "declaration-no-important": true,
+    "color-named": "never",
+    "color-no-hex": true,
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla"],
+    "max-nesting-depth": 2,
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/color$/",
+        "fill",
+        "stroke",
+        "/^margin/",
+        "/^padding/",
+        "gap",
+        "row-gap",
+        "column-gap",
+        "font-size",
+        "font-weight",
+        "line-height",
+        "border-radius",
+        "box-shadow",
+        "z-index",
+        "font-family",
+        "transition-duration"
+      ],
+      {
+        "ignoreValues": [
+          "0",
+          "auto",
+          "inherit",
+          "initial",
+          "unset",
+          "currentcolor",
+          "transparent",
+          "none",
+          "1"
+        ],
+        "disableFix": true,
+        "message": "Use a design token (var(--…)) from tokens.css for \"${property}\""
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["static/css/tokens.css"],
+      "rules": {
+        "color-no-hex": null,
+        "function-disallowed-list": null,
+        "scale-unlimited/declaration-strict-value": null
+      }
+    }
+  ]
+}

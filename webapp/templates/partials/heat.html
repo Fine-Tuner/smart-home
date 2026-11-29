@@ -1,0 +1,53 @@
+{% from "macros.html" import heat_card, labelled_bar, chips, details, range_bar %}
+{% if heat %}
+  <div class="stack stack--loose">
+    <section class="section" aria-labelledby="ranking">
+      <header class="section__header">
+        <p class="section__eyebrow">난방 · 겨울 전체 난방열 기준</p>
+        <h2 id="ranking">효과 큰 순서</h2>
+        <p class="muted">겨울 내내 할 수 있는 행동이에요. 점은 가운데 값, 띠는 같은 조건의 집 40곳 중 5–95% 범위예요.</p>
+      </header>
+      <div class="card">
+        <ol class="rank">
+          {% for r in heat.ranking %}
+            <li class="rank__item">
+              <span class="rank__name"><a href="#{{ r.anchor }}">{{ r.name }}</a></span>
+              {{ range_bar(r.bar) }}
+              <span class="rank__value">{{ r.value }} 감소 <small>범위 {{ r.range }}</small></span>
+            </li>
+          {% endfor %}
+        </ol>
+        <p class="small muted">
+          며칠 비울 때 끄기는 따로예요. 비우는 날마다 그날 난방이 약 절반 줄어요(실측).
+          {% if heat.n_low %}표본 {{ heat.n }}곳 중 {{ heat.n_low }}곳은 이웃 열만으로 거의 데워져서 % 계산에서 뺐어요.{% endif %}
+        </p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="heat-cards">
+      <header class="section__header">
+        <h2 id="heat-cards">난방 질문별 답</h2>
+      </header>
+      <div class="grid">
+        {% for c in heat.cards %}{{ heat_card(c) }}{% endfor %}
+        {% set c = heat.compare %}
+        <article class="card card--heat" id="{{ c.id }}">
+          <header class="card__header">
+            <h3 class="card__title">{{ c.title }}</h3>
+            {{ chips(c.chips) }}
+          </header>
+          <p class="card__answer">{{ c.answer }}</p>
+          <ul class="rank">
+            {% for r in c.rows %}
+              {{ labelled_bar(r.name ~ (" · 우리 집" if r.me else ""), r.bar, r.value, r.range) }}
+            {% endfor %}
+          </ul>
+          {% if c.caveat %}<div class="callout callout--warn"><span class="callout__title">참고</span>{{ c.caveat }}</div>{% endif %}
+          {{ details(c.details) }}
+        </article>
+      </div>
+    </section>
+  </div>
+{% else %}
+  {% include "partials/pending.html" %}
+{% endif %}

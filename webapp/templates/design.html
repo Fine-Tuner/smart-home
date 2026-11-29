@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "macros.html" import chip, range_bar, labelled_bar, stat %}
+{% block title %}디자인 시스템 · 우리 집 겨울 가이드{% endblock %}
+{% block main %}
+  <div class="container stack stack--loose">
+    <header class="section__header">
+      <p class="section__eyebrow">디자인 시스템 v0 · static/css/tokens.css</p>
+      <h1>토큰과 컴포넌트</h1>
+      <p class="muted">원시값은 tokens.css에만 있어요. 다른 CSS가 색, 간격, 글자 크기에 원시값을 쓰면 stylelint가 실패합니다.</p>
+    </header>
+
+    <section class="section" aria-labelledby="colors">
+      <h2 id="colors">의미 색</h2>
+      <div class="grid">
+        {% for name in ["bg", "surface", "surface-sunken", "text", "text-muted", "border", "accent", "focus", "heat", "air", "threshold",
+                        "evidence-measured", "evidence-model-measured", "evidence-model", "evidence-assumption",
+                        "verdict-over", "verdict-mixed", "verdict-under"] %}
+          <div class="swatch">
+            <span class="swatch__color" style="--swatch: var(--color-{{ name }})"></span>
+            <code>--color-{{ name }}</code>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="space">
+      <h2 id="space">간격 (4px 기반)</h2>
+      <div class="stack stack--tight">
+        {% for i in spaces %}
+          <div class="cluster"><code>--space-{{ i }}</code><span class="spacing-sample" style="--sample: var(--space-{{ i }})"></span></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="type">
+      <h2 id="type">글자 크기</h2>
+      <div class="stack stack--tight">
+        {% for s in sizes %}
+          <p style="font-size: var(--font-size-{{ s }})"><code>--font-size-{{ s }}</code> 우리 집 겨울 난방 20%</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="chips">
+      <h2 id="chips">칩</h2>
+      <p class="cluster">
+        {% for k, v in EVIDENCE.items() %}{{ chip({"mod": v[0], "label": v[1], "desc": v[2]}) }}{% endfor %}
+      </p>
+      <p class="cluster">{% for v in verdicts %}{{ chip(v) }}{% endfor %}</p>
+    </section>
+
+    <section class="section" aria-labelledby="ranges">
+      <h2 id="ranges">숫자와 범위 막대</h2>
+      <div class="grid">
+        <div class="card card--heat">
+          {{ stat({"value": "20", "unit": "% 감소", "range": "범위 10–40%", "note": "겨울 전체"}) }}
+          {{ range_bar(demo, "막대: 5–95% 범위, 점: 중앙값") }}
+        </div>
+        <div class="card card--air">
+          <ul class="rank">{{ labelled_bar("문 닫고 잘 때", demo_air, demo_air.value, demo_air.range, verdicts[0]) }}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="buttons">
+      <h2 id="buttons">버튼과 안내</h2>
+      <p class="cluster">
+        <button class="button button--primary" type="button">결과 보기</button>
+        <button class="button" type="button">여기까지로 결과 보기</button>
+        <button class="button button--ghost" type="button">이전</button>
+      </p>
+      <div class="callout callout--warn"><span class="callout__title">하지 않는 말</span>비용 회수 기간은 요금 환산이 없어 말할 수 없어요.</div>
+      <div class="callout callout--info"><span class="callout__title">확인하는 법</span>CO₂ 측정기를 안방에 하루 두세요.</div>
+      <div class="progress" role="status"><strong>공기질 계산 중</strong><div class="progress__bar"></div></div>
+    </section>
+  </div>
+{% endblock %}

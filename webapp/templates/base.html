@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}우리 집 겨울 가이드{% endblock %}</title>
+    <meta name="description" content="서울 아파트의 겨울 난방과 실내 공기를, 우리 집 조건에서 범위와 근거로 알려드려요." />
+    <link rel="icon" href="{{ url_for('static', path='icon.svg') }}" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{ url_for('static', path='css/tokens.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', path='css/base.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', path='css/components.css') }}" />
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    <a class="visually-hidden" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="site-header__brand" href="/">우리 집 겨울 가이드</a>
+        <nav class="site-header__nav" aria-label="주요 메뉴">
+          <a href="/start">질문하기</a>
+          <a href="/evidence">근거</a>
+          <a href="/design">디자인</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="page">{% block main %}{% endblock %}</main>
+    <footer class="site-footer">
+      <div class="container stack stack--tight">
+        <p>숫자는 모두 모델이나 실측 연구에서 나온 범위예요. 요금(원)이나 가스량이 아니라 방에 공급된 난방열 기준이에요.</p>
+        <p>대상: 서울 아파트, 온수 바닥난방, 59·84㎡, 겨울(12월 8일–2월 28일).</p>
+      </div>
+    </footer>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
