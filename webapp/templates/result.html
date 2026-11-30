@@ -1,5 +1,17 @@
 {% extends "base.html" %}
 {% block title %}결과 · 우리 집 겨울 가이드{% endblock %}
+{% block subnav %}
+  <nav class="toc" aria-label="이 페이지">
+    <div class="container toc__inner">
+      <a href="#tips">먼저 해볼 것</a>
+      <a href="#today-title">오늘 바깥</a>
+      <a href="#ranking">난방 효과</a>
+      <a href="#tradeoffs">맞교환</a>
+      <a href="#air-cards">공기질</a>
+      {% if narrow %}<a href="#narrow">범위 좁히기</a>{% endif %}
+    </div>
+  </nav>
+{% endblock %}
 {% block main %}
   <div class="container stack stack--loose" data-run="{{ run.id }}">
     <section class="summary" aria-labelledby="summary-title">
@@ -17,17 +29,24 @@
       <div data-part="summary">
         {% if heat %}
           <div class="stack stack--tight">
-            <p class="small muted">이번 겨울 난방열 추정(방에 공급된 열)</p>
+            <p class="small muted">겨울 난방열 추정(방에 공급된 열)</p>
             <p class="stat">
               <span class="stat__value">{{ heat.base.value }}</span><span class="stat__unit">{{ heat.base.unit }}</span>
               <span class="stat__range">범위 {{ heat.base.range }}</span>
             </p>
             <p class="cluster"><span class="chip chip--model">모델 추정(미검증)</span></p>
-            <p class="small muted">고지서 숫자가 아니에요. 아래 % 효과를 보는 기준점이에요.</p>
+            <p class="small muted">
+              고지서 숫자가 아니에요. 아래 % 효과를 보는 기준점이에요.
+              계산 날씨는 {{ BASIS }}라서, 더 춥거나 따뜻한 겨울이면 총량이 달라져요.
+            </p>
           </div>
         {% endif %}
       </div>
     </section>
+
+    <div data-part-slot="top" data-state="{{ run.air.state }}">{% include "partials/tips.html" %}</div>
+
+    <div data-today data-complex="{{ run.answers.complex }}" data-era="{{ run.answers.era }}"></div>
 
     <div data-part-slot="heat" data-state="{{ run.heat.state }}">
       {% if heat %}{% include "partials/heat.html" %}{% else %}{% include "partials/pending.html" with context %}{% endif %}

@@ -1,4 +1,4 @@
-{% from "macros.html" import heat_card, labelled_bar, chips, details, range_bar %}
+{% from "macros.html" import heat_card, compare_card, range_bar %}
 {% if heat %}
   <div class="stack stack--loose">
     <section class="section" aria-labelledby="ranking">
@@ -30,21 +30,7 @@
       </header>
       <div class="grid">
         {% for c in heat.cards %}{{ heat_card(c) }}{% endfor %}
-        {% set c = heat.compare %}
-        <article class="card card--heat" id="{{ c.id }}">
-          <header class="card__header">
-            <h3 class="card__title">{{ c.title }}</h3>
-            {{ chips(c.chips) }}
-          </header>
-          <p class="card__answer">{{ c.answer }}</p>
-          <ul class="rank">
-            {% for r in c.rows %}
-              {{ labelled_bar(r.name ~ (" · 우리 집" if r.me else ""), r.bar, r.value, r.range) }}
-            {% endfor %}
-          </ul>
-          {% if c.caveat %}<div class="callout callout--warn"><span class="callout__title">참고</span>{{ c.caveat }}</div>{% endif %}
-          {{ details(c.details) }}
-        </article>
+        {{ compare_card(heat.compare) }}
       </div>
     </section>
   </div>

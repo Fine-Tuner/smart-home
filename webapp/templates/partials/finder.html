@@ -1,0 +1,30 @@
+{# Complex search: the picked complex, then search results. Buttons work without JS (GET /start); wizard.js fills
+   the form in place instead. #}
+{% if picked %}
+  <div class="picked" data-picked>
+    <span class="stack stack--tight">
+      <strong>{{ picked.name }}</strong>
+      <span class="small muted">{{ picked.dong }} · {{ picked.summary }}</span>
+    </span>
+    <button class="button button--ghost" type="submit" name="complex" value="" formaction="/start" formmethod="get"
+      formnovalidate data-unpick>지우기</button>
+  </div>
+{% endif %}
+{% if results is not none %}
+  {% if results %}
+    <ul class="finder__list" role="list">
+      {% for c in results %}
+        <li>
+          <button class="finder__item" type="submit" name="complex" value="{{ c.code }}" formaction="/start#q-built"
+            formmethod="get" formnovalidate data-pick="{{ c.code }}" data-built="{{ c.built }}">
+            <strong>{{ c.name }}</strong>
+            <span class="small muted">{{ c.dong }} · {{ c.summary }}</span>
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="small muted">'{{ query }}'로 찾은 단지가 없어요. 단지 이름 일부나 동 이름으로 찾아보세요. 없으면 아래에 직접 적어 주세요.</p>
+  {% endif %}
+  <p class="small muted">출처: {{ SOURCE }}. 준공일은 사용승인일이에요.</p>
+{% endif %}

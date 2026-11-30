@@ -65,6 +65,11 @@
     scroll-margin-top: var(--space-9);
   }
 
+  /* pages with an in-page nav under the sticky header */
+  :root:has(.toc) [id] {
+    scroll-margin-top: calc(var(--space-9) * 1.75);
+  }
+
   :focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);

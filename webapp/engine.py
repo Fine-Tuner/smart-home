@@ -16,7 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .questions import BY_KEY, QUESTIONS, UNKNOWN
+from . import complexes
+from .questions import BY_KEY, QUESTIONS, UNKNOWN, era_from_built, parse_built
 
 log = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,7 @@ CACHE = ROOT / "runs" / "webapp"
 HEAT_KEYS = ("era", "area", "position", "end_unit", "extended", "window_replaced",
              "comfort", "vent", "closed_rooms", "mode", "people", "curtain")
 AIR_KEYS = HEAT_KEYS + ("master_sleepers", "door", "airing", "stove", "hood", "grill", "laundry", "humidifier")
+RUN_KEYS = AIR_KEYS + ("built", "complex")  # the run id also keeps what is shown on the page
 VENT_USE = {"never": 0.0, "short": 2 / 24, "long": 8 / 24}  # middle of 1-3 h; "8 h or more" as answers_v1
 
 
@@ -33,14 +35,43 @@ class InputError(ValueError):
 
 def parse(form: dict) -> dict[str, str]:
     """Validate raw form values against the catalogue. Unknown keys are ignored; missing optional keys are
-    "not answered"."""
+    "not answered".
+
+    The engine's era key comes from the approval-era answer when given, else from the completion year
+    (answers["era_from"] says which). The completion year is required unless the era is chosen directly.
+    """
     out = {}
+    missing = []
     for q in QUESTIONS:
-        v = str(form.get(q.key, q.initial if q.required else UNKNOWN)).strip()
-        if v not in q.values:
+        v = str(form.get(q.key, UNKNOWN)).strip()
+        if q.widget == "year":
+            if v and parse_built(v) is None:
+                raise InputError(f"{q.title}: 네 자리 연도로 적어 주세요 (예: 2014)")
+        elif q.required and v == UNKNOWN:
+            missing.append(q.title)
+            continue
+        elif v not in q.values:
             raise InputError(f"{q.title}: 고를 수 없는 값입니다 ({v!r})")
         out[q.key] = v
+    if not out.get("built") and not out.get("era"):
+        missing.insert(0, BY_KEY["built"].title)
+    if missing:
+        raise InputError("꼭 필요한 질문에 답해 주세요: " + ", ".join(m.rstrip("?") for m in missing))
+    if out["era"]:
+        out["era_from"] = "chosen"
+    else:
+        out["era"], out["era_from"] = era_from_built(parse_built(out["built"]))["era"], "built"
+    code = str(form.get("complex", "")).strip()
+    out["complex"] = code if complexes.get(code) else ""
     return out
+
+
+def form_values(a: dict[str, str]) -> dict[str, str]:
+    """Answers → what the form shows again (an estimated era is shown as "not chosen")."""
+    v = dict(a)
+    if a.get("era_from") == "built":
+        v["era"] = UNKNOWN
+    return v
 
 
 def _tri(v: str) -> bool | None:
@@ -74,7 +105,7 @@ def to_engine(a: dict[str, str]):
 
 
 def key_of(a: dict[str, str], keys: tuple[str, ...]) -> str:
-    raw = json.dumps({k: a[k] for k in keys}, sort_keys=True)
+    raw = json.dumps({k: a.get(k, "") for k in keys}, sort_keys=True)
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
@@ -141,12 +172,12 @@ class Engine:
         (self.cache / f"{kind}-{key}.json").write_text(json.dumps(value, ensure_ascii=False))
 
     def submit(self, answers: dict[str, str]) -> Run:
-        run_id = key_of(answers, AIR_KEYS)
+        run_id = key_of(answers, RUN_KEYS)
         with self._lock:
             run = self._runs.get(run_id)
             if run and "error" not in (run.heat.state, run.air.state):
                 return run
-            run = Run(run_id, answers, Part(key_of(answers, HEAT_KEYS)), Part(run_id))
+            run = Run(run_id, answers, Part(key_of(answers, HEAT_KEYS)), Part(key_of(answers, AIR_KEYS)))
             self._runs[run_id] = run
         for kind in ("heat", "air"):
             part: Part = getattr(run, kind)
@@ -180,7 +211,7 @@ class Engine:
             if answers is None:
                 return None
             try:
-                answers = parse(answers)
+                answers = parse(form_values(answers))
             except InputError:
                 return None
             run = self.submit(answers)
@@ -188,4 +219,4 @@ class Engine:
 
 
 def unanswered_priority(a: dict[str, str]) -> list:
-    return [BY_KEY[k] for k in a if BY_KEY[k].priority and a[k] == UNKNOWN]
+    return [q for q in QUESTIONS if q.priority and a.get(q.key, UNKNOWN) == UNKNOWN]

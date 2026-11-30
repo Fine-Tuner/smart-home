@@ -43,9 +43,12 @@
   {% endif %}
 {%- endmacro %}
 
-{% macro labelled_bar(name, b, value, rng, verdict=none, extra="") -%}
-  <li class="rank__item">
-    <span class="rank__name">{{ name }}{% if verdict %} {{ chip(verdict) }}{% endif %}</span>
+{% macro labelled_bar(name, b, value, rng, verdict=none, extra="", me=false) -%}
+  <li class="rank__item{% if me %} rank__item--me{% endif %}">
+    <span class="rank__name">
+      {{ name }}{% if me %} <span class="chip chip--me chip--plain">우리 집</span>{% endif %}
+      {% if verdict %}{{ chip(verdict) }}{% endif %}
+    </span>
     {{ range_bar(b) }}
     <span class="rank__value">{{ value }} <small>{{ rng }}{% if extra %} · {{ extra }}{% endif %}</small></span>
   </li>
@@ -83,4 +86,111 @@
       {{ details(c.details) }}
     </article>
   {% endif %}
+{%- endmacro %}
+
+{% macro tradeoff_card(t) -%}
+  <article class="card card--air" id="{{ t.id }}">
+    <header class="card__header">
+      <h3 class="card__title">{{ t.title }}</h3>
+      <p class="small muted">{{ t.lever }}</p>
+      {{ chips([{"mod": "draft", "label": "초안 모델 v0", "desc": ""}]) }}
+    </header>
+    {% if t.heat %}
+      <div class="stack stack--tight">
+        <p class="small muted">난방 변화</p>
+        <p class="stat"><span class="stat__value">{{ t.heat.value }}</span><span class="stat__range">범위 {{ t.heat.range }}</span></p>
+        {{ range_bar(t.heat.bar) }}
+      </div>
+    {% endif %}
+    {% if t.rows %}
+      <p class="small muted">{{ t.note }}</p>
+      <ul class="rank">
+        {% for r in t.rows %}{{ labelled_bar(r.name, r.bar, r.bar.value, r.bar.range, r.verdict, me=r.me) }}{% endfor %}
+      </ul>
+    {% endif %}
+    {% if t.table %}
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="visually-hidden">{{ t.note }}</caption>
+          <thead>
+            <tr><th scope="col">창 열기</th><th scope="col">거실 CO₂ 1,000 넘는 시간/일</th><th scope="col">난방 변화</th></tr>
+          </thead>
+          <tbody>
+            {% for r in t.table %}
+              <tr{% if r.me %} class="table__row--me"{% endif %}>
+                <th scope="row">{{ r.name }}{% if r.me %} <span class="chip chip--me chip--plain">우리 집</span>{% endif %}</th>
+                <td>{{ r.minutes }} <span class="muted small">({{ r.minutes_range }})</span></td>
+                <td>{{ r.heat }} {% if r.heat_range %}<span class="muted small">({{ r.heat_range }})</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">{{ t.note }}.{% if t.extra %} {{ t.extra }}{% endif %}</p>
+    {% endif %}
+  </article>
+{%- endmacro %}
+
+{% macro air_card(c) -%}
+  <article class="card card--air" id="{{ c.id }}">
+    <header class="card__header">
+      <h3 class="card__title">{{ c.title }}</h3>
+      {{ chips(c.chips) }}
+    </header>
+    <p class="card__answer">{{ c.answer }}</p>
+    {% if c.rows %}
+      <ul class="rank">
+        {% for r in c.rows %}{{ labelled_bar(r.name, r.bar, r.bar.value, r.bar.range, r.verdict, me=r.me) }}{% endfor %}
+      </ul>
+      {% if c.note %}<p class="small muted">{{ c.note }}</p>{% endif %}
+    {% endif %}
+    {% if c.groups %}
+      {% for cls, rows in c.groups.items() %}
+        <div class="stack stack--tight">
+          <h4>{{ cls }}</h4>
+          <ul class="rank">
+            {% for r in rows %}{{ labelled_bar(r.name, r.bar, r.bar.value, r.bar.range, r.verdict, r.minutes, r.me) }}{% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    {% endif %}
+    {% if c.table %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th scope="col">가습</th><th scope="col">안방 평균 습도</th><th scope="col">곰팡이 위험 표본</th><th scope="col">결로 생기는 날</th></tr>
+          </thead>
+          <tbody>
+            {% for r in c.table %}
+              <tr>
+                <th scope="row">{{ r.name }}</th>
+                <td>{{ r.rh }} <span class="muted small">({{ r.rh_range }})</span></td>
+                <td>{{ r.risk }}</td>
+                <td>{{ r.cond }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+    {% if c.measure %}<div class="callout callout--info"><span class="callout__title">확인하는 법</span>{{ c.measure }}</div>{% endif %}
+    {{ details(c.details) }}
+  </article>
+{%- endmacro %}
+
+{% macro compare_card(c) -%}
+<article class="card card--heat" id="{{ c.id }}">
+  <header class="card__header">
+    <h3 class="card__title">{{ c.title }}</h3>
+    {{ chips(c.chips) }}
+  </header>
+  <p class="card__answer">{{ c.answer }}</p>
+  <ul class="rank">
+    {% for r in c.rows %}
+      {{ labelled_bar(r.name, r.bar, r.value, r.range, me=r.me) }}
+    {% endfor %}
+  </ul>
+  {% if c.caveat %}<div class="callout callout--warn"><span class="callout__title">참고</span>{{ c.caveat }}</div>{% endif %}
+  {{ details(c.details) }}
+</article>
 {%- endmacro %}

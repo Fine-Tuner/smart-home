@@ -1,3 +1,4 @@
+import datetime as dt
 import json
 import time
 from pathlib import Path
@@ -5,24 +6,91 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from webapp import cards, main
-from webapp.engine import AIR_KEYS, HEAT_KEYS, Engine, InputError, key_of, parse, to_engine
-from webapp.questions import QUESTIONS
+from webapp import cards, complexes, learn, main, today
+from webapp.engine import AIR_KEYS, HEAT_KEYS, Engine, InputError, form_values, key_of, parse, to_engine
+from webapp.questions import QUESTIONS, era_from_built, parse_built
 
 ART = Path(__file__).resolve().parents[1] / "artifacts"
+HOME = {"built": "2013", "area": "84", "position": "mid", "end_unit": "no"}  # the four required answers
 
 
-def test_parse_defaults_and_rejects_unknown_values():
-    a = parse({})
-    assert a["era"] == "2009" and a["area"] == "84" and a["comfort"] == ""
+def test_parse_requires_home_and_rejects_unknown_values():
+    a = parse(HOME)
+    assert a["era"] == "2009" and a["era_from"] == "built" and a["comfort"] == ""
+    with pytest.raises(InputError, match="몇 층"):
+        parse({k: v for k, v in HOME.items() if k != "position"})
     with pytest.raises(InputError):
-        parse({"comfort": "hot"})
+        parse(HOME | {"comfort": "hot"})
     with pytest.raises(InputError):
-        parse({"era": ""})  # required
+        parse(HOME | {"built": "13"})
+    assert parse({k: v for k, v in HOME.items() if k != "built"} | {"era": "2015"})["era_from"] == "chosen"
+
+
+def test_chosen_era_wins_and_round_trips():
+    a = parse(HOME | {"era": "2012"})
+    assert a["era"] == "2012" and a["era_from"] == "chosen"
+    b = parse(HOME)
+    assert form_values(b)["era"] == "" and parse(form_values(b)) == b  # an estimate is not shown as a choice
+
+
+def test_era_from_completion_year():
+    assert era_from_built(parse_built("1998"))["era"] == "1990"
+    assert era_from_built(parse_built("2013"))["era"] == "2009"  # approval about 2010
+    assert era_from_built(parse_built("2024"))["era"] == "2020"
+    assert era_from_built(parse_built("2014-03"))["edge"]  # approval near the 2011.2 rule change
+    assert parse_built("2014-13") is None and parse_built("abcd") is None
+
+
+def test_complex_search():
+    hits = complexes.search("마곡엠밸리")
+    assert hits and all("마곡엠밸리" in c.name for c in hits)
+    assert complexes.search("x") == []
+    c = hits[0]
+    assert complexes.get(c.code) is c and len(c.built) == 7
+
+
+def _raw(fetched=None):
+    hours = [f"2026-01-10T{h:02d}:00" for h in range(24)] + [f"2026-01-11T{h:02d}:00" for h in range(24)]
+    temps = [-8 + abs(12 - h % 24) * -0.3 + (6 if 13 <= h % 24 <= 15 else 0) for h in range(48)]
+    pm = [50 if h % 24 < 12 else 20 for h in range(48)]
+    return dict(wx=dict(current=dict(temperature_2m=-3.0, relative_humidity_2m=40), hourly=dict(time=hours, temperature_2m=temps)),
+                aq=dict(current=dict(pm2_5=48.0, pm10=60.0), hourly=dict(time=hours, pm2_5=pm)),
+                fetched=fetched if fetched is not None else time.time())
+
+
+def test_today_advice():
+    # the spec's table (iaq-spec-v0 §4 E): −5℃ outside, TDR 0.26 → 52% mould / 64% condensation; 0.40 → 40% / 50%
+    assert round(today.cold_spot_limit(-5, 0.26, 80)) == 52 and round(today.cold_spot_limit(-5, 0.40, 100)) == 50
+    now = dt.datetime(2026, 1, 10, 8, 0, tzinfo=today.KST)
+    t = today.advice(_raw(), (0.26, 0.40), now=now)
+    assert t["pm_band"] == "나쁨" and t["pm_verdict"] == "over"
+    assert t["mould"][0] < t["mould"][1] and t["mould"][0] < t["cond"][0]
+    assert t["best"]["ok"] and t["best"]["hour"] in range(13, 16) and t["best"]["day"] == "오늘"  # warm, clean hours
+    assert today.advice(_raw(fetched=time.time() - 4 * 3600), (0.25, 0.26), now=now)["stale"]
+
+
+def test_today_keeps_last_value_when_fetch_fails():
+    today._cache.clear()
+    assert today.get(1.0, 2.0, fetcher=lambda *_: _raw())
+    today._cache[(1.0, 2.0)].value["fetched"] -= today.TTL_S + 1  # expire it
+
+    def fail(*_):
+        raise OSError("offline")
+    assert today.get(1.0, 2.0, fetcher=fail) is not None  # stale value, not an error
+    today._cache.clear()
+    assert today.get(3.0, 4.0, fetcher=fail) is None
+
+
+def test_learn_topics_point_at_real_cards():
+    ids = {"vent-tradeoff", "airing-tradeoff", "ventilation", "door", "cooking", "stove", "bad-air", "humidity",
+           "setpoint", "day-away", "away-days", "close-room", "compare"}
+    for t in learn.TOPICS:
+        assert set(t.cards) <= ids and t.ask in {q.key for q in QUESTIONS}
 
 
 def test_to_engine_maps_answers():
-    a = parse({"era": "1990", "extended": "", "vent": "long", "airing": "2x10", "closed_rooms": "1", "door": "open"})
+    a = parse(HOME | {"era": "1990", "extended": "", "vent": "long", "airing": "2x10", "closed_rooms": "1",
+                      "door": "open"})
     home, hh, habits = to_engine(a)
     assert home.year == 1990 and home.extended is False  # pre-2009 default: not extended
     assert hh.vent_use == pytest.approx(8 / 24) and hh.closed_rooms == 1 and hh.comfort is None
@@ -30,7 +98,7 @@ def test_to_engine_maps_answers():
 
 
 def test_heat_key_ignores_air_answers():
-    a, b = parse({}), parse({"door": "open"})
+    a, b = parse(HOME), parse(HOME | {"door": "open"})
     assert key_of(a, HEAT_KEYS) == key_of(b, HEAT_KEYS)
     assert key_of(a, AIR_KEYS) != key_of(b, AIR_KEYS)
 
@@ -58,9 +126,13 @@ def test_heat_cards_from_reference_output():
 @pytest.mark.skipif(not (ART / "iaq-v0.json").exists(), reason="run airlab.iaq_v0 first")
 def test_air_cards_from_reference_output():
     run = json.loads((ART / "iaq-v0.json").read_text())["runs"][0]
-    vm = cards.air_cards(dict(metrics=run["metrics"], mech_installed=False, tdr=[0.26, 0.40]), parse({}))
+    vm = cards.air_cards(dict(metrics=run["metrics"], mech_installed=False, tdr=[0.26, 0.40]),
+                         parse(HOME | {"door": "closed", "hood": "never"}))
     ids = {c["id"] for c in vm["cards"]}
     assert {"door", "cooking"} <= ids
+    door = next(c for c in vm["cards"] if c["id"] == "door")
+    assert [r["me"] for r in door["rows"]] == [True, False]
+    assert all(t["href"].startswith("#") for t in vm["tips"])
 
 
 def _fake_heat(_a):
@@ -76,11 +148,17 @@ def _fake_air(_a):
                     reason="reference outputs missing")
 def test_pages_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "engine", Engine(cache=tmp_path, heat=_fake_heat, air=_fake_air))
+    monkeypatch.setattr(main.today, "get", lambda *_a, **_k: _raw())
     client = TestClient(main.app)
-    for path in ("/", "/start", "/evidence", "/design"):
+    for path in ("/", "/start", "/evidence", "/design", *(f"/learn/{t.slug}" for t in learn.TOPICS)):
         assert client.get(path).status_code == 200, path
-    r = client.post("/runs", data={"era": "2009", "area": "84", "position": "mid", "end_unit": "no"},
-                    follow_redirects=False)
+    assert "finder__item" in client.get("/start", params={"q": "마곡엠밸리"}).text
+    assert "finder__item" in client.get("/start/finder", params={"q": "마곡엠밸리"}).text
+    assert "승인은" in client.get("/api/era", params={"built": "2014"}).json()["hint"]
+    code = complexes.search("마곡엠밸리")[0].code
+    assert complexes.get(code).built in client.get("/start", params={"complex": code}).text
+    assert "꼭 필요한" in client.post("/runs", data={"area": "84"}).text  # missing required answers
+    r = client.post("/runs", data=HOME | {"complex": code}, follow_redirects=False)
     assert r.status_code == 303
     url = r.headers["location"]
     run_id = url.rsplit("/", 1)[1]
@@ -92,6 +170,15 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert st["heat"] == "done" and st["air"] == "done"
     page = client.get(url).text
     assert "효과 큰 순서" in page and "잘 때 안방 문" in page and "답하면 범위가 좁아지는 질문" in page
+    assert "먼저 해볼 것" in page and complexes.get(code).name in page and "(추정)" in page
+    assert client.get(f"/runs/{run_id}/part/top").status_code == 200
+    assert "가습 상한" in client.get("/today", params={"complex": code, "era": "2009"}).text
+    assert client.get("/learn/nothing").status_code == 404
+    for _ in range(100):  # the reference run behind the knowledge pages
+        if "topic__fact" in (home := client.get("/").text):
+            break
+        time.sleep(0.05)
+    assert "topic__fact" in home and "card--air" in client.get("/learn/bedroom").text
     assert client.get(f"/runs/{run_id}/part/air").status_code == 200
     assert client.post("/runs", data={"comfort": "hot"}).status_code == 200  # re-renders the form with an error
     assert client.get("/runs/doesnotexist").status_code == 404

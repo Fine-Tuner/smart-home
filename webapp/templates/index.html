@@ -4,15 +4,47 @@
   <div class="container stack stack--loose">
     <section class="hero">
       <p class="section__eyebrow">서울 아파트 · 겨울 난방과 실내 공기</p>
-      <h1>우리 집에서 무엇을 바꾸면<br />얼마나 달라질까요?</h1>
+      <h1>겨울 우리 집 공기와 난방,<br />궁금한 것부터 알아보세요</h1>
       <p class="hero__lead">
-        연식, 층, 생활 습관을 고르면 난방을 줄이는 행동의 효과와 실내 공기(CO₂, 미세먼지, 습도)의 변화를
-        범위와 근거로 알려드려요. 센서는 필요 없어요.
+        환기는 왜 해야 하는지, 가습은 어디까지 괜찮은지 먼저 읽고, 우리 집 조건으로 계산해 보세요.
+        모든 숫자는 범위와 근거 수준을 함께 보여드려요. 센서는 필요 없어요.
       </p>
       <p class="cluster">
-        <a class="button button--primary" href="/start">시작하기 · 2–3분</a>
-        <a class="button button--ghost" href="/evidence">계산 근거 먼저 보기</a>
+        <a class="button button--primary" href="/start">우리 집으로 계산하기 · 필수 4개</a>
+        <a class="button button--ghost" href="#learn">상식부터 읽기</a>
       </p>
+    </section>
+
+    <div data-today></div>
+
+    <section class="section" aria-labelledby="learn">
+      <header class="section__header">
+        <p class="section__eyebrow">1단계 · 알아두기</p>
+        <h2 id="learn">겨울 집, 이것부터 알아두세요</h2>
+        <p class="muted">숫자는 기준 집(2011–2014년쯤 준공, 84㎡, 중간층)으로 계산한 값이에요.</p>
+      </header>
+      <ul class="grid" role="list">
+        {% for t, fact in topics %}
+          <li>
+            <a class="topic" href="/learn/{{ t.slug }}">
+              <span class="topic__title">{{ t.title }}</span>
+              <span class="topic__lead">{{ t.lead }}</span>
+              {% if fact %}<span class="topic__fact">{{ fact }}</span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="simulate">
+      <header class="section__header">
+        <p class="section__eyebrow">2단계 · 우리 집에 대입하기</p>
+        <h2 id="simulate">우리 집이면 얼마나 달라질까요?</h2>
+        <p class="muted">
+          단지를 찾거나 준공 연도, 면적, 층, 끝 세대 여부만 답하면 결과가 나와요. 생활 습관을 더 답할수록 범위가 좁아져요.
+        </p>
+      </header>
+      <p><a class="button button--primary" href="/start">우리 집으로 계산하기</a></p>
     </section>
 
     <section class="section" aria-labelledby="how">

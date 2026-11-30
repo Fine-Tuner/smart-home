@@ -38,6 +38,7 @@ const poll = async (runId) => {
     airSlot?.dataset.state !== status.air
   ) {
     await swap(runId, "air", status.air);
+    await swap(runId, "top", status.air);
   }
   if (!status.done) setTimeout(() => poll(runId), POLL_MS);
 };

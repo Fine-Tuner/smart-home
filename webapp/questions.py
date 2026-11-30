@@ -6,6 +6,8 @@ The value "" always means "not answered": the engine then draws from the populat
 
 from __future__ import annotations
 
+import datetime as dt
+import re
 from dataclasses import dataclass, field
 
 UNKNOWN = ""
@@ -32,8 +34,13 @@ class Question:
     required: bool = False
     initial: str = UNKNOWN
     unknown_label: str = "모름 · 건너뛰기"
-    widget: str = "choices"  # "choices" | "select"
+    widget: str = "choices"  # "choices" | "select" | "year"
     applies: dict = field(default_factory=dict)  # shown only when another answer matches, e.g. {"position": (...)}
+
+    @property
+    def essential(self) -> bool:
+        """Shown under "꼭 필요해요": the result is not about this home without it."""
+        return self.required
 
     @property
     def values(self) -> set[str]:
@@ -60,25 +67,26 @@ ERA_OPTIONS = (
 QUESTIONS: tuple[Question, ...] = (
     # ---------------------------------------------------------------- home
     Question(
-        "era", "home", "언제 지어진 아파트인가요?", ERA_OPTIONS, required=True, initial="2009", widget="select",
-        hint="사업계획승인 시기가 단열 기준을 정합니다. 모르면 준공 연도에서 2–3년을 빼서 고르세요.",
-        why="연식이 겨울 난방 총량을 약 3배까지 가릅니다.", grade="A",
+        "built", "home", "언제 준공(입주)했나요?", (), required=True, widget="year",
+        hint="연도만 알아도 돼요. 단지를 찾으면 자동으로 채워져요.",
+        why="연식이 겨울 난방 총량을 약 3배까지 가릅니다. 단열 기준은 사업계획승인 시기로 정해져서, 준공에서 약 3년을 빼서 추정해요.",
+        grade="A",
     ),
     Question(
         "area", "home", "전용면적은요?",
         (Option("59", "59㎡", "옛 24–25평형"), Option("84", "84㎡", "옛 32–34평형")),
-        required=True, initial="84", hint="v1은 LH 표준평면 두 가지만 계산합니다.", grade="A",
+        required=True, hint="v1은 LH 표준평면 두 가지만 계산합니다.", grade="A",
     ),
     Question(
         "position", "home", "몇 층인가요?",
         (Option("mid", "중간층"), Option("top", "최상층", "지붕과 맞닿음"),
          Option("low_ground", "1층", "아래가 주차장·창고"), Option("low_pilotis", "1층", "아래가 필로티(빈 공간)")),
-        required=True, initial="mid", why="최상층은 같은 생활에서 중간층의 1.4–1.8배를 씁니다.", grade="A",
+        required=True, why="최상층은 같은 생활에서 중간층의 1.4–1.8배를 씁니다.", grade="A",
     ),
     Question(
         "end_unit", "home", "옆 세대 없이 측면이 바깥에 닿는 끝 세대인가요?",
         (Option("no", "아니요", "가운데 라인"), Option("yes", "예", "측세대")),
-        required=True, initial="no", grade="A",
+        required=True, grade="A",
     ),
     Question(
         "extended", "home", "발코니를 확장했나요?",
@@ -91,6 +99,13 @@ QUESTIONS: tuple[Question, ...] = (
         (Option("yes", "바꿨음", "PVC 복층 등"), Option("no", "원래 창")),
         default_text="원래 창(연식 범위)", grade="A",
         hint="2003년 이전 승인 단지에서만 결과가 달라집니다. 20년 넘은 단지는 90%가 창을 바꿨습니다.",
+    ),
+    Question(
+        "era", "home", "사업계획승인 시기를 알면 고르세요", ERA_OPTIONS, widget="select",
+        unknown_label="모름 · 준공 연도로 추정",
+        hint="단열 기준이 바뀐 시점이에요. 분양 공고나 건축물대장의 허가일로 알 수 있어요.",
+        default_text="준공 연도에서 3년을 뺀 시기", grade="C",
+        why="준공 연도가 기준이 바뀐 시점 근처면, 승인 시기를 알 때 결과가 정확해져요.",
     ),
     # ---------------------------------------------------------------- heating
     Question(
@@ -193,3 +208,45 @@ def label_of(key: str, value: str) -> str:
         if o.value == value:
             return o.label + (f" ({o.note})" if o.note and key == "position" else "")
     return "모름"
+
+
+# ---------------------------------------------------------------- completion year → approval era
+GRADE_TEXT = {"A": "통계·법령 근거", "B": "해외 문헌", "C": "근거 값에서 계산", "D": "근거 없는 가정"}
+ERA_START = (  # (first approval date of the era, era key); docs/model-spec-v1.md §2.1
+    (dt.date(2018, 9, 1), "2020"), (dt.date(2016, 7, 1), "2017"), (dt.date(2013, 9, 1), "2015"),
+    (dt.date(2011, 2, 1), "2012"), (dt.date(2008, 8, 1), "2009"), (dt.date(2001, 1, 1), "2003"),
+)
+APPROVAL_LAG_DAYS = 3 * 365  # completion − approval: typically 2.5–3.5 years (assumption, grade C)
+EDGE_DAYS = 183  # an approval estimate this close to a rule change could be either era
+BUILT_RE = re.compile(r"^(\d{4})(?:-(\d{1,2}))?$")
+
+
+def parse_built(v: str) -> dt.date | None:
+    """"2014" or "2014-03" → a date (mid-year when only the year is known). None if malformed."""
+    m = BUILT_RE.match(v.strip())
+    if not m:
+        return None
+    year, month = int(m[1]), int(m[2] or 7)
+    if not (1960 <= year <= dt.date.today().year + 3 and 1 <= month <= 12):
+        return None
+    return dt.date(year, month, 1)
+
+
+def era_of_approval(d: dt.date) -> str:
+    for start, key in ERA_START:
+        if d >= start:
+            return key
+    return "1990"
+
+
+def era_from_built(built: dt.date) -> dict:
+    """Estimated approval era, and whether the estimate sits within half a year of a rule change."""
+    approval = built - dt.timedelta(days=APPROVAL_LAG_DAYS)
+    era = era_of_approval(approval)
+    edge = {era_of_approval(approval - dt.timedelta(days=EDGE_DAYS)),
+            era_of_approval(approval + dt.timedelta(days=EDGE_DAYS))} != {era}
+    return dict(era=era, approval_year=approval.year, edge=edge, pre_1987=approval.year < 1987)
+
+
+def era_label(era: str) -> str:
+    return next(o.label for o in ERA_OPTIONS if o.value == era)
