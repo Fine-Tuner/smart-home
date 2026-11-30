@@ -83,6 +83,7 @@ def learn_topic(request: Request, slug: str):
         raise HTTPException(404, "없는 주제예요.")
     run, heat, air = reference()
     return _page(request, "learn.html", topic=t, cards=learn.pick_cards(t, heat, air), run=run,
+                 fact=learn.fact_line(t, learn.facts(heat, air)),
                  reference=learn.REFERENCE_TEXT, others=[o for o in learn.TOPICS if o.slug != slug])
 
 
@@ -224,7 +225,7 @@ def run_status(run_id: str):
 
 
 @app.get("/today", response_class=HTMLResponse)
-def today_strip(request: Request, complex: str = "", era: str = ""):
+def today_strip(request: Request, complex: str = "", era: str = "", compact: bool = False):
     """Live fragment. A picked complex sets the location; the era sets the cold-corner range."""
     from airlab import iaq_v0  # pure helpers only; safe outside the engine worker
 
@@ -237,7 +238,7 @@ def today_strip(request: Request, complex: str = "", era: str = ""):
         tdr, scope = (iaq_v0.R["tdr_ok"][0], iaq_v0.R["tdr_old"][1]), "집에 따라"
     raw = today.get(lat, lon)
     t = today.advice(raw, tdr) if raw else None
-    return _page(request, "partials/today.html", t=t, place=place, scope=scope)
+    return _page(request, "partials/today.html", t=t, place=place, scope=scope, compact=compact)
 
 
 @app.get("/evidence", response_class=HTMLResponse)

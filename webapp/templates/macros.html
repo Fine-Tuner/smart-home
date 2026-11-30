@@ -54,9 +54,9 @@
   </li>
 {%- endmacro %}
 
-{% macro heat_card(c) -%}
+{% macro heat_card(c, anchor=true) -%}
   {% if c.applicable is defined and not c.applicable %}
-    <article class="card card--muted" id="{{ c.id }}">
+    <article class="card card--muted"{% if anchor %} id="{{ c.id }}"{% endif %}>
       <header class="card__header">
         <h3 class="card__title">{{ c.title }}</h3>
         <span class="cluster"><span class="chip chip--model chip--plain">해당 없음</span></span>
@@ -64,7 +64,7 @@
       <p class="card__answer muted">{{ c.reason }}.</p>
     </article>
   {% else %}
-    <article class="card card--heat" id="{{ c.id }}">
+    <article class="card card--heat"{% if anchor %} id="{{ c.id }}"{% endif %}>
       <header class="card__header">
         <h3 class="card__title">{{ c.title }}</h3>
         {{ chips(c.chips) }}
@@ -88,8 +88,8 @@
   {% endif %}
 {%- endmacro %}
 
-{% macro tradeoff_card(t) -%}
-  <article class="card card--air" id="{{ t.id }}">
+{% macro tradeoff_card(t, anchor=true) -%}
+  <article class="card card--air"{% if anchor %} id="{{ t.id }}"{% endif %}>
     <header class="card__header">
       <h3 class="card__title">{{ t.title }}</h3>
       <p class="small muted">{{ t.lever }}</p>
@@ -131,8 +131,8 @@
   </article>
 {%- endmacro %}
 
-{% macro air_card(c) -%}
-  <article class="card card--air" id="{{ c.id }}">
+{% macro air_card(c, anchor=true) -%}
+  <article class="card card--air"{% if anchor %} id="{{ c.id }}"{% endif %}>
     <header class="card__header">
       <h3 class="card__title">{{ c.title }}</h3>
       {{ chips(c.chips) }}
@@ -178,8 +178,8 @@
   </article>
 {%- endmacro %}
 
-{% macro compare_card(c) -%}
-<article class="card card--heat" id="{{ c.id }}">
+{% macro compare_card(c, anchor=true) -%}
+<article class="card card--heat"{% if anchor %} id="{{ c.id }}"{% endif %}>
   <header class="card__header">
     <h3 class="card__title">{{ c.title }}</h3>
     {{ chips(c.chips) }}
@@ -193,4 +193,69 @@
   {% if c.caveat %}<div class="callout callout--warn"><span class="callout__title">참고</span>{{ c.caveat }}</div>{% endif %}
   {{ details(c.details) }}
 </article>
+{%- endmacro %}
+
+{# ---- compact result: one-line question rows that open a detail sheet ---- #}
+
+{% macro my_verdict(c) -%}
+  {# The verdict on the row marked "우리 집", if any: the one number a row needs. #}
+  {% set ns = namespace(v=none) %}
+  {% for r in c.rows or [] %}{% if r.me and r.verdict %}{% set ns.v = r.verdict %}{% endif %}{% endfor %}
+  {% for rows in (c.groups or {}).values() %}
+    {% for r in rows %}{% if r.me and r.verdict %}{% set ns.v = r.verdict %}{% endif %}{% endfor %}
+  {% endfor %}
+  {% if ns.v %}<span class="qrow__me">우리 집</span>{{ chip(ns.v) }}{% endif %}
+{%- endmacro %}
+
+{% macro qrow(c, kind, answer=none) -%}
+  {% if c.applicable is defined and not c.applicable %}
+    <li class="qrow qrow--muted">
+      <span class="qrow__title">{{ c.title }}</span>
+      <span class="qrow__answer">해당 없음 · {{ c.reason }}</span>
+    </li>
+  {% else %}
+    <li>
+      <a class="qrow qrow--{{ kind }}" href="#{{ c.id }}">
+        <span class="qrow__title">{{ c.title }}</span>
+        <span class="qrow__answer">{{ answer if answer is not none else c.answer }}</span>
+        {% if caller is defined %}<span class="qrow__meta">{{ caller() }}</span>{% endif %}
+      </a>
+    </li>
+  {% endif %}
+{%- endmacro %}
+
+{% macro sheet(id, title) -%}
+  {# Opens on :target, so a row link, a "try first" link, the back button and a shared URL all work without JS. #}
+  <div class="sheet" id="{{ id }}" role="dialog" aria-modal="true" aria-label="{{ title }}" tabindex="-1">
+    <a class="sheet__backdrop" href="#close" data-close tabindex="-1" aria-hidden="true"></a>
+    <div class="sheet__panel">
+      <div class="sheet__bar"><a class="sheet__close" href="#close" data-close>닫기</a></div>
+      {{ caller() }}
+    </div>
+  </div>
+{%- endmacro %}
+
+{% macro card_row(kind, c) -%}
+  {# One list row for any card kind: heat, compare, tradeoff, air. #}
+  {% if kind == "heat" and c.applicable is defined and not c.applicable %}{{ qrow(c, "heat") }}
+  {% elif kind == "heat" %}
+    {% call qrow(c, "heat") %}<strong>{{ c.stat.value }}{{ c.stat.unit }}</strong>{{ chips(c.chips) }}{% endcall %}
+  {% elif kind == "compare" %}
+    {% call qrow(c, "heat") %}{{ chips(c.chips) }}{% endcall %}
+  {% elif kind == "tradeoff" %}
+    {% call qrow(c, "air", c.lever) %}{% if c.heat %}<strong>난방 {{ c.heat.value }}</strong>{% endif %}{{ my_verdict(c) }}{% endcall %}
+  {% else %}
+    {% call qrow(c, "air") %}{% set mine = my_verdict(c) %}{% if mine | trim %}{{ mine }}{% else %}{{ chips(c.chips) }}{% endif %}{% endcall %}
+  {% endif %}
+{%- endmacro %}
+
+{% macro card_sheet(kind, c) -%}
+  {% if c.applicable is not defined or c.applicable %}
+    {% call sheet(c.id, c.title) %}
+      {% if kind == "heat" %}{{ heat_card(c, anchor=false) }}
+      {% elif kind == "compare" %}{{ compare_card(c, anchor=false) }}
+      {% elif kind == "tradeoff" %}{{ tradeoff_card(c, anchor=false) }}
+      {% else %}{{ air_card(c, anchor=false) }}{% endif %}
+    {% endcall %}
+  {% endif %}
 {%- endmacro %}

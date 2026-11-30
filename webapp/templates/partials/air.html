@@ -1,35 +1,32 @@
-{% from "macros.html" import air_card, tradeoff_card %}
+{% from "macros.html" import card_row, card_sheet %}
 {% if air %}
-  <div class="stack stack--loose">
-    {% if air.tradeoffs %}
-      <section class="section" aria-labelledby="tradeoffs">
-        <header class="section__header">
-          <p class="section__eyebrow">난방 × 공기질</p>
-          <h2 id="tradeoffs">맞교환: 난방을 아끼면 공기는?</h2>
-          <p class="muted">환기는 난방을 늘리고 공기를 좋게 해요. 두 숫자를 같이 보고 정하세요.</p>
-        </header>
-        <div class="grid">
-          {% for t in air.tradeoffs %}
-            {{ tradeoff_card(t) }}
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
-
-    <section class="section" aria-labelledby="air-cards">
+  {% if air.tradeoffs %}
+    <section class="section section--compact" aria-labelledby="tradeoffs" data-panel="trade">
       <header class="section__header">
-        <p class="section__eyebrow">공기질 · 기준선과 비교</p>
-        <h2 id="air-cards">공기질 질문별 답</h2>
-        <p class="muted">빨간 세로선은 기준선(CO₂ 1,000ppm, 미세먼지 35µg/㎥)이에요. 주택 법정 기준은 없어서 다중이용시설 기준을 참고했어요.</p>
+        <h2 id="tradeoffs">맞교환: 난방을 아끼면 공기는?</h2>
+        <p class="small muted">환기는 난방을 늘리고 공기를 좋게 해요. 두 숫자를 같이 보고 정하세요.</p>
       </header>
-      <div class="grid">
-        {% for c in air.cards %}
-          {{ air_card(c) }}
-        {% endfor %}
-      </div>
+      <ul class="qlist" role="list">
+        {% for t in air.tradeoffs %}{{ card_row("tradeoff", t) }}{% endfor %}
+      </ul>
     </section>
+  {% endif %}
+
+  <section class="section section--compact" aria-labelledby="air-cards" data-panel="air">
+    <header class="section__header">
+      <h2 id="air-cards">공기질 질문별 답</h2>
+      <p class="small muted">기준선은 CO₂ 1,000ppm, 미세먼지 35µg/㎥예요. 주택 법정 기준이 없어 다중이용시설 기준을 참고했어요.</p>
+    </header>
+    <ul class="qlist" role="list">
+      {% for c in air.cards %}{{ card_row("air", c) }}{% endfor %}
+    </ul>
+  </section>
+
+  <div class="sheets">
+    {% for t in air.tradeoffs %}{{ card_sheet("tradeoff", t) }}{% endfor %}
+    {% for c in air.cards %}{{ card_sheet("air", c) }}{% endfor %}
   </div>
 {% else %}
   {% set kind = "air" %}
-  {% include "partials/pending.html" %}
+  <div data-panel="air trade">{% include "partials/pending.html" %}</div>
 {% endif %}

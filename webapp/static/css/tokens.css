@@ -127,6 +127,7 @@
     --shadow-md: 0 4px 12px rgb(18 22 29 / 10%);
     --z-sticky: 10;
     --z-overlay: 100;
+    --color-backdrop: rgb(18 22 29 / 45%);
 
     /* ---- motion ---- */
     --duration-fast: 120ms;
@@ -177,6 +178,7 @@
       --color-air-band: var(--teal-700);
       --shadow-sm: none;
       --shadow-md: none;
+      --color-backdrop: rgb(0 0 0 / 60%);
     }
   }
 

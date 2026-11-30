@@ -1,29 +1,16 @@
 {% extends "base.html" %}
 {% block title %}결과 · 우리 집 겨울 가이드{% endblock %}
-{% block subnav %}
-  <nav class="toc" aria-label="이 페이지">
-    <div class="container toc__inner">
-      <a href="#tips">먼저 해볼 것</a>
-      <a href="#today-title">오늘 바깥</a>
-      <a href="#ranking">난방 효과</a>
-      <a href="#tradeoffs">맞교환</a>
-      <a href="#air-cards">공기질</a>
-      {% if narrow %}<a href="#narrow">범위 좁히기</a>{% endif %}
-    </div>
-  </nav>
-{% endblock %}
 {% block main %}
-  <div class="container stack stack--loose" data-run="{{ run.id }}">
-    <section class="summary" aria-labelledby="summary-title">
+  {# Phone-first: summary, "try first" and one switchable list fit in about two screens. Every card opens as a sheet. #}
+  <div class="container container--narrow stack" data-run="{{ run.id }}">
+    <section class="summary summary--compact" aria-labelledby="summary-title">
       <div class="stack stack--tight">
-        <p class="section__eyebrow">우리 집 결과</p>
-        <h1 id="summary-title">이 집에서 효과가 큰 것부터 보여드려요</h1>
-        <p class="summary__facts">
+        <h1 id="summary-title" class="summary__title">우리 집 결과</h1>
+        <p class="summary__facts summary__facts--scroll">
           {% for f in profile %}<span class="chip chip--model chip--plain">{{ f }}</span>{% endfor %}
         </p>
         <p class="small muted">
-          생활 질문 {{ total }}개 중 {{ answered }}개에 답했어요. 나머지는 평균 분포로 계산했어요.
-          <a href="/start?from={{ run.id }}">답 바꾸기</a>
+          생활 질문 {{ total }}개 중 {{ answered }}개에 답했어요. <a href="/start?from={{ run.id }}">답 바꾸기</a>
         </p>
       </div>
       <div data-part="summary">
@@ -34,11 +21,13 @@
               <span class="stat__value">{{ heat.base.value }}</span><span class="stat__unit">{{ heat.base.unit }}</span>
               <span class="stat__range">범위 {{ heat.base.range }}</span>
             </p>
-            <p class="cluster"><span class="chip chip--model">모델 추정(미검증)</span></p>
-            <p class="small muted">
-              고지서 숫자가 아니에요. 아래 % 효과를 보는 기준점이에요.
-              계산 날씨는 {{ BASIS }}라서, 더 춥거나 따뜻한 겨울이면 총량이 달라져요.
-            </p>
+            <details class="hint">
+              <summary class="hint__summary"><span class="chip chip--model">모델 추정(미검증)</span> 이 숫자는?</summary>
+              <p class="small muted">
+                고지서 숫자가 아니에요. 아래 % 효과를 보는 기준점이에요.
+                계산 날씨는 {{ BASIS }}라서, 더 춥거나 따뜻한 겨울이면 총량이 달라져요.
+              </p>
+            </details>
           </div>
         {% endif %}
       </div>
@@ -46,43 +35,49 @@
 
     <div data-part-slot="top" data-state="{{ run.air.state }}">{% include "partials/tips.html" %}</div>
 
-    <div data-today data-complex="{{ run.answers.complex }}" data-era="{{ run.answers.era }}"></div>
+    <div data-today data-compact data-complex="{{ run.answers.complex }}" data-era="{{ run.answers.era }}"></div>
 
-    <div data-part-slot="heat" data-state="{{ run.heat.state }}">
-      {% if heat %}{% include "partials/heat.html" %}{% else %}{% include "partials/pending.html" with context %}{% endif %}
-    </div>
+    <section class="stack" aria-label="질문별 결과">
+      <div class="segmented" role="group" aria-label="결과 보기" data-tabs hidden>
+        <button class="segmented__item" type="button" data-tab="heat" aria-pressed="true">난방</button>
+        <button class="segmented__item" type="button" data-tab="air" aria-pressed="false">공기질</button>
+        <button class="segmented__item" type="button" data-tab="trade" aria-pressed="false">맞교환</button>
+      </div>
 
-    <div data-part-slot="air" data-state="{{ run.air.state }}">
-      {% if air %}{% include "partials/air.html" %}{% else %}{% set kind = "air" %}{% include "partials/pending.html" %}{% endif %}
-    </div>
+      <div class="stack" data-part-slot="heat" data-state="{{ run.heat.state }}">
+        {% if heat %}{% include "partials/heat.html" %}{% else %}<div data-panel="heat">{% include "partials/pending.html" with context %}</div>{% endif %}
+      </div>
 
-    {% if narrow %}
-      <section class="section" aria-labelledby="narrow">
-        <header class="section__header">
-          <h2 id="narrow">답하면 범위가 좁아지는 질문</h2>
-          <p class="muted">아래 항목은 기본값의 근거가 없어서(D) 결과 범위를 넓히고 있어요.</p>
-        </header>
-        <ul class="grid" role="list">
-          {% for q in narrow %}
-            <li class="card">
-              <h3 class="card__title">{{ q.title }}</h3>
-              <p class="small muted">{{ q.why }}</p>
-              <p><a class="button" href="/start?from={{ run.id }}#q-{{ q.key }}">답하기</a></p>
-            </li>
+      <div class="stack" data-part-slot="air" data-state="{{ run.air.state }}">
+        {% include "partials/air.html" %}
+      </div>
+    </section>
+
+    <section class="more" aria-label="더 알아보기">
+      {% if narrow %}
+        <details class="more__item">
+          <summary class="more__summary" id="narrow">답하면 범위가 좁아지는 질문 <span class="more__count">{{ narrow | length }}</span></summary>
+          <p class="small muted">기본값의 근거가 없어서(D) 결과 범위를 넓히고 있어요.</p>
+          <ul class="qlist" role="list">
+            {% for q in narrow %}
+              <li>
+                <a class="qrow" href="/start?from={{ run.id }}#q-{{ q.key }}">
+                  <span class="qrow__title">{{ q.title }}</span>
+                  <span class="qrow__answer">{{ q.why }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+      <details class="more__item">
+        <summary class="more__summary" id="not">아직 답하지 않는 질문 <span class="more__count">{{ not_answered | length }}</span></summary>
+        <ul class="qlist" role="list">
+          {% for q, why in not_answered %}
+            <li class="qrow qrow--muted"><span class="qrow__title">{{ q }}</span><span class="qrow__answer">{{ why }}</span></li>
           {% endfor %}
         </ul>
-      </section>
-    {% endif %}
-
-    <section class="section" aria-labelledby="not">
-      <header class="section__header"><h2 id="not">아직 답하지 않는 질문</h2></header>
-      <div class="table-wrap">
-        <table class="table">
-          <tbody>
-            {% for q, why in not_answered %}<tr><th scope="row">{{ q }}</th><td>{{ why }}</td></tr>{% endfor %}
-          </tbody>
-        </table>
-      </div>
+      </details>
     </section>
   </div>
 {% endblock %}

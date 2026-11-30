@@ -1,13 +1,12 @@
-{% from "macros.html" import heat_card, compare_card, range_bar %}
+{% from "macros.html" import range_bar, card_row, card_sheet %}
 {% if heat %}
-  <div class="stack stack--loose">
-    <section class="section" aria-labelledby="ranking">
+  <div class="stack" data-panel="heat">
+    <section class="section section--compact" aria-labelledby="ranking">
       <header class="section__header">
-        <p class="section__eyebrow">난방 · 겨울 전체 난방열 기준</p>
         <h2 id="ranking">효과 큰 순서</h2>
-        <p class="muted">겨울 내내 할 수 있는 행동이에요. 점은 가운데 값, 띠는 같은 조건의 집 40곳 중 5–95% 범위예요.</p>
+        <p class="small muted">겨울 전체 난방열 기준. 점은 가운데 값, 띠는 같은 조건의 집 40곳 중 5–95% 범위예요.</p>
       </header>
-      <div class="card">
+      <div class="card card--compact">
         <ol class="rank">
           {% for r in heat.ranking %}
             <li class="rank__item">
@@ -24,16 +23,20 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="heat-cards">
+    <section class="section section--compact" aria-labelledby="heat-cards">
       <header class="section__header">
         <h2 id="heat-cards">난방 질문별 답</h2>
       </header>
-      <div class="grid">
-        {% for c in heat.cards %}{{ heat_card(c) }}{% endfor %}
-        {{ compare_card(heat.compare) }}
-      </div>
+      <ul class="qlist" role="list">
+        {% for c in heat.cards %}{{ card_row("heat", c) }}{% endfor %}
+        {{ card_row("compare", heat.compare) }}
+      </ul>
     </section>
   </div>
+  <div class="sheets">
+    {% for c in heat.cards %}{{ card_sheet("heat", c) }}{% endfor %}
+    {{ card_sheet("compare", heat.compare) }}
+  </div>
 {% else %}
-  {% include "partials/pending.html" %}
+  <div data-panel="heat">{% include "partials/pending.html" %}</div>
 {% endif %}

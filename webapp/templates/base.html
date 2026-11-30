@@ -32,6 +32,7 @@
         <p>대상: 서울 아파트, 온수 바닥난방, 59·84㎡. 계산 날씨: {{ BASIS }}(12월 8일–2월 28일).</p>
       </div>
     </footer>
+    <script type="module" src="{{ url_for('static', path='js/app.js') }}"></script>
     <script type="module" src="{{ url_for('static', path='js/today.js') }}"></script>
     {% block scripts %}{% endblock %}
   </body>

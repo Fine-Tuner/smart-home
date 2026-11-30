@@ -1,14 +1,6 @@
 {# Live strip: today's outdoor values and what they change. Separate from the fixed-winter simulation. #}
 {% from "macros.html" import chip %}
-<section class="today" aria-labelledby="today-title">
-  <header class="today__header">
-    <h2 id="today-title" class="today__title">오늘 바깥 · {{ place }}</h2>
-    {% if t %}
-      <p class="small muted">
-        {{ t.fetched }} 기준 Open-Meteo 예보{% if t.stale %} · <strong>업데이트가 늦어지고 있어요</strong>{% endif %}
-      </p>
-    {% endif %}
-  </header>
+{% set content %}
   {% if t %}
     <div class="today__grid">
       <div class="today__item">
@@ -47,4 +39,37 @@
   {% else %}
     <p class="muted">지금 날씨를 불러오지 못했어요. 계산 결과에는 영향이 없어요.</p>
   {% endif %}
-</section>
+{% endset %}
+{% set source %}
+  {% if t %}
+    <p class="small muted">
+      {{ place }} · {{ t.fetched }} 기준 Open-Meteo 예보{% if t.stale %} · <strong>업데이트가 늦어지고 있어요</strong>{% endif %}
+    </p>
+  {% endif %}
+{% endset %}
+{% if compact %}
+  {# Result page: one summary line; the full strip opens on tap. #}
+  <section class="today today--compact" aria-label="오늘 바깥 · {{ place }}">
+    <details class="today__details">
+      <summary class="today__summary">
+        <span class="today__title">오늘 바깥</span>
+        <span class="today__brief">
+          {%- if t %}{{ t.temp }}℃ · 미세먼지 {{ t.pm_band }} · 가습 {{ t.mould[0] }}%까지{% if t.best and t.best.ok %} · 창 {{ t.best.hour }}시{% endif %}
+          {%- else %}불러오지 못했어요{% endif -%}
+        </span>
+      </summary>
+      <div class="today__body">
+        {{ source }}
+        {{ content }}
+      </div>
+    </details>
+  </section>
+{% else %}
+  <section class="today" aria-labelledby="today-title">
+    <header class="today__header">
+      <h2 id="today-title" class="today__title">오늘 바깥 · {{ place }}</h2>
+      {{ source }}
+    </header>
+    {{ content }}
+  </section>
+{% endif %}

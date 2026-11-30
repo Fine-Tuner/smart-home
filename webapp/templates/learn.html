@@ -1,31 +1,35 @@
 {% extends "base.html" %}
-{% from "macros.html" import heat_card, air_card, tradeoff_card, compare_card %}
+{% from "macros.html" import card_row, card_sheet %}
 {% block title %}{{ topic.title }} · 우리 집 겨울 가이드{% endblock %}
 {% block main %}
-  <div class="container stack stack--loose">
-    <article class="container--narrow stack">
+  {# Phone-first: the answer and the reference number on the first screen, the explanation folded, cards as sheets. #}
+  <div class="container container--narrow stack">
+    <article class="stack stack--tight">
       <p class="section__eyebrow"><a href="/#learn">겨울 집 상식</a></p>
-      <h1>{{ topic.title }}</h1>
+      <h1 class="summary__title">{{ topic.title }}</h1>
       <p class="hero__lead">{{ topic.lead }}</p>
-      <div class="prose">
-        {% for para in topic.body %}<p>{{ para }}</p>{% endfor %}
-      </div>
+      {% if fact %}
+        <p class="keyfact"><span class="keyfact__label">기준 집에서는</span>{{ fact }}</p>
+      {% endif %}
+      <details class="more__item">
+        <summary class="more__summary">왜 그런지 읽어보기 <span class="more__count">{{ topic.body | length }}문단</span></summary>
+        <div class="prose">
+          {% for para in topic.body %}<p>{{ para }}</p>{% endfor %}
+        </div>
+      </details>
     </article>
 
-    <section class="section" aria-labelledby="example">
+    <section class="section section--compact" aria-labelledby="example">
       <header class="section__header">
-        <p class="section__eyebrow">기준 집에서 계산해 보면</p>
         <h2 id="example">숫자로 보기</h2>
-        <p class="muted">{{ reference }}. 우리 집 조건을 넣으면 이 숫자가 우리 집 값으로 바뀌어요.</p>
+        <p class="small muted">{{ reference }}. 누르면 범위와 근거가 열려요.</p>
       </header>
       {% if cards %}
-        <div class="grid">
-          {% for kind, c in cards %}
-            {% if kind == "heat" %}{{ heat_card(c) }}
-            {% elif kind == "compare" %}{{ compare_card(c) }}
-            {% elif kind == "tradeoff" %}{{ tradeoff_card(c) }}
-            {% else %}{{ air_card(c) }}{% endif %}
-          {% endfor %}
+        <ul class="qlist" role="list">
+          {% for kind, c in cards %}{{ card_row(kind, c) }}{% endfor %}
+        </ul>
+        <div class="sheets">
+          {% for kind, c in cards %}{{ card_sheet(kind, c) }}{% endfor %}
         </div>
       {% else %}
         <div class="progress" role="status">
@@ -36,19 +40,16 @@
       {% endif %}
     </section>
 
-    <section class="callout callout--info">
-      <span class="callout__title">우리 집은 어떨까요?</span>
-      <p>필수 4개(준공 연도, 면적, 층, 끝 세대)만 답하면 우리 집 숫자로 다시 계산해 드려요.</p>
-      <p class="cluster">
-        <a class="button button--primary" href="/start">우리 집으로 계산하기</a>
-      </p>
-    </section>
-
-    <nav class="section" aria-labelledby="more">
-      <h2 id="more">다른 주제</h2>
-      <ul class="cluster" role="list">
-        {% for o in others %}<li><a class="button button--ghost" href="/learn/{{ o.slug }}">{{ o.title }}</a></li>{% endfor %}
+    <nav class="section section--compact" aria-labelledby="more">
+      <h2 id="more" class="section__eyebrow">다른 주제</h2>
+      <ul class="scroller" role="list">
+        {% for o in others %}<li><a class="scroller__item" href="/learn/{{ o.slug }}">{{ o.title }}</a></li>{% endfor %}
       </ul>
     </nav>
+
+    <div class="cta-bar">
+      <p class="cta-bar__text">필수 4개만 답하면 우리 집 숫자로 다시 계산해요.</p>
+      <a class="button button--primary cta-bar__button" href="/start">우리 집으로 계산하기</a>
+    </div>
   </div>
 {% endblock %}
