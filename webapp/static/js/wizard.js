@@ -1,31 +1,62 @@
-// Question wizard: shows one step at a time. Without JS every step is visible and the form still submits.
+// Question wizard, phone-first: one question per screen, a pinned bar (이전 / 결과 보기 / 다음),
+// a checkpoint after the required four, and the back button stepping through questions.
+// Without JS every step is visible and the form still submits.
 const form = document.querySelector("[data-wizard]");
 const stepper = document.querySelector("[data-stepper]");
+const bar = document.querySelector("[data-wizard-bar]");
+const AUTO_NEXT_MS = 250;
 
-if (form && stepper) {
+if (form && stepper && bar) {
   const steps = [...form.querySelectorAll("[data-step]")];
+  const pages = [...form.querySelectorAll("[data-page]")];
   const labels = [...stepper.querySelectorAll("[data-step-label]")];
+  const count = stepper.querySelector("[data-count]");
+  const prevButton = bar.querySelector("[data-prev]");
+  const nextButton = bar.querySelector("[data-next]");
+  const submitButton = bar.querySelector("[data-submit]");
   let current = 0;
+  let depth = 0; // pages pushed onto history since load: "이전" goes back through them
 
-  const show = (index, focus = true) => {
-    current = Math.max(0, Math.min(index, steps.length - 1));
+  const isCheckpoint = (page) => page.hasAttribute("data-checkpoint");
+
+  const show = (index, { push = false, focus = true } = {}) => {
+    current = Math.max(0, Math.min(index, pages.length - 1));
+    const page = pages[current];
+    const stepIndex = steps.findIndex((step) => step.contains(page));
+    pages.forEach((p, i) => {
+      p.hidden = i !== current;
+    });
     steps.forEach((step, i) => {
-      step.hidden = i !== current;
+      step.hidden = i !== stepIndex;
     });
     labels.forEach((label, i) => {
-      label.classList.toggle("stepper__item--current", i === current);
-      label.classList.toggle("stepper__item--done", i < current);
-      label.toggleAttribute("aria-current", i === current);
+      label.classList.toggle("stepper__item--current", i === stepIndex);
+      label.classList.toggle("stepper__item--done", i < stepIndex);
+      label.toggleAttribute("aria-current", i === stepIndex);
     });
+    const inStep = pages.filter((p) => steps[stepIndex].contains(p) && !isCheckpoint(p));
+    count.textContent = isCheckpoint(page)
+      ? "필수 4개 완료"
+      : `${labels[stepIndex].textContent} ${inStep.indexOf(page) + 1} / ${inStep.length}`;
+    const last = current === pages.length - 1;
+    prevButton.hidden = current === 0;
+    nextButton.hidden = last || isCheckpoint(page);
+    submitButton.hidden = isCheckpoint(page);
+    submitButton.classList.toggle("button--primary", last);
+    if (push) {
+      history.pushState({ page: current }, "", `#${page.dataset.page}`);
+      depth += 1;
+    }
     if (focus) {
-      steps[current].querySelector("h2")?.setAttribute("tabindex", "-1");
-      steps[current].querySelector("h2")?.focus();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0 });
+      const heading = page.querySelector("legend, h2");
+      heading?.setAttribute("tabindex", "-1");
+      heading?.focus({ preventScroll: true });
     }
   };
 
-  const stepValid = () => {
-    const required = [...steps[current].querySelectorAll("input[required]")];
+  const pageValid = () => {
+    const required = [...pages[current].querySelectorAll("input[required]")];
     const invalid = required.find((input) => !input.checkValidity());
     if (invalid) {
       invalid.reportValidity();
@@ -34,29 +65,64 @@ if (form && stepper) {
     return true;
   };
 
+  const next = () => {
+    if (pageValid()) show(current + 1, { push: true });
+  };
+
+  const prev = () => {
+    if (depth > 0) history.back();
+    else show(current - 1);
+  };
+
   form.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement)) return;
-    if (target.closest("[data-next]") && stepValid()) show(current + 1);
-    if (target.closest("[data-prev]")) show(current - 1);
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (target?.closest("[data-next]")) next();
+    if (target?.closest("[data-prev]")) prev();
   });
 
-  // A required answer missing in a hidden step: open that step so the browser can point at it.
+  // Picking an answer moves on, like an app. The year page needs typing, so it waits for "다음".
+  form.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "radio") return;
+    const index = current;
+    if (index >= pages.length - 1 || !pages[index].contains(input)) return;
+    setTimeout(() => {
+      if (current === index) next();
+    }, AUTO_NEXT_MS);
+  });
+
+  window.addEventListener("popstate", (event) => {
+    if (typeof event.state?.page !== "number") return;
+    depth = Math.max(0, depth - 1);
+    show(event.state.page);
+  });
+
+  // A required answer missing on another page: open the first such page so the browser can point at it.
+  // One submit fires "invalid" for every missing answer; only the first one moves the page.
+  let jumped = false;
   form.addEventListener(
     "invalid",
     (event) => {
-      const index = steps.findIndex((step) => step.contains(event.target));
-      if (index >= 0 && index !== current) show(index, false);
+      if (jumped) return;
+      jumped = true;
+      setTimeout(() => {
+        jumped = false;
+      });
+      const index = pages.findIndex((page) => page.contains(event.target));
+      if (index >= 0 && index !== current) show(index, { focus: false });
     },
     true,
   );
 
-  // Open the step that holds a linked question (#q-door from "narrow the range").
-  const linked = location.hash ? document.querySelector(location.hash) : null;
-  const start = linked ? steps.findIndex((step) => step.contains(linked)) : 0;
+  // Open the page that holds a linked question (#q-door from "narrow the range").
+  const linked = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  const start = linked ? pages.findIndex((page) => page.contains(linked)) : 0;
+  for (const group of form.querySelectorAll("details.group")) group.open = true;
+  form.classList.add("wizard--paged");
   stepper.hidden = false;
-  show(start < 0 ? 0 : start, false);
-  linked?.scrollIntoView({ block: "center" });
+  bar.hidden = false;
+  show(start < 0 ? 0 : start, { focus: false });
+  history.replaceState({ page: current }, "");
 }
 
 // Complex finder: live results while typing; picking one fills the completion year in place.

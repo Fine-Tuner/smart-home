@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}질문 · 우리 집 겨울 가이드{% endblock %}
 
-{% macro field(q) -%}
-  <fieldset class="field" id="q-{{ q.key }}">
+{% macro field(q, page=true) -%}
+  <fieldset class="field" id="q-{{ q.key }}"{% if page %} data-page="q-{{ q.key }}"{% endif %}>
     <legend class="field__legend">
       {{ q.title }}
       {% if q.essential %}<span class="chip chip--required chip--plain">필수</span>{% endif %}
@@ -49,11 +49,9 @@
 {% block main %}
   <div class="container container--narrow stack stack--loose">
     <header class="section__header">
-      <p class="section__eyebrow">질문 3단계 · 꼭 필요한 건 4개</p>
-      <h1>우리 집을 알려주세요</h1>
-      <p class="muted">
-        <strong>필수</strong> 4개만 답해도 결과가 나와요. 나머지는 모르면 건너뛰세요. 서울 아파트 가구의 평균적인 분포로
-        계산하고, 그만큼 결과 범위가 넓어져요.
+      <h1 class="summary__title">우리 집을 알려주세요</h1>
+      <p class="small muted">
+        <strong>필수</strong> 4개만 답해도 결과가 나와요. 나머지는 '모름'으로 건너뛰면 서울 아파트 평균 분포로 계산해요.
       </p>
     </header>
 
@@ -61,9 +59,12 @@
       <div class="callout callout--warn" role="alert"><span class="callout__title">다시 확인해 주세요</span>{{ error }}</div>
     {% endif %}
 
-    <ol class="stepper" data-stepper hidden>
-      {% for key, title, _desc, _qs in steps %}<li class="stepper__item" data-step-label="{{ key }}">{{ title }}</li>{% endfor %}
-    </ol>
+    <div class="stack stack--tight" data-stepper hidden>
+      <ol class="stepper">
+        {% for key, title, _desc, _qs in steps %}<li class="stepper__item" data-step-label="{{ key }}">{{ title }}</li>{% endfor %}
+      </ol>
+      <p class="small muted" aria-live="polite" data-count></p>
+    </div>
 
     <form class="stack stack--loose" method="post" action="/runs" data-wizard>
       <input type="hidden" name="complex" value="{{ values.complex }}" data-complex />
@@ -75,23 +76,34 @@
           </header>
 
           {% if key == "home" %}
-            <fieldset class="field finder" id="q-complex">
-              <legend class="field__legend">단지 찾기 <span class="chip chip--plain">선택</span></legend>
-              <p class="field__hint">서울 아파트 단지 이름이나 동 이름을 넣으면 준공 연도를 채워 드려요. 오늘 날씨도 그 위치로 보여드려요.</p>
-              <div class="field__row">
-                <input class="field__input" type="search" name="q" value="{{ query }}" placeholder="예: 마곡엠밸리, 흑석동"
-                  autocomplete="off" aria-controls="finder-results" data-finder-input />
-                <button class="button" type="submit" formaction="/start#q-complex" formmethod="get" formnovalidate>찾기</button>
-              </div>
-              <div id="finder-results" data-finder-results>
-                {% include "partials/finder.html" %}
-              </div>
-            </fieldset>
-
-            <div class="stack">
-              <h3 class="group-title">꼭 필요해요</h3>
-              {% for q in qs if q.essential %}{{ field(q) }}{% endfor %}
+            <h3 class="group-title">꼭 필요해요</h3>
+            <div class="stack" data-page="q-built">
+              <fieldset class="field finder" id="q-complex">
+                <legend class="field__legend">단지 찾기 <span class="chip chip--plain">선택</span></legend>
+                <p class="field__hint">서울 아파트 단지 이름이나 동 이름을 넣으면 준공 연도를 채워 드려요. 오늘 날씨도 그 위치로 보여드려요.</p>
+                <div class="field__row">
+                  <input class="field__input" type="search" name="q" value="{{ query }}" placeholder="예: 마곡엠밸리, 흑석동"
+                    autocomplete="off" aria-controls="finder-results" data-finder-input />
+                  <button class="button" type="submit" formaction="/start#q-complex" formmethod="get" formnovalidate>찾기</button>
+                </div>
+                <div id="finder-results" data-finder-results>
+                  {% include "partials/finder.html" %}
+                </div>
+              </fieldset>
+              {% for q in qs if q.widget == "year" %}{{ field(q, page=false) }}{% endfor %}
             </div>
+            {% for q in qs if q.essential and q.widget != "year" %}{{ field(q) }}{% endfor %}
+
+            {# Paged mode only: after the required four, choose between the result and more questions. #}
+            <section class="checkpoint" data-page="q-ready" data-checkpoint hidden aria-labelledby="ready-title">
+              <h2 id="ready-title" class="checkpoint__title" tabindex="-1">필수 질문이 끝났어요</h2>
+              <p class="muted">지금 결과를 볼 수 있어요. 습관을 더 답하면 결과 범위가 좁아져요.</p>
+              <div class="stack stack--tight">
+                <button class="button button--primary" type="submit">결과 보기</button>
+                <button class="button" type="button" data-next>더 답하고 범위 좁히기</button>
+              </div>
+            </section>
+
             <details class="group" {% if values.extended or values.window_replaced or values.era %}open{% endif %}>
               <summary class="group__summary">알면 더 정확해요 <span class="muted small">발코니, 창, 승인 시기</span></summary>
               <div class="stack">
@@ -115,6 +127,12 @@
           </div>
         </section>
       {% endfor %}
+
+      <div class="cta-bar wizard-bar" data-wizard-bar hidden>
+        <button class="button button--ghost" type="button" data-prev>이전</button>
+        <button class="button wizard-bar__submit" type="submit" data-submit>결과 보기</button>
+        <button class="button button--primary wizard-bar__next" type="button" data-next>다음</button>
+      </div>
     </form>
   </div>
 {% endblock %}

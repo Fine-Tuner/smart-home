@@ -1379,4 +1379,62 @@
   .cta-bar__button {
     flex: 1 1 auto;
   }
+
+  /* ---- question wizard, paged (JS on): one question per screen ---- */
+  .wizard--paged .step {
+    gap: var(--space-5);
+  }
+
+  .wizard--paged .step > .section__header,
+  .wizard--paged .group-title,
+  .wizard--paged .group > .group__summary,
+  .wizard--paged .step__actions {
+    display: none;
+  }
+
+  .wizard--paged .group {
+    padding: 0;
+    border: 0;
+  }
+
+  .wizard--paged .field__legend {
+    font-size: var(--font-size-xl);
+  }
+
+  [data-page][hidden],
+  .cta-bar[hidden],
+  .wizard-bar [hidden] {
+    display: none;
+  }
+
+  .checkpoint {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-block: var(--space-6);
+  }
+
+  .checkpoint__title {
+    font-size: var(--font-size-2xl);
+  }
+
+  /* Pinned to the screen bottom even when a question is short; the page keeps room for it. */
+  .wizard-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    flex-wrap: nowrap;
+    max-width: var(--content-narrow);
+    margin-inline: auto;
+  }
+
+  :root:has(.wizard--paged) .site-footer {
+    padding-bottom: calc(var(--space-9) * 1.5);
+  }
+
+  .wizard-bar__submit,
+  .wizard-bar__next {
+    flex: 1;
+  }
 }
