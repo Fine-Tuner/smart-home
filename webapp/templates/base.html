@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}우리 집 겨울 가이드{% endblock %}</title>
     <meta name="description" content="서울 아파트의 겨울 난방과 실내 공기를, 우리 집 조건에서 범위와 근거로 알려드려요." />
-    <link rel="icon" href="{{ url_for('static', path='icon.svg') }}" type="image/svg+xml" />
-    <link rel="stylesheet" href="{{ url_for('static', path='css/tokens.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', path='css/base.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', path='css/components.css') }}" />
+    {# Before any module script: maps "./sheet.js" imports to their versioned URLs (webapp/assets.py). #}
+    <script type="importmap">{{ import_map() | safe }}</script>
+    <link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{ asset('css/tokens.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/base.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/components.css') }}" />
     {% block head %}{% endblock %}
   </head>
   <body>
@@ -32,8 +34,8 @@
         <p>대상: 서울 아파트, 온수 바닥난방, 59·84㎡. 계산 날씨: {{ BASIS }}(12월 8일–2월 28일).</p>
       </div>
     </footer>
-    <script type="module" src="{{ url_for('static', path='js/app.js') }}"></script>
-    <script type="module" src="{{ url_for('static', path='js/today.js') }}"></script>
+    <script type="module" src="{{ asset('js/app.js') }}"></script>
+    <script type="module" src="{{ asset('js/today.js') }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from . import cards, complexes, learn, today
+from . import assets, cards, complexes, learn, today
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
     BY_KEY,
@@ -43,9 +43,21 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="우리 집 겨울 가이드", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+app.mount("/static", StaticFiles(directory=assets.STATIC), name="static")
+
+
+@app.middleware("http")
+async def cache_versioned_assets(request: Request, call_next):
+    """A ?v=<hash> URL never changes content, so phones may keep it; plain /static URLs revalidate as before."""
+    response = await call_next(request)
+    if request.url.path.startswith(assets.PREFIX) and "v" in request.query_params and response.status_code == 200:
+        response.headers["Cache-Control"] = assets.CACHE_FOREVER
+    return response
+
+
 templates = Jinja2Templates(directory=HERE / "templates")
-templates.env.globals.update(EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
+templates.env.globals.update(asset=assets.url, import_map=assets.import_map,
+                             EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)")
 engine = Engine()
 

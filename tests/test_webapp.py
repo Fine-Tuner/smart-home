@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import os
 import time
 from pathlib import Path
 
@@ -186,3 +187,29 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
 
 def test_every_question_has_a_step():
     assert {q.step for q in QUESTIONS} == {"home", "heat", "air"}
+
+
+def test_static_urls_are_versioned(tmp_path, monkeypatch):
+    from webapp import assets
+
+    monkeypatch.setattr(assets, "STATIC", tmp_path)
+    monkeypatch.setattr(assets, "_versions", {})
+    (tmp_path / "js").mkdir()
+    f = tmp_path / "js" / "a.js"
+    f.write_text("one")
+    first = assets.url("js/a.js")
+    assert first.startswith("/static/js/a.js?v=")
+    f.write_text("two")
+    os.utime(f, (time.time() + 5, time.time() + 5))  # a new mtime, as an editor save gives
+    assert assets.url("js/a.js") != first
+    assert json.loads(assets.import_map())["imports"] == {"/static/js/a.js": assets.url("js/a.js")}
+
+
+def test_pages_use_versioned_assets():
+    client = TestClient(main.app)
+    page = client.get("/start").text
+    assert '<script type="importmap">' in page and "/static/js/wizard.js?v=" in page
+    assert "/static/css/components.css?v=" in page
+    versioned = client.get(main.assets.url("js/sheet.js"))
+    assert versioned.headers["cache-control"] == main.assets.CACHE_FOREVER
+    assert "immutable" not in client.get("/static/js/sheet.js").headers.get("cache-control", "")

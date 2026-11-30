@@ -78,6 +78,20 @@ if (form && stepper && bar) {
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target?.closest("[data-next]")) next();
     if (target?.closest("[data-prev]")) prev();
+    // "결과 보기" with a required answer missing: open that question ourselves, before the browser
+    // validates (it cannot point at answers on hidden pages).
+    const submit = target?.closest('button[type="submit"]');
+    if (submit instanceof HTMLButtonElement && !submit.formNoValidate) {
+      const missing = [...form.querySelectorAll("input[required]")].find(
+        (input) => !input.checkValidity(),
+      );
+      if (missing) {
+        event.preventDefault();
+        const index = pages.findIndex((page) => page.contains(missing));
+        if (index >= 0 && index !== current) show(index, { push: true, focus: false });
+        missing.reportValidity();
+      }
+    }
   });
 
   // Picking an answer moves on, like an app. The year page needs typing, so it waits for "다음".

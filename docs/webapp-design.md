@@ -116,9 +116,11 @@ webapp/
   templates/      Jinja2. base, 페이지, macros(컴포넌트), 결과 조각
   static/css/     tokens → base → components (@layer)
   static/js/      폼 단계 전환, 결과 폴링. 빌드 없음, ES 모듈
+  assets.py       정적 파일 URL에 내용 해시(?v=…), JS 모듈용 import map, 1년 캐시 헤더
 ```
 
 - **렌더링은 서버에서 한다.** 카드 HTML은 Jinja 매크로 한곳에서 만든다. JS는 상태를 폴링해서 완성된 조각을 끼워 넣기만 한다. 그래서 JS 없이도 결과 페이지를 새로 고치면 결과가 나온다.
+- **정적 파일은 버전 URL로만 부른다.** 템플릿은 `asset('js/result.js')` → `/static/js/result.js?v=<내용 해시 10자>`. JS의 `import "./sheet.js"`는 버전이 붙지 않으므로 `base.html`의 import map이 각 모듈을 버전 URL로 돌린다. `?v=`가 붙은 응답은 `Cache-Control: public, max-age=31536000, immutable`이라 폰이 다시 받지 않고, 파일이 바뀌면 URL이 바뀌어 바로 새 파일을 받는다. 해시는 파일 수정 시각이 바뀔 때 다시 계산해서 `--reload` 개발 중에도 재시작이 필요 없다. 새 정적 파일은 `url_for('static', …)`이 아니라 `asset(…)`으로 넣는다.
 - **작업자는 1개다.** `spec_v1.apply_constants()`가 모듈 전역값을 바꾸므로 엔진을 동시에 돌리면 안 된다.
 - **캐시 키**는 정규화한 입력의 해시다. 난방은 (집, 생활), 공기질은 (집, 생활, 공기질 습관)으로 나눠서 공기질 답만 바꾸면 난방은 다시 계산하지 않는다.
 - **엔진은 건드리지 않는다.** `webapp`은 `airlab.answers_v1.compute`, `airlab.iaq_v0.run_home`/`metrics`만 부른다. 공기질 지표 이름이 바뀌면 `cards.py`의 해당 카드만 "계산 없음"으로 빠진다.
