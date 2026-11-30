@@ -151,8 +151,11 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "engine", Engine(cache=tmp_path, heat=_fake_heat, air=_fake_air))
     monkeypatch.setattr(main.today, "get", lambda *_a, **_k: _raw())
     client = TestClient(main.app)
-    for path in ("/", "/start", "/evidence", "/design", *(f"/learn/{t.slug}" for t in learn.TOPICS)):
+    for path in ("/", "/start", "/today", "/offline", "/evidence", "/design",
+                 *(f"/learn/{t.slug}" for t in learn.TOPICS)):
         assert client.get(path).status_code == 200, path
+    assert client.get("/me", follow_redirects=False).headers["location"] == "/start"  # no result yet
+    assert "우리 집으로 계산하기" in client.get("/today").text
     assert "finder__item" in client.get("/start", params={"q": "마곡엠밸리"}).text
     assert "finder__item" in client.get("/start/finder", params={"q": "마곡엠밸리"}).text
     assert "승인은" in client.get("/api/era", params={"built": "2014"}).json()["hint"]
@@ -170,10 +173,13 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
         time.sleep(0.05)
     assert st["heat"] == "done" and st["air"] == "done"
     page = client.get(url).text
+    assert client.cookies.get(main.LAST_RUN) == run_id  # the "우리 집" tab now reopens this result
+    assert client.get("/me", follow_redirects=False).headers["location"] == url
+    assert f"/runs/{run_id}#" in client.get("/today").text  # today's first moves link into this result
     assert "효과 큰 순서" in page and "잘 때 안방 문" in page and "답하면 범위가 좁아지는 질문" in page
     assert "먼저 해볼 것" in page and complexes.get(code).name in page and "(추정)" in page
     assert client.get(f"/runs/{run_id}/part/top").status_code == 200
-    assert "가습 상한" in client.get("/today", params={"complex": code, "era": "2009"}).text
+    assert "가습 상한" in client.get("/today/strip", params={"complex": code, "era": "2009"}).text
     assert client.get("/learn/nothing").status_code == 404
     for _ in range(100):  # the reference run behind the knowledge pages
         if "qrow__answer--fact" in (home := client.get("/").text):
@@ -213,3 +219,20 @@ def test_pages_use_versioned_assets():
     versioned = client.get(main.assets.url("js/sheet.js"))
     assert versioned.headers["cache-control"] == main.assets.CACHE_FOREVER
     assert "immutable" not in client.get("/static/js/sheet.js").headers.get("cache-control", "")
+
+
+def test_app_shell_and_pwa():
+    client = TestClient(main.app)
+    home, start = client.get("/").text, client.get("/start").text
+    assert 'class="tabbar"' in home and 'href="/" aria-current="page"' in home
+    assert 'class="tabbar"' not in start  # the question flow hides the tab bar
+    m = client.get("/manifest.webmanifest")
+    assert m.headers["content-type"].startswith("application/manifest+json")
+    icons = m.json()["icons"]
+    assert {i["sizes"] for i in icons} == {"192x192", "512x512"} and any(i.get("purpose") == "maskable" for i in icons)
+    for i in icons:
+        assert client.get(i["src"]).status_code == 200, i["src"]
+    sw = client.get("/sw.js")
+    assert sw.headers["cache-control"] == "no-cache" and sw.headers["content-type"].startswith("text/javascript")
+    assert '"/offline"' in sw.text and main.assets.url("css/components.css") in sw.text
+

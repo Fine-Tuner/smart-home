@@ -4,7 +4,7 @@ for (const slot of document.querySelectorAll("[data-today]")) {
   if (slot.dataset.complex) params.set("complex", slot.dataset.complex);
   if (slot.dataset.era) params.set("era", slot.dataset.era);
   if ("compact" in slot.dataset) params.set("compact", "1");
-  fetch(`/today?${params}`)
+  fetch(`/today/strip?${params}`)
     .then((response) => (response.ok ? response.text() : ""))
     .then((html) => {
       if (html) slot.innerHTML = html;

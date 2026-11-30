@@ -1,17 +1,26 @@
 <!doctype html>
+{#- Which main tab this page belongs to: today | home | learn; "none" hides the tab bar (focused flows). -#}
+{% set active = self.tab() | trim %}
+{% set tabs = [("today", "/today", "오늘"), ("home", "/me", "우리 집"), ("learn", "/", "알아보기")] %}
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{% block title %}우리 집 겨울 가이드{% endblock %}</title>
     <meta name="description" content="서울 아파트의 겨울 난방과 실내 공기를, 우리 집 조건에서 범위와 근거로 알려드려요." />
     {# Before any module script: maps "./sheet.js" imports to their versioned URLs (webapp/assets.py). #}
     <script type="importmap">{{ import_map() | safe }}</script>
     <link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="겨울 가이드" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a2029" media="(prefers-color-scheme: dark)" />
     <link rel="stylesheet" href="{{ asset('css/tokens.css') }}" />
     <link rel="stylesheet" href="{{ asset('css/base.css') }}" />
     <link rel="stylesheet" href="{{ asset('css/components.css') }}" />
-    {% block head %}{% endblock %}
+    {% block head %}{% endblock %}{% if false %}{% block tab %}{% endblock %}{% endif %}
   </head>
   <body>
     <a class="visually-hidden" href="#main">본문으로 건너뛰기</a>
@@ -19,8 +28,9 @@
       <div class="container site-header__inner">
         <a class="site-header__brand" href="/">우리 집 겨울 가이드</a>
         <nav class="site-header__nav" aria-label="주요 메뉴">
-          <a href="/#learn">상식</a>
-          <a href="/start">우리 집 계산</a>
+          {% for key, href, label in tabs %}
+            <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
           <a href="/evidence">근거</a>
         </nav>
       </div>
@@ -34,6 +44,21 @@
         <p>대상: 서울 아파트, 온수 바닥난방, 59·84㎡. 계산 날씨: {{ BASIS }}(12월 8일–2월 28일).</p>
       </div>
     </footer>
+    {% if active != "none" %}
+      {# Phone: the app's bottom tab bar (the header nav is hidden below 40rem). #}
+      <nav class="tabbar" aria-label="주요 화면">
+        {% for key, href, label in tabs %}
+          <a class="tabbar__item" href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>
+            <svg class="tabbar__icon" viewBox="0 0 24 24" aria-hidden="true">
+              {% if key == "today" %}<circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+              {% elif key == "home" %}<path d="M3 11 12 4l9 7v9H3z" /><path d="M10 20v-5h4v5" />
+              {% else %}<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5M8 7h7" />{% endif %}
+            </svg>
+            <span>{{ label }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+    {% endif %}
     <script type="module" src="{{ asset('js/app.js') }}"></script>
     <script type="module" src="{{ asset('js/today.js') }}"></script>
     {% block scripts %}{% endblock %}

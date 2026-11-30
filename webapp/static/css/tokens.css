@@ -137,6 +137,7 @@
     /* ---- layout ---- */
     --content-max: 72rem;
     --content-narrow: 44rem;
+    --tabbar-height: 3.5rem;
     --range-height: 0.75rem;
     --range-dot: 0.875rem;
     --focus-ring: 0 0 0 3px var(--color-focus);

@@ -41,3 +41,15 @@ def import_map() -> str:
     modules = sorted(p.relative_to(STATIC).as_posix() for p in (STATIC / "js").glob("*.js"))
     # "</" cannot appear in the JSON (paths and hex only), so it is safe inside a script element.
     return json.dumps({"imports": {f"{PREFIX}{m}": url(m) for m in modules}})
+
+
+def precache() -> list[str]:
+    """Versioned URLs the service worker keeps for the offline page: every stylesheet, module and icon."""
+    files = [*STATIC.glob("css/*.css"), *STATIC.glob("js/*.js"), *STATIC.glob("icons/*.png"), STATIC / "icon.svg"]
+    return sorted(url(p.relative_to(STATIC).as_posix()) for p in files)
+
+
+def bundle_version() -> str:
+    """One hash over all asset versions: a new service worker (and cache) whenever any file changes."""
+    return hashlib.sha256("".join(precache()).encode()).hexdigest()[:10]
+

@@ -60,6 +60,7 @@ templates.env.globals.update(asset=assets.url, import_map=assets.import_map,
                              EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)")
 engine = Engine()
+LAST_RUN, LAST_RUN_AGE = "last_run", 365 * 24 * 3600
 
 NOT_ANSWERED = (  # docs/answer-cards-v1.md "v1에서 답하지 않는 질문"
     ("이번 달 몇 원 나와요? 샷시 본전은 몇 년?", "요금 환산(보일러 효율, 요금표, 급탕 분리)이 아직 없어요."),
@@ -211,8 +212,31 @@ def result(request: Request, run_id: str):
     answered = sum(1 for q in QUESTIONS if not q.required and shown[q.key] != UNKNOWN)
     total = sum(1 for q in QUESTIONS if not q.required)
     ctx = _heat_ctx(run) | _air_ctx(run)
-    return _page(request, "result.html", run=run, profile=_profile(run.answers), answered=answered, total=total,
-                 narrow=unanswered_priority(run.answers), not_answered=NOT_ANSWERED, tips=_tips(ctx), **ctx)
+    response = _page(request, "result.html", run=run, profile=_profile(run.answers), answered=answered, total=total,
+                     narrow=unanswered_priority(run.answers), not_answered=NOT_ANSWERED, tips=_tips(ctx), **ctx)
+    # The "우리 집" tab and the today page reopen this result. Only the run id (an input hash) is kept.
+    response.set_cookie(LAST_RUN, run.id, max_age=LAST_RUN_AGE, httponly=True, samesite="lax")
+    return response
+
+
+def _last_run(request: Request):
+    run_id = request.cookies.get(LAST_RUN, "")
+    return engine.get(run_id) if run_id else None
+
+
+@app.get("/me")
+def my_home(request: Request):
+    """"우리 집" tab: the last result on this device, or the questions when there is none."""
+    run = _last_run(request)
+    return RedirectResponse(f"/runs/{run.id}" if run else "/start", status_code=303)
+
+
+@app.get("/today", response_class=HTMLResponse)
+def today_page(request: Request):
+    """"오늘" tab: today's outside for the last result's complex and era (default location otherwise)."""
+    run = _last_run(request)
+    tips = _tips(_heat_ctx(run) | _air_ctx(run)) if run else []
+    return _page(request, "today.html", run=run, tips=tips)
 
 
 @app.get("/runs/{run_id}/part/{part}", response_class=HTMLResponse)
@@ -236,7 +260,7 @@ def run_status(run_id: str):
     return JSONResponse(st)
 
 
-@app.get("/today", response_class=HTMLResponse)
+@app.get("/today/strip", response_class=HTMLResponse)
 def today_strip(request: Request, complex: str = "", era: str = "", compact: bool = False):
     """Live fragment. A picked complex sets the location; the era sets the cold-corner range."""
     from airlab import iaq_v0  # pure helpers only; safe outside the engine worker
@@ -251,6 +275,37 @@ def today_strip(request: Request, complex: str = "", era: str = "", compact: boo
     raw = today.get(lat, lon)
     t = today.advice(raw, tdr) if raw else None
     return _page(request, "partials/today.html", t=t, place=place, scope=scope, compact=compact)
+
+
+# ---------------------------------------------------------------- installable app (PWA)
+MANIFEST = dict(
+    name="우리 집 겨울 가이드", short_name="겨울 가이드", lang="ko", start_url="/", scope="/", display="standalone",
+    description="서울 아파트의 겨울 난방과 실내 공기를, 우리 집 조건에서 범위와 근거로 알려드려요.",
+    background_color="#f7f8fa", theme_color="#ffffff",
+)
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    icons = [dict(src=assets.url("icons/icon-192.png"), sizes="192x192", type="image/png"),
+             dict(src=assets.url("icons/icon-512.png"), sizes="512x512", type="image/png"),
+             dict(src=assets.url("icons/maskable-512.png"), sizes="512x512", type="image/png", purpose="maskable")]
+    return JSONResponse(MANIFEST | dict(icons=icons), media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker(request: Request):
+    """At the site root so it controls every page. no-cache: the browser checks for a new one on each visit."""
+    response = templates.TemplateResponse(
+        request, "pwa/sw.js", dict(version=assets.bundle_version(), precache=["/offline", *assets.precache()]),
+        media_type="text/javascript")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+@app.get("/offline", response_class=HTMLResponse)
+def offline(request: Request):
+    return _page(request, "offline.html")
 
 
 @app.get("/evidence", response_class=HTMLResponse)

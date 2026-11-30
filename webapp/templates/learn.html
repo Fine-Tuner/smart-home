@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import card_row, card_sheet %}
 {% block title %}{{ topic.title }} · 우리 집 겨울 가이드{% endblock %}
+{% block tab %}learn{% endblock %}
 {% block main %}
   {# Phone-first: the answer and the reference number on the first screen, the explanation folded, cards as sheets. #}
   <div class="container container--narrow stack">
