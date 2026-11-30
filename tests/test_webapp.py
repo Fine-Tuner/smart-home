@@ -175,10 +175,10 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert "가습 상한" in client.get("/today", params={"complex": code, "era": "2009"}).text
     assert client.get("/learn/nothing").status_code == 404
     for _ in range(100):  # the reference run behind the knowledge pages
-        if "topic__fact" in (home := client.get("/").text):
+        if "qrow__answer--fact" in (home := client.get("/").text):
             break
         time.sleep(0.05)
-    assert "topic__fact" in home and "card--air" in client.get("/learn/bedroom").text
+    assert "qrow__answer--fact" in home and "card--air" in client.get("/learn/bedroom").text
     assert client.get(f"/runs/{run_id}/part/air").status_code == 200
     assert client.post("/runs", data={"comfort": "hot"}).status_code == 200  # re-renders the form with an error
     assert client.get("/runs/doesnotexist").status_code == 404

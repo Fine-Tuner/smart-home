@@ -668,45 +668,6 @@
     font-size: var(--font-size-sm);
   }
 
-  /* ---- knowledge topics ---- */
-  .topic {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    height: 100%;
-    padding: var(--space-5);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
-    color: var(--color-text);
-    text-decoration: none;
-    transition: border-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .topic:hover {
-    border-color: var(--color-accent);
-    color: var(--color-text);
-  }
-
-  .topic__title {
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-bold);
-  }
-
-  .topic__lead {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  .topic__fact {
-    margin-top: auto;
-    padding-top: var(--space-3);
-    border-top: var(--border-width) solid var(--color-border);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
   /* ---- today strip (live, separate from the simulation) ---- */
   .today {
     display: grid;
@@ -932,14 +893,7 @@
     }
   }
 
-  /* ---- hero (landing) ---- */
-  .hero {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    padding-block: var(--space-8);
-  }
-
+  /* ---- lead paragraph (topic pages) ---- */
   .hero__lead {
     max-width: var(--content-narrow);
     color: var(--color-text-muted);
@@ -1167,6 +1121,11 @@
     font-size: var(--font-size-sm);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  .qrow__answer--fact {
+    color: var(--color-text);
+    font-weight: var(--font-weight-medium);
   }
 
   .qrow__meta {
