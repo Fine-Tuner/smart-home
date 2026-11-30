@@ -8,6 +8,7 @@
     z-index: var(--z-sticky);
     background: var(--color-surface);
     border-bottom: var(--border-width) solid var(--color-border);
+    view-transition-name: site-header; /* stays still while pages change (base.css @view-transition) */
   }
 
   .site-header__inner {
@@ -718,6 +719,10 @@
     font-weight: var(--font-weight-medium);
   }
 
+  .today__value--loading {
+    color: var(--color-text-muted);
+  }
+
   .today__value {
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
@@ -1036,13 +1041,17 @@
     background: var(--color-surface-sunken);
   }
 
-  .segmented[hidden],
-  [data-panel][hidden] {
+  /* The result lists: only the panel named by data-show (server-rendered from ?tab=, switched by result.js). */
+  .results[data-show="heat"] [data-panel]:not([data-panel~="heat"]),
+  .results[data-show="air"] [data-panel]:not([data-panel~="air"]),
+  .results[data-show="trade"] [data-panel]:not([data-panel~="trade"]) {
     display: none;
   }
 
   .segmented__item {
+    display: grid;
     flex: 1;
+    place-items: center;
     min-height: 2.5rem;
     border: 0;
     border-radius: var(--radius-sm);
@@ -1050,10 +1059,11 @@
     color: var(--color-text-muted);
     font: inherit;
     font-weight: var(--font-weight-medium);
+    text-decoration: none;
     cursor: pointer;
   }
 
-  .segmented__item[aria-pressed="true"] {
+  .segmented__item[aria-current="true"] {
     background: var(--color-surface);
     color: var(--color-text);
     font-weight: var(--font-weight-bold);
@@ -1191,9 +1201,9 @@
     gap: 0;
   }
 
+  /* Always one line, whatever today's numbers are: loading → loaded never changes its height. */
   .today__summary {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-1) var(--space-3);
     padding: var(--space-4) var(--space-5);
@@ -1201,12 +1211,17 @@
   }
 
   .today__summary .today__title {
+    flex: none;
     font-size: var(--font-size-md);
   }
 
   .today__brief {
+    min-width: 0;
+    overflow: hidden;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .today__body {
@@ -1448,6 +1463,7 @@
   /* ---- app shell: bottom tab bar on phones (header nav on wider screens) ---- */
   .tabbar {
     display: none;
+    view-transition-name: tabbar;
   }
 
   @media (width < 40rem) {

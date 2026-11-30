@@ -9,6 +9,9 @@
   html {
     color-scheme: light dark;
     text-size-adjust: 100%;
+
+    /* Short and long pages keep the same width on desktop: no sideways jump when a scrollbar appears. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -147,5 +150,13 @@
     .container {
       padding-inline: var(--space-6);
     }
+  }
+}
+
+/* Moving between pages: the header and tab bar stay put and only the content cross-fades, like an app,
+   instead of a blank flash. Browsers without cross-document view transitions just navigate. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
   }
 }

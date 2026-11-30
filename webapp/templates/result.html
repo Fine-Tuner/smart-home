@@ -36,14 +36,16 @@
 
     <div data-part-slot="top" data-state="{{ run.air.state }}">{% include "partials/tips.html" %}</div>
 
-    <div data-today data-compact data-complex="{{ run.answers.complex }}" data-era="{{ run.answers.era }}"></div>
+    <div data-today data-compact data-complex="{{ run.answers.complex }}" data-era="{{ run.answers.era }}"{% if strip.loading %} data-loading{% endif %}>{% with t=strip.t, place=strip.place, scope=strip.scope, loading=strip.loading, compact=true %}{% include "partials/today.html" %}{% endwith %}</div>
 
-    <section class="stack" aria-label="질문별 결과">
-      <div class="segmented" role="group" aria-label="결과 보기" data-tabs hidden>
-        <button class="segmented__item" type="button" data-tab="heat" aria-pressed="true">난방</button>
-        <button class="segmented__item" type="button" data-tab="air" aria-pressed="false">공기질</button>
-        <button class="segmented__item" type="button" data-tab="trade" aria-pressed="false">맞교환</button>
-      </div>
+    {# One list at a time. The server draws the chosen tab (?tab=), so the page never rearranges after load;
+       result.js only switches in place and keeps the URL in step, so back and reload return to the same list. #}
+    <section class="stack results" aria-label="질문별 결과" data-show="{{ tab }}">
+      <nav class="segmented" aria-label="결과 보기" data-tabs>
+        {% for key, label in result_tabs.items() %}
+          <a class="segmented__item" href="?tab={{ key }}" data-tab="{{ key }}"{% if key == tab %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
 
       <div class="stack" data-part-slot="heat" data-state="{{ run.heat.state }}">
         {% if heat %}{% include "partials/heat.html" %}{% else %}<div data-panel="heat">{% include "partials/pending.html" with context %}</div>{% endif %}

@@ -1,7 +1,25 @@
 {# Live strip: today's outdoor values and what they change. Separate from the fixed-winter simulation. #}
 {% from "macros.html" import chip %}
+{% set note %}
+  <p class="small muted">
+    미세먼지는 측정소 값이 아니라 CAMS 모델 예보예요. 가습 상한은 실내 22℃, 결로 설계기준의 모서리 온도 비율(TDR)로 계산했어요.
+    오늘 날씨는 우리 집 계산 결과({{ BASIS }})를 바꾸지 않아요.
+  </p>
+{% endset %}
 {% set content %}
-  {% if t %}
+  {% if loading %}
+    {# Same shape as the loaded strip, so filling it in moves nothing below it. #}
+    <div class="today__grid" aria-hidden="true">
+      {% for label in ["지금", "가습 상한", "창 열기"] %}
+        <div class="today__item">
+          <span class="today__label">{{ label }}</span>
+          <span class="today__value today__value--loading">불러오는 중</span>
+          <span class="small muted today__value--loading">&nbsp;<br />&nbsp;</span>
+        </div>
+      {% endfor %}
+    </div>
+    {{ note }}
+  {% elif t %}
     <div class="today__grid">
       <div class="today__item">
         <span class="today__label">지금</span>
@@ -32,10 +50,7 @@
         {% endif %}
       </div>
     </div>
-    <p class="small muted">
-      미세먼지는 측정소 값이 아니라 CAMS 모델 예보예요. 가습 상한은 실내 22℃, 결로 설계기준의 모서리 온도 비율(TDR)로 계산했어요.
-      오늘 날씨는 우리 집 계산 결과({{ BASIS }})를 바꾸지 않아요.
-    </p>
+    {{ note }}
   {% else %}
     <p class="muted">지금 날씨를 불러오지 못했어요. 계산 결과에는 영향이 없어요.</p>
   {% endif %}
@@ -45,16 +60,19 @@
     <p class="small muted">
       {{ place }} · {{ t.fetched }} 기준 Open-Meteo 예보{% if t.stale %} · <strong>업데이트가 늦어지고 있어요</strong>{% endif %}
     </p>
+  {% elif loading %}
+    <p class="small muted">{{ place }} · Open-Meteo 예보</p>
   {% endif %}
 {% endset %}
 {% if compact %}
   {# Result page: one summary line; the full strip opens on tap. #}
-  <section class="today today--compact" aria-label="오늘 바깥 · {{ place }}">
+  <section class="today today--compact{% if loading %} today--loading{% endif %}" aria-label="오늘 바깥 · {{ place }}">
     <details class="today__details">
       <summary class="today__summary">
         <span class="today__title">오늘 바깥</span>
         <span class="today__brief">
-          {%- if t %}{{ t.temp }}℃ · 미세먼지 {{ t.pm_band }} · 가습 {{ t.mould[0] }}%까지{% if t.best and t.best.ok %} · 창 {{ t.best.hour }}시{% endif %}
+          {%- if loading %}불러오는 중
+          {%- elif t %}{{ t.temp }}℃ · 미세먼지 {{ t.pm_band }} · 가습 {{ t.mould[0] }}%까지{% if t.best and t.best.ok %} · 창 {{ t.best.hour }}시{% endif %}
           {%- else %}불러오지 못했어요{% endif -%}
         </span>
       </summary>
@@ -65,7 +83,7 @@
     </details>
   </section>
 {% else %}
-  <section class="today" aria-labelledby="today-title">
+  <section class="today{% if loading %} today--loading{% endif %}" aria-labelledby="today-title"{% if loading %} aria-busy="true"{% endif %}>
     <header class="today__header">
       <h2 id="today-title" class="today__title">오늘 바깥 · {{ place }}</h2>
       {{ source }}

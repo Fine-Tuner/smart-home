@@ -10,7 +10,7 @@
       <p class="small muted">모든 숫자는 범위와 근거 수준을 함께 보여드려요. 센서는 필요 없어요.</p>
     </section>
 
-    <div data-today data-compact></div>
+    <div data-today data-compact{% if strip.loading %} data-loading{% endif %}>{% with t=strip.t, place=strip.place, scope=strip.scope, loading=strip.loading, compact=true %}{% include "partials/today.html" %}{% endwith %}</div>
 
     <section class="section section--compact" aria-labelledby="learn">
       <header class="section__header">

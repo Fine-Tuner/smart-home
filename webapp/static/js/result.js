@@ -1,18 +1,21 @@
 // Result page: poll the run until each part is done, then swap in the server-rendered fragment.
-// Without JS a manual reload shows the same result, with every list shown and cards opening by link.
+// Without JS a manual reload shows the same result; the tabs and cards still work as plain links.
 const root = document.querySelector("[data-run]");
+const results = document.querySelector("[data-show]");
 const tabs = document.querySelector("[data-tabs]");
-let tab = "heat";
 
-// One list at a time: 난방 / 공기질 / 맞교환. Panels come from swapped fragments, so re-apply after each swap.
+// One list at a time: 난방 / 공기질 / 맞교환. The tabs are links (?tab=) that work without JS; here they switch
+// in place, and the URL follows so back and reload come back to the same list. CSS hides the other panels,
+// so fragments swapped in later need nothing.
 const showTab = (name) => {
-  tab = name;
-  for (const button of tabs?.querySelectorAll("[data-tab]") ?? []) {
-    button.setAttribute("aria-pressed", String(button.dataset.tab === name));
+  results.dataset.show = name;
+  for (const link of tabs.querySelectorAll("[data-tab]")) {
+    if (link.dataset.tab === name) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
   }
-  for (const panel of document.querySelectorAll("[data-panel]")) {
-    panel.hidden = !panel.dataset.panel.split(" ").includes(name);
-  }
+  const url = new URL(location.href);
+  url.searchParams.set("tab", name);
+  history.replaceState(history.state, "", url);
 };
 const POLL_MS = 2000;
 
@@ -23,7 +26,6 @@ const swap = async (runId, part, state) => {
   if (!response.ok) return;
   slot.innerHTML = await response.text();
   slot.dataset.state = state;
-  showTab(tab);
 };
 
 const poll = async (runId) => {
@@ -57,15 +59,16 @@ const poll = async (runId) => {
   if (!status.done) setTimeout(() => poll(runId), POLL_MS);
 };
 
+if (results && tabs) {
+  tabs.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("[data-tab]") : null;
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    showTab(link.dataset.tab);
+  });
+}
+
 if (root) {
-  if (tabs) {
-    tabs.hidden = false;
-    tabs.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-tab]");
-      if (button) showTab(button.dataset.tab);
-    });
-    showTab(tab);
-  }
   const pending = [...document.querySelectorAll("[data-part-slot]")].some(
     (slot) => slot.dataset.state === "queued" || slot.dataset.state === "running",
   );

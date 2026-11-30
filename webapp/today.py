@@ -54,6 +54,19 @@ _cache: dict[tuple[float, float], _Entry] = {}
 _lock = threading.Lock()
 
 
+def peek(lat: float, lon: float) -> tuple[bool, dict | None]:
+    """(known, value) without fetching. Pages render the strip in place when known, so nothing moves after load;
+    otherwise they reserve its space and let the JS fragment fetch it."""
+    key = (round(lat, 2), round(lon, 2))
+    with _lock:
+        e = _cache.get(key)
+        if e is None:
+            return False, None
+        fresh = e.value and time.time() - e.value["fetched"] < TTL_S
+        recently_failed = e.error and time.time() - e.tried < 60
+        return bool(fresh or recently_failed), e.value
+
+
 def get(lat: float, lon: float, fetcher=fetch) -> dict | None:
     """Cached fetch; on failure keep serving the last good value (shown as stale)."""
     key = (round(lat, 2), round(lon, 2))

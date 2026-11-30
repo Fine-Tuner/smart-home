@@ -82,6 +82,16 @@ def test_today_keeps_last_value_when_fetch_fails():
     assert today.get(3.0, 4.0, fetcher=fail) is None
 
 
+def test_today_peek_never_fetches():
+    today._cache.clear()
+    assert today.peek(5.0, 6.0) == (False, None)
+    raw = today.get(5.0, 6.0, fetcher=lambda *_: _raw())
+    assert today.peek(5.0, 6.0) == (True, raw)
+    today._cache[(5.0, 6.0)].value["fetched"] -= today.TTL_S + 1
+    assert today.peek(5.0, 6.0)[0] is False  # expired: the page shows the placeholder and JS refreshes it
+    today._cache.clear()
+
+
 def test_learn_topics_point_at_real_cards():
     ids = {"vent-tradeoff", "airing-tradeoff", "ventilation", "door", "cooking", "stove", "bad-air", "humidity",
            "setpoint", "day-away", "away-days", "close-room", "compare"}
@@ -179,6 +189,20 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert "효과 큰 순서" in page and "잘 때 안방 문" in page and "답하면 범위가 좁아지는 질문" in page
     assert "먼저 해볼 것" in page and complexes.get(code).name in page and "(추정)" in page
     assert client.get(f"/runs/{run_id}/part/top").status_code == 200
+    # The chosen result list is drawn by the server, so back and reload come back to it without moving.
+    assert 'data-show="heat"' in page
+    air_tab = client.get(url, params={"tab": "air"}).text
+    assert 'data-show="air"' in air_tab and 'data-tab="air" aria-current="true"' in air_tab
+    assert 'data-show="heat"' in client.get(url, params={"tab": "nope"}).text
+    # Weather strip: in place when the forecast is cached, otherwise a same-shape placeholder that JS fills.
+    monkeypatch.setattr(main.today, "peek", lambda *_: (True, _raw()))
+    for path in ("/", url, "/today"):
+        html = client.get(path).text
+        assert "data-loading" not in html and "가습 상한" in html, path
+    monkeypatch.setattr(main.today, "peek", lambda *_: (False, None))
+    for path in ("/", url, "/today"):
+        html = client.get(path).text
+        assert "data-loading" in html and "불러오는 중" in html, path
     assert "가습 상한" in client.get("/today/strip", params={"complex": code, "era": "2009"}).text
     assert client.get("/learn/nothing").status_code == 404
     for _ in range(100):  # the reference run behind the knowledge pages

@@ -86,7 +86,7 @@ def index(request: Request):
     _, heat, air = reference()
     f = learn.facts(heat, air)
     topics = [(t, learn.fact_line(t, f)) for t in learn.TOPICS]
-    return _page(request, "index.html", not_answered=NOT_ANSWERED, topics=topics)
+    return _page(request, "index.html", not_answered=NOT_ANSWERED, topics=topics, strip=_strip(fetch=False))
 
 
 @app.get("/learn/{slug}", response_class=HTMLResponse)
@@ -205,15 +205,22 @@ def _tips(ctx: dict) -> list[dict]:
     return [*(ctx["heat"]["tips"] if "heat" in ctx else []), *(ctx["air"]["tips"] if "air" in ctx else [])]
 
 
+RESULT_TABS = {"heat": "난방", "air": "공기질", "trade": "맞교환"}
+
+
 @app.get("/runs/{run_id}", response_class=HTMLResponse)
-def result(request: Request, run_id: str):
+def result(request: Request, run_id: str, tab: str = "heat"):
+    """tab: which list the segmented switch shows (heat | air | trade). In the URL so back and reload keep it."""
     run = _run_or_404(run_id)
+    tab = tab if tab in RESULT_TABS else "heat"
     shown = form_values(run.answers)  # an estimated era is not an answer
     answered = sum(1 for q in QUESTIONS if not q.required and shown[q.key] != UNKNOWN)
     total = sum(1 for q in QUESTIONS if not q.required)
     ctx = _heat_ctx(run) | _air_ctx(run)
     response = _page(request, "result.html", run=run, profile=_profile(run.answers), answered=answered, total=total,
-                     narrow=unanswered_priority(run.answers), not_answered=NOT_ANSWERED, tips=_tips(ctx), **ctx)
+                     narrow=unanswered_priority(run.answers), not_answered=NOT_ANSWERED, tips=_tips(ctx), tab=tab,
+                     result_tabs=RESULT_TABS, strip=_strip(run.answers.get("complex", ""), run.answers.get("era", ""),
+                                                    fetch=False), **ctx)
     # The "우리 집" tab and the today page reopen this result. Only the run id (an input hash) is kept.
     response.set_cookie(LAST_RUN, run.id, max_age=LAST_RUN_AGE, httponly=True, samesite="lax")
     return response
@@ -236,7 +243,8 @@ def today_page(request: Request):
     """"오늘" tab: today's outside for the last result's complex and era (default location otherwise)."""
     run = _last_run(request)
     tips = _tips(_heat_ctx(run) | _air_ctx(run)) if run else []
-    return _page(request, "today.html", run=run, tips=tips)
+    strip = _strip(run.answers.get("complex", ""), run.answers.get("era", ""), fetch=False) if run else _strip(fetch=False)
+    return _page(request, "today.html", run=run, tips=tips, strip=strip)
 
 
 @app.get("/runs/{run_id}/part/{part}", response_class=HTMLResponse)
@@ -260,9 +268,10 @@ def run_status(run_id: str):
     return JSONResponse(st)
 
 
-@app.get("/today/strip", response_class=HTMLResponse)
-def today_strip(request: Request, complex: str = "", era: str = "", compact: bool = False):
-    """Live fragment. A picked complex sets the location; the era sets the cold-corner range."""
+def _strip(complex: str = "", era: str = "", *, fetch: bool = True) -> dict:
+    """Context for partials/today.html. A picked complex sets the location; the era sets the cold-corner range.
+    fetch=False (whole pages) never waits on the forecast service: without a cached forecast it returns
+    loading=True, a placeholder of the same size that today.js fills in."""
     from airlab import iaq_v0  # pure helpers only; safe outside the engine worker
 
     lat, lon, place = today.DEFAULT
@@ -272,9 +281,18 @@ def today_strip(request: Request, complex: str = "", era: str = "", compact: boo
         tdr, scope = iaq_v0.tdr_range(int(era)), "우리 집 연식 범위"
     else:
         tdr, scope = (iaq_v0.R["tdr_ok"][0], iaq_v0.R["tdr_old"][1]), "집에 따라"
-    raw = today.get(lat, lon)
+    if fetch:
+        known, raw = True, today.get(lat, lon)
+    else:
+        known, raw = today.peek(lat, lon)
     t = today.advice(raw, tdr) if raw else None
-    return _page(request, "partials/today.html", t=t, place=place, scope=scope, compact=compact)
+    return dict(t=t, place=place, scope=scope, loading=not known)
+
+
+@app.get("/today/strip", response_class=HTMLResponse)
+def today_strip(request: Request, complex: str = "", era: str = "", compact: bool = False):
+    """Live fragment for a page that had no cached forecast when it was rendered."""
+    return _page(request, "partials/today.html", compact=compact, **_strip(complex, era))
 
 
 # ---------------------------------------------------------------- installable app (PWA)

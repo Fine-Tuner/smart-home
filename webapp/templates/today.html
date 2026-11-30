@@ -11,8 +11,8 @@
       </p>
     </header>
 
-    <div data-today data-complex="{{ run.answers.complex if run else '' }}" data-era="{{ run.answers.era if run else '' }}">
-      <p class="small muted">오늘 날씨를 불러오고 있어요.</p>
+    <div data-today data-complex="{{ run.answers.complex if run else '' }}" data-era="{{ run.answers.era if run else '' }}"{% if strip.loading %} data-loading{% endif %}>
+      {% with t=strip.t, place=strip.place, scope=strip.scope, loading=strip.loading, compact=false %}{% include "partials/today.html" %}{% endwith %}
     </div>
 
     {% if run and tips %}
