@@ -240,16 +240,13 @@ def heat_cards(out: dict) -> dict:
     hi = nice_ceil(max(r[2]["p95"] for r in ranking))
     rank_rows = [dict(anchor=a_, name=nm, bar=bar(q, lo, hi, label=nm, unit="%"), value=f"{n0(q['median'])}%",
                       range=span(q, unit="%")) for a_, nm, q in ranking]
-    base = out["base_kwh_m2"]
     tips = []
     top = next(((a_, nm, q) for a_, nm, q in ranking if a_ != "ventilation"), None)  # the ventilator is a trade-off
     if top:
         tips.append(dict(kind="heat", href=f"#{top[0]}", title=top[1],
                          detail=f"겨울 난방 약 {n0(top[2]['median'])}% 감소 (범위 {span(top[2], unit='%')})"))
     return dict(cards=cards, compare=compare, ranking=rank_rows, vent=vent, n=out["n"], n_low=out["n_low_base"],
-                tips=tips,
-                base=dict(value=n0(base["median"]), range=span(base), unit="kWh/㎡",
-                          bar=bar(base, 0, nice_ceil(base["p95"], 20), label="겨울 난방열", unit="")))
+                tips=tips)  # no total kWh/m2: out of range in the Magok check, % only (model-spec-v1 §6)
 
 
 # ---------------------------------------------------------------- air (iaq_v0 metrics)

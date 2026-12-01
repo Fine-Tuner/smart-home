@@ -230,8 +230,7 @@ def render(out: dict) -> str:
                  f"{cm['top']['median']:.1f}배, 1층은 {cm['low_ground']['median']:.1f}배를 써요.")
     order = ", ".join(f"{a} {-x * 100:.0f}%" for a, x in c["ranking"]["order"])
     lines.append(f"- **이 집에서 효과 큰 순서** {order}. 며칠 비울 때 끄기는 비우는 날마다 그날 난방의 절반이에요.")
-    lines.append(f"- 겨울(12/8–2/28) 난방 추정 {out['base_kwh_m2']['median']:.0f} kWh/㎡"
-                 f"({out['base_kwh_m2']['p5']:.0f}–{out['base_kwh_m2']['p95']:.0f}) [{LABEL['model']}]")
+    # no total kWh/m2 line: out of range in the Magok check, so v1 says % only (docs/model-spec-v1.md §6)
     return "\n".join(lines)
 
 

@@ -15,21 +15,17 @@
         </p>
       </div>
       <div data-part="summary">
+        {# No total (kWh/m2): the post-freeze Magok check put it out of range, so v1 shows % only
+           (docs/model-spec-v1.md §6, docs/magok-v1check-results.md). #}
         {% if heat %}
-          <div class="stack stack--tight">
-            <p class="small muted">겨울 난방열 추정(방에 공급된 열)</p>
-            <p class="stat">
-              <span class="stat__value">{{ heat.base.value }}</span><span class="stat__unit">{{ heat.base.unit }}</span>
-              <span class="stat__range">범위 {{ heat.base.range }}</span>
+          <details class="hint">
+            <summary class="hint__summary">난방 총량은 왜 없나요?</summary>
+            <p class="small muted">
+              아래 숫자는 모두 우리 집 겨울 난방열이 몇 % 바뀌는지예요.
+              총량(kWh)은 서울 아파트 단지 실측과 비교했더니 계산이 1.6–1.8배 높게 나와서 보여주지 않아요.
+              층이나 햇빛에 따른 차이는 실측과 맞았어요.
             </p>
-            <details class="hint">
-              <summary class="hint__summary"><span class="chip chip--model">모델 추정(미검증)</span> 이 숫자는?</summary>
-              <p class="small muted">
-                고지서 숫자가 아니에요. 아래 % 효과를 보는 기준점이에요.
-                계산 날씨는 {{ BASIS }}라서, 더 춥거나 따뜻한 겨울이면 총량이 달라져요.
-              </p>
-            </details>
-          </div>
+          </details>
         {% endif %}
       </div>
     </section>
