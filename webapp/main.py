@@ -299,7 +299,7 @@ def today_strip(request: Request, complex: str = "", era: str = "", compact: boo
 MANIFEST = dict(
     name="우리 집 겨울 가이드", short_name="겨울 가이드", lang="ko", start_url="/", scope="/", display="standalone",
     description="서울 아파트의 겨울 난방과 실내 공기를, 우리 집 조건에서 범위와 근거로 알려드려요.",
-    background_color="#f7f8fa", theme_color="#ffffff",
+    background_color="#f5f5f7", theme_color="#f5f5f7",
 )
 
 

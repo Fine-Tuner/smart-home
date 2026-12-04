@@ -142,14 +142,18 @@ webapp/
 
 ### 토큰 (`static/css/tokens.css`, 원시값은 이 파일에만)
 
+2026-12-05 Apple 스타일로 바꿨다: 바탕 #f5f5f7, 글자 #1d1d1f, 누를 수 있는 것은 파랑 한 색(#0066cc, 다크 #2997ff), 버튼은 알약 모양, UI에 그림자 없음, 머리글·탭 바는 반투명 흐림. 서체는 시스템 서체(SF Pro) 먼저.
+
 | 종류 | 이름 | 값 |
 | --- | --- | --- |
 | 간격 | `--space-0` … `--space-9` | 0, 2, 4, 8, 12, 16, 24, 32, 48, 64 px (4px 기반) |
-| 글자 크기 | `--font-size-xs` … `--font-size-3xl` | 12, 14, 16, 18, 20, 24, 32 px (rem) |
-| 줄 간격 | `--line-height-tight / normal / relaxed` | 1.25, 1.5, 1.7 |
-| 굵기 | `--font-weight-regular / medium / bold` | 400, 500, 700 |
-| 모서리 | `--radius-sm / md / lg / pill` | 4, 8, 12, 999 px |
-| 그림자 | `--shadow-sm / md` | 카드, 떠 있는 요소 |
+| 글자 크기 | `--font-size-xs` … `--font-size-3xl` | 12, 14, 17, 18, 21, 28, 40 px (rem). 본문 17px(Apple) |
+| 줄 간격 | `--line-height-tight / normal / relaxed` | 1.14, 1.47, 1.6 |
+| 자간 | `--letter-spacing-body / display` | -0.022em, -0.015em (제목을 조인다) |
+| 굵기 | `--font-weight-regular / medium / bold` | 400, 400, 600 (500·700 없음) |
+| 모서리 | `--radius-sm / md / lg / pill` | 8, 11, 18, 999 px |
+| 그림자 | `--shadow-sm / md` | 1px 외곽선(그림자 아님), 떠 있는 시트에만 부드러운 그림자 |
+| 반투명 | `--color-frost`, `--blur-frost` | 머리글, 탭 바, 하단 고정 바(흐림 유리) |
 | 색(원시) | `--gray-50` … `--gray-900`, `--blue-*`, `--green-*`, `--amber-*`, `--red-*`, `--orange-*`, `--teal-*` | |
 | 색(의미) | `--color-bg`, `--color-surface`, `--color-text`, `--color-text-muted`, `--color-border`, `--color-accent`, `--color-focus` | 다크 모드에서 다시 정의 |
 | 근거 색 | `--color-evidence-measured / model-measured / model / assumption` | 칩과 막대 |
