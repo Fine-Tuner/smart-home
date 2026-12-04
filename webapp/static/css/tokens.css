@@ -62,6 +62,7 @@
     --color-accent-hover: var(--blue-700);
     --color-accent-soft: var(--blue-50);
     --color-on-accent: var(--gray-0);
+    --color-good: #248a3d; /* a good change (less heat, cleaner air): Apple's accessible green, not the link blue */
     --color-focus: var(--blue-500);
     --color-track: var(--gray-200);
     --color-hairline: rgb(0 0 0 / 8%);
@@ -121,6 +122,7 @@
     --font-size-xl: 1.3125rem; /* tagline 21px */
     --font-size-2xl: 1.75rem; /* lead 28px */
     --font-size-3xl: 2.5rem; /* display-lg 40px */
+    --font-size-4xl: 2.125rem; /* large title 34px (between 2xl and 3xl, named for its role) */
 
     /* Apple's ladder is 300 / 400 / 600: no 500, headlines at 600 not 700 */
     --font-weight-regular: 400;
@@ -177,6 +179,7 @@
       --color-accent-hover: var(--blue-500);
       --color-accent-soft: var(--gray-800);
       --color-focus: var(--blue-200);
+      --color-good: #30d158;
       --color-track: var(--gray-700);
       --color-hairline: rgb(255 255 255 / 10%);
       --color-frost: rgb(22 22 23 / 80%);
