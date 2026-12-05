@@ -5,3 +5,5 @@ whikwon/smart-home PR #1(Apple 디자인 적용) 본문에서 쓰는 이전/이�
 - 이전: main(1fdb17e)
 - 이후: apple-design(569145c)
 - 휴대폰 폭(500px), 라이트 모드, 같은 샘플 집(롯데캐슬베네치아, 84㎡, 중간층, 2013년 준공)
+
+- pr2/: 하늘 그라데이션 PR. 이전은 apple-design(569145c), 이후는 sky-design(8723477), ?sky=day 기준. sky-*.png는 같은 오늘 화면의 새벽·해질녘·밤.
