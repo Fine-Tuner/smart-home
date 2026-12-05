@@ -263,3 +263,22 @@
     {% endcall %}
   {% endif %}
 {%- endmacro %}
+
+{# ---- today: hourly fine dust as bars; the best hour to open the window in sun yellow, the 35 line dashed ---- #}
+{% macro pm_chart(hourly) -%}
+  {% set n = hourly | length %}
+  {% set w, h, gap = 326, 96, 3 %}
+  {% set bw = (w - gap * (n - 1)) / n %}
+  {% set top = [50, hourly | map(attribute="pm") | max] | max %}
+  {% set clean = hourly | selectattr("pm", "le", 35) | list | length %}
+  <svg class="chart" viewBox="0 0 {{ w }} {{ h + 18 }}" role="img" aria-label="앞으로 {{ n }}시간 미세먼지. 기준 35 이하인 시간이 {{ clean }}시간">
+    {%- for x in hourly %}
+      {%- set bh = [3, x.pm / top * h] | max %}
+      <rect class="level--{{ 'best' if x.best else x.level }}" x="{{ '%.1f' % (loop.index0 * (bw + gap)) }}" y="{{ '%.1f' % (h - bh) }}" width="{{ '%.1f' % bw }}" height="{{ '%.1f' % bh }}" rx="3" />
+    {%- endfor %}
+    <line class="chart__limit" x1="0" x2="{{ w }}" y1="{{ '%.1f' % (h - 35 / top * h) }}" y2="{{ '%.1f' % (h - 35 / top * h) }}" />
+    {%- for i in [0, n // 4, n // 2, 3 * n // 4, n - 1] if i < n %}
+      <text class="chart__axis" x="{{ '%.1f' % (i * (bw + gap) + bw / 2) }}" y="{{ h + 14 }}" text-anchor="middle">{{ "지금" if i == 0 else hourly[i].hour ~ "시" }}</text>
+    {%- endfor %}
+  </svg>
+{%- endmacro %}

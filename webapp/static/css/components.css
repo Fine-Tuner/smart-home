@@ -71,6 +71,7 @@
 
   /* ---- button ---- */
   .button {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -442,6 +443,7 @@
   }
 
   .choice {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     position: relative;
     display: flex;
     flex-direction: column;
@@ -499,6 +501,7 @@
   }
 
   .field__input {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     flex: 1 1 12rem;
     min-height: 2.75rem;
     padding: var(--space-3) var(--space-4);
@@ -564,6 +567,7 @@
   }
 
   .finder__item {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -681,6 +685,7 @@
 
   /* ---- callout ---- */
   .callout {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -704,6 +709,7 @@
 
   /* ---- progress ---- */
   .progress {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -841,6 +847,7 @@
   /* ---- result: segmented switch, sheets ---- */
 
   .segmented {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     gap: var(--space-1);
     padding: var(--space-1);
@@ -910,12 +917,13 @@
     overscroll-behavior: contain;
     padding-bottom: env(safe-area-inset-bottom);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--color-surface);
+    background: var(--sheet); /* opaque: a card is read, not seen through */
     box-shadow: var(--shadow-md);
     animation: sheet-in var(--duration-normal) var(--ease-standard);
   }
 
   .sheet__panel > .card {
+    background: transparent;
     border-right: 0;
     border-bottom: 0;
     border-left: 0;
@@ -990,6 +998,7 @@
 
   /* ---- topic page (phone-first) ---- */
   .keyfact {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -1021,6 +1030,7 @@
   }
 
   .scroller__item {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: inline-flex;
     align-items: center;
     min-height: 2.5rem;
@@ -1253,6 +1263,7 @@
 
   /* ---- list: one inset group of rows (iOS grouped table) ---- */
   .list {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     flex-direction: column;
     margin: 0;
@@ -1389,6 +1400,7 @@
 
   /* ---- promo: the one invitation to make it personal ---- */
   .promo {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1433,6 +1445,7 @@
 
   /* ---- nudge: answer a few more habits ---- */
   .nudge {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
     display: flex;
     align-items: center;
     gap: var(--space-4);
@@ -1480,29 +1493,182 @@
     display: none;
   }
 
-  /* ---- today: one decision in large type, three values below ---- */
+  /* ---- today: the sky's own screen. Place, a big temperature, then one decision with its hours ---- */
   .today {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-4);
+  }
+
+  .today__hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: var(--space-4) var(--space-6);
+    text-align: center;
   }
 
   .today__place {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .today__temp {
+    margin-block: var(--space-2);
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-hero);
+    font-weight: var(--font-weight-light);
+    line-height: 1;
+    letter-spacing: var(--letter-spacing-hero);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .today__cond {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .today__range {
+    color: var(--color-text-muted);
+  }
+
+  .today--loading .today__temp {
+    color: var(--color-text-muted);
+  }
+
+  /* a glass panel with a small caps label over a hairline, as in the iOS weather app */
+  .glass {
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    backdrop-filter: var(--blur-glass);
+  }
+
+  .glass__label {
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: var(--border-width) solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .today__headline {
+    font-size: var(--font-size-xl);
+  }
+
+  .glass-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+
+  .glass__value {
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-light);
+    line-height: var(--line-height-tight);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .glass__sub {
+    margin-top: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
 
-  .today__headline {
-    font-size: var(--font-size-3xl);
+  /* hourly strip: hour, a dot coloured by the air, temperature; the best hour sits in a lighter pill */
+  .hours {
+    display: grid;
+    grid-auto-columns: minmax(3rem, 1fr);
+    grid-auto-flow: column;
+    margin: var(--space-4) calc(var(--space-3) * -1) 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
   }
 
-  .today__sub {
-    margin-bottom: var(--space-4);
-    color: var(--color-text-muted);
+  .hours__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
   }
 
-  .today--loading .today__headline {
+  .hours__item--best {
+    background: var(--glass-hover);
+    box-shadow: var(--shadow-glass-inset);
+  }
+
+  .hours__dot {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--radius-pill);
+  }
+
+  .level--good {
+    background: var(--level-good);
+    fill: var(--level-good);
+  }
+
+  .level--ok {
+    background: var(--level-ok);
+    fill: var(--level-ok);
+  }
+
+  .level--bad {
+    background: var(--level-bad);
+    fill: var(--level-bad);
+  }
+
+  .level--best {
+    background: var(--sun);
+    fill: var(--sun);
+  }
+
+  /* hourly bar chart (inline SVG from the pm_chart macro) */
+  .chart {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .chart__limit {
+    stroke: var(--on-sky-faint);
+    stroke-dasharray: 3 4;
+  }
+
+  .chart__axis {
+    fill: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
     color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .chart-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .chart-legend i {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--radius-sm);
   }
 
   /* Phones: the tab bar is the navigation, so pages open on their large title instead of a header bar. */

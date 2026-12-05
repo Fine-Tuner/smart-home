@@ -27,6 +27,15 @@
     overflow-wrap: anywhere;
   }
 
+  /* The sky stays still behind the scrolling page (fixed backgrounds do not work on iOS, a fixed layer does). */
+  .sky::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-behind);
+    background: var(--sky);
+  }
+
   h1,
   h2,
   h3,

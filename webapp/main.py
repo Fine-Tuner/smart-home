@@ -56,7 +56,7 @@ async def cache_versioned_assets(request: Request, call_next):
 
 
 templates = Jinja2Templates(directory=HERE / "templates")
-templates.env.globals.update(asset=assets.url, import_map=assets.import_map,
+templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky=today.sky_phase,
                              EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)")
 engine = Engine()
@@ -306,7 +306,7 @@ def today_strip(request: Request, complex: str = "", era: str = "", compact: boo
 MANIFEST = dict(
     name="우리 집 겨울 가이드", short_name="겨울 가이드", lang="ko", start_url="/today", scope="/", display="standalone",
     description="서울 아파트의 겨울 난방과 실내 공기를, 우리 집 조건에서 범위와 근거로 알려드려요.",
-    background_color="#f5f5f7", theme_color="#f5f5f7",
+    background_color="#2f64b8", theme_color="#2f64b8",
 )
 
 

@@ -68,6 +68,15 @@ def test_today_advice():
     assert t["mould"][0] < t["mould"][1] and t["mould"][0] < t["cond"][0]
     assert t["best"]["ok"] and t["best"]["hour"] in range(13, 16) and t["best"]["day"] == "오늘"  # warm, clean hours
     assert today.advice(_raw(fetched=time.time() - 4 * 3600), (0.25, 0.26), now=now)["stale"]
+    # the hourly strip and chart: the next 24 hours, the best hour marked once, levels by the PM2.5 bands
+    assert len(t["hourly"]) == 24 and [h["hour"] for h in t["hourly"] if h["best"]] == [t["best"]["hour"]]
+    assert {h["level"] for h in t["hourly"]} <= {"good", "ok", "bad"} and t["t_high"] >= t["t_low"]
+
+
+def test_sky_phase():
+    at = lambda h: dt.datetime(2026, 1, 10, h, tzinfo=today.KST)  # noqa: E731
+    assert [today.sky_phase(at(h)) for h in (5, 6, 9, 15, 16, 19, 23)] == \
+        ["night", "dawn", "day", "day", "dusk", "night", "night"]
 
 
 def test_today_keeps_last_value_when_fetch_fails():
@@ -249,6 +258,8 @@ def test_app_shell_and_pwa():
     home, start = client.get("/").text, client.get("/start").text
     assert 'class="tabbar"' in home and 'href="/" aria-current="page"' in home
     assert 'class="tabbar"' not in start  # the question flow hides the tab bar
+    assert 'data-sky="' in home and 'data-sky="dusk"' in client.get("/", params={"sky": "dusk"}).text
+    assert 'data-sky="nope"' not in client.get("/", params={"sky": "nope"}).text
     m = client.get("/manifest.webmanifest")
     assert m.headers["content-type"].startswith("application/manifest+json")
     icons = m.json()["icons"]

@@ -123,8 +123,10 @@
     --font-size-2xl: 1.75rem; /* lead 28px */
     --font-size-3xl: 2.5rem; /* display-lg 40px */
     --font-size-4xl: 2.125rem; /* large title 34px (between 2xl and 3xl, named for its role) */
+    --font-size-hero: 6rem; /* the temperature on the today screen (96px) */
 
     /* Apple's ladder is 300 / 400 / 600: no 500, headlines at 600 not 700 */
+    --font-weight-light: 200;
     --font-weight-regular: 400;
     --font-weight-medium: 400;
     --font-weight-bold: 600;
@@ -133,6 +135,7 @@
     --line-height-relaxed: 1.6;
     --letter-spacing-body: -0.022em; /* -0.374px at 17px */
     --letter-spacing-display: -0.015em; /* "Apple tight" headlines */
+    --letter-spacing-hero: -0.04em;
 
     /* ---- shape & depth ---- */
     --radius-sm: 8px;
@@ -206,6 +209,120 @@
       --shadow-md: none;
       --color-backdrop: rgb(0 0 0 / 60%);
     }
+  }
+
+  /* ---- sky: pages are painted with the sky of the hour (data-sky on <html>, set by the server in KST) ---- */
+  html {
+    --sky-top: #2f64b8;
+    --sky-mid: #4f82cf;
+    --sky-bottom: #6d97d6;
+    --sky: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-bottom) 100%);
+    --glass: rgb(16 40 92 / 22%);
+    --glass-strong: rgb(16 40 92 / 34%);
+    --glass-line: rgb(255 255 255 / 18%);
+    --glass-hover: rgb(255 255 255 / 12%);
+    --on-sky: #fff;
+    --on-sky-muted: rgb(255 255 255 / 74%);
+    --on-sky-faint: rgb(255 255 255 / 45%);
+    --sun: #ffe08a;
+    --sky-ink: #1d4f91; /* text on white buttons */
+    --sheet: #17305c; /* opened cards: an opaque, deeper sky */
+    --blur-glass: blur(22px) saturate(140%);
+    --shadow-glass-inset: inset 0 0 0 1px var(--glass-line);
+    --z-behind: -1;
+    --level-good: #9fe3ff;
+    --level-ok: rgb(255 255 255 / 55%);
+    --level-bad: #ffb4a8;
+  }
+
+  :root[data-sky="dawn"] {
+    --sky-top: #3b4f8f;
+    --sky-mid: #7a78b4;
+    --sky-bottom: #c98a8a;
+    --glass: rgb(40 30 80 / 24%);
+    --glass-strong: rgb(40 30 80 / 36%);
+    --sky-ink: #3b3f7a;
+    --sheet: #2c2f62;
+  }
+
+  :root[data-sky="dusk"] {
+    --sky-top: #2b3f7a;
+    --sky-mid: #6f5a9c;
+    --sky-bottom: #c57a6a;
+    --glass: rgb(36 20 70 / 26%);
+    --glass-strong: rgb(36 20 70 / 38%);
+    --sky-ink: #3a2f6e;
+    --sheet: #2a2558;
+  }
+
+  :root[data-sky="night"] {
+    --sky-top: #0a1430;
+    --sky-mid: #16264f;
+    --sky-bottom: #2a3d6e;
+    --glass: rgb(255 255 255 / 8%);
+    --glass-strong: rgb(255 255 255 / 14%);
+    --sky-ink: #16264f;
+    --sheet: #121f42;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    /* dark mode keeps the night sky whatever the hour */
+    :root:not([data-theme="light"]) {
+      --sky-top: #0a1430;
+      --sky-mid: #16264f;
+      --sky-bottom: #2a3d6e;
+      --glass: rgb(255 255 255 / 8%);
+      --glass-strong: rgb(255 255 255 / 14%);
+      --sky-ink: #16264f;
+      --sheet: #121f42;
+    }
+  }
+
+  /* Everything on the sky: white text, glass surfaces, white primary buttons, sun-yellow for big good changes. */
+  .sky {
+    color-scheme: dark;
+
+    --color-bg: var(--sky-bottom);
+    --color-text: var(--on-sky);
+    --color-text-muted: var(--on-sky-muted);
+    --color-text-inverse: var(--sky-ink);
+    --color-surface: var(--glass);
+    --color-surface-sunken: var(--glass-strong);
+    --color-border: var(--glass-line);
+    --color-border-strong: var(--on-sky-faint);
+    --color-hairline: var(--glass-line);
+    --color-frost: var(--glass-strong);
+    --color-accent: var(--on-sky);
+    --color-accent-hover: var(--on-sky);
+    --color-accent-soft: var(--glass-strong);
+    --color-on-accent: var(--sky-ink);
+    --color-focus: var(--sun);
+    --color-good: var(--sun);
+    --color-track: var(--glass-line);
+    --color-verdict-over: var(--level-bad);
+    --color-verdict-over-bg: var(--glass-strong);
+    --color-verdict-mixed: var(--sun);
+    --color-verdict-mixed-bg: var(--glass-strong);
+    --color-verdict-under: var(--level-good);
+    --color-verdict-under-bg: var(--glass-strong);
+    --color-threshold: var(--level-bad);
+    --color-evidence-measured: var(--level-good);
+    --color-evidence-measured-bg: var(--glass-strong);
+    --color-evidence-model-measured: var(--on-sky);
+    --color-evidence-model-measured-bg: var(--glass-strong);
+    --color-evidence-model: var(--on-sky-muted);
+    --color-evidence-model-bg: var(--glass-strong);
+    --color-evidence-assumption: var(--sun);
+    --color-evidence-assumption-bg: var(--glass-strong);
+    --color-heat-soft: var(--glass-strong);
+    --color-air-soft: var(--glass-strong);
+    --color-heat: var(--orange-200);
+    --color-heat-band: rgb(255 195 163 / 45%);
+    --color-air: var(--teal-200);
+    --color-air-band: rgb(159 217 222 / 40%);
+    --color-backdrop: rgb(0 0 0 / 35%);
+    --shadow-sm: 0 0 0 1px var(--glass-line);
+    --shadow-md: 0 -10px 40px rgb(0 0 0 / 25%);
   }
 
   @media (prefers-reduced-motion: reduce) {

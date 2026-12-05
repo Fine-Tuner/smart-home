@@ -4,10 +4,8 @@
 {% block tab %}today{% endblock %}
 {% block main %}
   {# "오늘" tab: what to do today, then this home's biggest changes for the winter. #}
-  <div class="container container--narrow stack stack--loose">
-    <header class="page-head">
-      <h1 class="large-title">오늘</h1>
-    </header>
+  <div class="container container--narrow stack">
+    <h1 class="visually-hidden">오늘</h1>
 
     <div data-today data-complex="{{ run.answers.complex if run else '' }}" data-era="{{ run.answers.era if run else '' }}"{% if strip.loading %} data-loading{% endif %}>
       {% with t=strip.t, place=strip.place, scope=strip.scope, loading=strip.loading %}{% include "partials/today.html" %}{% endwith %}

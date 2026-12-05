@@ -52,6 +52,15 @@ uv run pytest tests/test_webapp.py
 | 부탁은 하나만 | "범위를 좁히는 질문" 목록 대신 "생활 습관 N개만 더 알려주세요" 한 줄 |
 | 같은 말을 쉬운 말로 | 맞교환 → 환기, 공기질 → 공기, 기준 아래 → 괜찮아요, 하지 않는 말 → 참고 |
 
+### 2026-12-05 하늘 그라데이션 (2차 시각 개편)
+
+매번 들어오고 싶은 화면을 위해, 시안 10개(`~/Downloads/smart-home-concepts.html`) 중 "하늘 그라데이션"을 골랐다.
+
+- **배경은 지금 서울 하늘.** `<html data-sky>`에 새벽(6–9시) · 낮(9–16시) · 해질녘(16–19시) · 밤이 들어가고(`today.sky_phase`, KST), 화면 뒤에 고정된 그라데이션을 깐다. 다크 모드는 늘 밤 하늘. `?sky=dawn|day|dusk|night`로 다른 하늘을 미리 볼 수 있다.
+- **하늘 위는 흰 글자와 유리.** `body.sky`가 의미 토큰을 바꾼다(`tokens.css`): 글자 흰색, 표면은 반투명 유리(`--glass` + `backdrop-filter`), 주요 버튼은 흰 바탕에 하늘색 글자, 큰 절감 숫자는 햇빛 노랑(`--sun`). 원시 색은 모두 `tokens.css`의 sky 블록에 있다.
+- **카드(시트)는 불투명한 깊은 하늘.** 읽는 화면이라 비치지 않게 `--sheet`.
+- **오늘 화면.** 단지 이름 → 96px 기온 → "미세먼지 보통" → 최고·최저. 그 아래 유리 카드 세 장: 창문 열기(문장 + 앞으로 12시간 띠, 가장 좋은 시각은 밝은 알약), 앞으로 24시간 미세먼지 막대(`pm_chart` 매크로, 기준 35 점선, 창 열기 시각은 노랑), 가습 한계와 미세먼지 두 칸. 시간별 값은 `today.advice`의 `hourly`(시각, 기온, PM2.5, 등급, best).
+
 ### 화면 구성
 
 ```
@@ -200,7 +209,10 @@ webapp/
 | `promo` (`__title`, `__sub`, `__button`) | "우리 집으로 계산하기" 같은 권유 카드 하나 |
 | `nudge` (`__count`) | 습관 더 알려주기 한 줄 |
 | `disclosure` (`__summary`) | "더 읽어보기" |
-| `today` (`__place`, `__headline`, `__sub`) | 오늘 탭의 큰 결정 한 줄과 세 값 |
+| `today` (`__hero`, `__place`, `__temp`, `__cond`, `__range`, `__headline`) | 오늘 탭: 하늘 위 큰 기온과 창 열기 결정 |
+| `glass` (`__label`, `__value`, `__sub`), `glass-pair` | 하늘 위 유리 카드(작은 제목 + 가는 선) |
+| `hours` (`__item`, `--best`, `__dot`), `level--good/ok/bad/best` | 시간별 띠와 미세먼지 등급 색 |
+| `chart` (`__limit`, `__axis`), `chart-legend` | 시간별 막대 차트(`pm_chart` 매크로) |
 | `footnote` | 목록 아래 각주 한 줄 |
 | `sheet` (`__backdrop`, `__panel`, `__bar`, `__close`) | 카드를 여는 아래 시트(넓은 화면은 가운데 창). `:target`으로 열림 |
 | `segmented` (`__item`) | 난방 / 공기질 / 맞교환 전환 링크(`aria-current`). 보이는 패널은 `.results[data-show]` |
