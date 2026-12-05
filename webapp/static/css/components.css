@@ -1569,6 +1569,7 @@
   }
 
   .glass__value {
+    white-space: nowrap;
     font-family: var(--font-family-display);
     font-size: var(--font-size-3xl);
     font-weight: var(--font-weight-light);
@@ -1580,6 +1581,68 @@
     margin-top: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  .glass__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  /* half-width cards: the scene sits above the number so the number never wraps */
+  .glass__head--stack {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  /* ---- pixel motion: looping white dot scenes (static/js/pixel.js); one dot = 3px at every size ---- */
+  .pixel {
+    display: block;
+    flex: none;
+    overflow: visible;
+    shape-rendering: crispedges;
+  }
+
+  .pixel--row {
+    width: 5.25rem;
+    height: 3.75rem;
+  }
+
+  .pixel--card {
+    width: 3.375rem;
+    height: 3.375rem;
+  }
+
+  .pixel--wide {
+    width: 6rem;
+    height: 4.3125rem;
+  }
+
+  .pixel .fr {
+    opacity: 0;
+  }
+
+  .pixel .fr.rest {
+    opacity: 1;
+  }
+
+  .px {
+    fill: var(--on-sky);
+  }
+
+  .px--soft {
+    fill: var(--level-ok);
+  }
+
+  .px--sun {
+    fill: var(--sun);
+  }
+
+  .row--pixel {
+    gap: var(--space-3);
+    padding-left: var(--space-3);
   }
 
   /* hourly strip: hour, a dot coloured by the air, temperature; the best hour sits in a lighter pill */

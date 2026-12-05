@@ -200,9 +200,20 @@
 
 {% set VERDICT_WORD = {"over": "기준 넘어요", "mixed": "집마다 달라요", "under": "괜찮아요"} %}
 
-{% macro row(href, name, sub="", value="", tier="mid", caption="", verdict=none, muted=false) -%}
+{# An empty slot of its final size; static/js/pixel.js draws the looping dot scene into it. #}
+{% macro pixel(scene, size="row") -%}
+  <svg class="pixel pixel--{{ size }}" data-pixel="{{ scene }}" aria-hidden="true" focusable="false"></svg>
+{%- endmacro %}
+
+{# which dot scene goes with which "this winter, start here" action (the tip's card anchor) #}
+{% set PIXEL_FOR = {"#setpoint": "thermo", "#day-away": "thermo", "#close-room": "thermo", "#away-days": "thermo",
+                    "#windows": "win", "#door": "door", "#vent-tradeoff": "vent", "#cooking": "hood",
+                    "#humidity": "humid"} %}
+
+{% macro row(href, name, sub="", value="", tier="mid", caption="", verdict=none, muted=false, scene="") -%}
   <li>
-    {%- if href %}<a class="row" href="{{ href }}">{% else %}<div class="row{% if muted %} row--muted{% endif %}">{% endif %}
+    {%- if href %}<a class="row{% if scene %} row--pixel{% endif %}" href="{{ href }}">{% else %}<div class="row{% if muted %} row--muted{% endif %}">{% endif %}
+      {%- if scene %}{{ pixel(scene) }}{% endif %}
       <span class="row__main">
         <span class="row__title">{{ name }}</span>
         {%- if sub %}<span class="row__sub">{{ sub }}</span>{% endif %}
@@ -250,7 +261,7 @@
 {%- endmacro %}
 
 {% macro tip_row(t, base="") -%}
-  {{ row(base ~ t.href, t.title, t.detail, t.value, t.tier, "줄어요" if t.value else "") }}
+  {{ row(base ~ t.href, t.title, t.detail, t.value, t.tier, "줄어요" if t.value else "", scene=PIXEL_FOR.get(t.href, "")) }}
 {%- endmacro %}
 
 {% macro card_sheet(kind, c) -%}

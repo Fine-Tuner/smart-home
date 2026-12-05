@@ -197,6 +197,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert f"/runs/{run_id}#" in client.get("/today").text  # today's first moves link into this result
     assert "설정온도 1도 낮추기" in page and "잘 때 안방 문" in page and "더 알려주세요" in page
     assert "이번 겨울, 이것부터" in page and complexes.get(code).name in page
+    assert 'class="pixel pixel--row" data-pixel="thermo"' in page  # the heating tip row carries its scene
     assert client.get(f"/runs/{run_id}/part/top").status_code == 200
     # The chosen result list is drawn by the server, so back and reload come back to it without moving.
     assert 'data-show="heat"' in page
@@ -207,6 +208,8 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(main.today, "peek", lambda *_: (True, _raw()))
     html = client.get("/today").text
     assert "data-loading" not in html and "오늘 밤 최저" in html and "today__headline" in html
+    # dot-art slots: the window, the humidifier and the fine dust scene that matches today's reading
+    assert 'data-pixel="win"' in html and 'data-pixel="humid"' in html and 'data-pixel="dust-bad"' in html
     monkeypatch.setattr(main.today, "peek", lambda *_: (False, None))
     html = client.get("/today").text
     assert "data-loading" in html and "불러오는 중" in html

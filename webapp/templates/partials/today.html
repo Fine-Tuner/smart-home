@@ -1,5 +1,5 @@
 {# Today: the sky's own screen. Place and temperature, one decision with its hours, then the air and the humidity limit. #}
-{% from "macros.html" import pm_chart %}
+{% from "macros.html" import pm_chart, pixel %}
 <section class="today{% if loading %} today--loading{% endif %}" aria-labelledby="today-title"{% if loading %} aria-busy="true"{% endif %}>
   {% if loading %}
     {# Same shape as the loaded screen, so filling it in moves nothing below it. #}
@@ -23,6 +23,7 @@
 
     <div class="glass">
       <p class="glass__label">창문 열기</p>
+      <div class="glass__head">
       {% if t.best and t.best.ok %}
         <h2 id="today-title" class="today__headline">창문은 {{ t.best.day }} {{ t.best.hour }}시에 10분 여세요</h2>
       {% elif t.best %}
@@ -30,6 +31,8 @@
       {% else %}
         <h2 id="today-title" class="today__headline">시간별 예보가 없어요</h2>
       {% endif %}
+      {{ pixel("win", "wide") }}
+      </div>
       {% if t.hourly %}
         <ol class="hours" role="list">
           {% for x in t.hourly[:12] %}
@@ -56,12 +59,15 @@
     <div class="glass-pair">
       <div class="glass">
         <p class="glass__label">가습</p>
-        <p class="glass__value">{{ t.mould[0] }}%</p>
+        <div class="glass__head glass__head--stack">{{ pixel("humid", "card") }}<p class="glass__value">{{ t.mould[0] }}%</p></div>
         <p class="glass__sub">까지만 올려요 · 오늘 밤 최저 {{ t.t_low }}°</p>
       </div>
       <div class="glass">
         <p class="glass__label">미세먼지</p>
-        <p class="glass__value">{{ t.pm if t.pm is not none else "–" }}</p>
+        <div class="glass__head glass__head--stack">
+          {{ pixel("dust-" ~ ("good" if t.pm is not none and t.pm <= 15 else "ok" if t.pm is not none and t.pm <= 35 else "bad"), "card") }}
+          <p class="glass__value">{{ t.pm if t.pm is not none else "–" }}</p>
+        </div>
         <p class="glass__sub">µg/㎥ · 바깥 습도 {{ t.rh }}%</p>
       </div>
     </div>
