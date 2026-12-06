@@ -1827,6 +1827,64 @@
     stroke: var(--glass-line);
   }
 
+  .airflow__svg[hidden],
+  .airflow__bar[hidden] {
+    display: none;
+  }
+
+  .airflow__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .airflow__time {
+    flex: 1;
+  }
+
+  .airflow__clock {
+    min-width: 2.5rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .airflow__old {
+    fill: var(--sun);
+    pointer-events: none;
+  }
+
+  .airflow__room--door {
+    cursor: pointer;
+  }
+
+  .airflow__pct {
+    fill: var(--on-sky-muted);
+    pointer-events: none;
+  }
+
+  .airflow__dot {
+    fill: var(--on-sky);
+  }
+
+  .airflow__win {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .airflow__glass {
+    stroke: var(--on-sky-faint);
+    stroke-dasharray: 1.2 1;
+  }
+
+  .airflow__win--open .airflow__glass {
+    stroke: var(--sun);
+    stroke-dasharray: none;
+  }
+
+  .airflow__win:focus-visible .plan__hit {
+    stroke: var(--glass-line);
+  }
+
   .plan__rows {
     margin-top: var(--space-2);
   }

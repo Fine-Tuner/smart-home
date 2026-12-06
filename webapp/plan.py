@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from .questions import UNKNOWN
 
 FACING = {"N": 0.0, "NE": 45.0, "E": 90.0, "SE": 135.0, "S": 180.0, "SW": 225.0, "W": 270.0, "NW": 315.0}
@@ -189,6 +191,7 @@ def drawing_floor(a: dict, fp, flows: dict | None = None, pick: tuple = (), wind
     Y = lambda v: round(y0 + (v - y_lo) * s, 2)  # noqa: E731
     rooms = [dict(id=r.id, name=r.name, x=X(r.x), y=Y(r.y), w=round(r.w * s, 2), h=round(r.h * s, 2),
                   kind=r.kind) for r in fp.rooms]
+    to_view = (X, Y)
     walls = []
     for r in fp.rooms:
         for side in F.SIDES:
@@ -214,7 +217,7 @@ def drawing_floor(a: dict, fp, flows: dict | None = None, pick: tuple = (), wind
         wid = f"w{i}"
         wins.append(dict(id=wid, label=f"{r.name} 창", side=win.side, on=win.open, x1=x1, y1=y1, x2=x2, y2=y2,
                          arrow=_arrow(x1, y1, x2, y2, nx, ny, flows.get(wid)), pick=wid in pick))
-    return dict(rooms=rooms, windows=wins, walls=walls, **_frame(a, x0, y0, w, d, wind_dir))
+    return dict(rooms=rooms, windows=wins, walls=walls, to_view=to_view, **_frame(a, x0, y0, w, d, wind_dir))
 
 
 # ---------------------------------------------------------------- advice
@@ -424,3 +427,90 @@ def advice_schematic(a: dict, hour: dict | None) -> dict:
     out["minutes"] = _span(best)
     out["drawing"] = drawing(a, sel, flows, wd)
     return out
+
+
+# ---------------------------------------------------------------- airflow view (room by room, airlab.roomflow)
+SNAPSHOT_MIN = 5.0  # the moment the summary sentence describes
+
+
+def _topic(words: list[str]) -> str:
+    """'거실 · 주방은' / '드레스는': the topic particle that fits the last syllable."""
+    text = " · ".join(words)
+    last = text[-1]
+    batchim = "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 != 0
+    return text + ("은" if batchim else "는")
+
+
+def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, shut: set[str] | None = None) -> dict:
+    """Room-by-room airflow for one set of open windows and closed doors, as drawing coordinates, old-air shares
+    over time and particle paths. Without a drawn plan the closest starting shape stands in."""
+    from airlab import roomflow as rf
+
+    from . import floorplan
+
+    fp = floor_of(a)
+    own = fp is not None
+    if fp is None:
+        fp = floorplan.template(floorplan.default_template(a))
+    fa = facing_az(a)
+    ops = {o["id"]: o for o in floorplan.openings(fp, fa)}
+    d_t, u10, wd = _hour(hour)
+    guessed = wd is None
+    if guessed:  # no forecast direction: wind from the front, a little to the side
+        wd = (fa + 30.0) % 360.0
+    if open_ids is None:
+        if own:
+            open_ids = advice_floor(a, fp, hour)["pick"]
+        else:
+            living = [i for i, o in ops.items() if o["living"]][:1]
+            kitchen = [i for i, o in ops.items() if o["kitchen"]][:1]
+            open_ids = living + kitchen
+    open_ids = [i for i in open_ids if i in ops]
+    shut = {r for r in (shut or set()) if any(x.id == r for x in fp.rooms)}
+    volumes, gaps = floorplan.network(fp, shut)
+    res = rf.solve(volumes, [rf.Window(i, ops[i]["room"], ops[i]["w"], ops[i]["h"], ops[i]["az"], ops[i]["sr"])
+                             for i in open_ids],
+                   [rf.Gap(g["a"], g["b"], g["kind"], g["length"]) for g in gaps], u10, wd, 22.0 - d_t)
+    d = drawing_floor(a, fp, None, (), wd)
+    X, Y = d.pop("to_view")
+    room_by = {r["id"]: r for r in d["rooms"]}
+    centre = {r["id"]: (r["x"] + r["w"] / 2, r["y"] + r["h"] / 2) for r in d["rooms"]}
+    door_rooms = {g["door"] for g in gaps if g.get("door")}
+    k5 = int(np.argmin(np.abs(res.times - SNAPSHOT_MIN)))
+    t90 = rf.time_to(res.old, res.times, 0.1)
+    rooms = []
+    for i, rid in enumerate(res.rooms):
+        rooms.append(dict(room_by[rid], door=rid in door_rooms, shut=rid in shut,
+                          old=[round(float(c), 3) for c in res.old[:, i]], t90=t90[i]))
+    links = []
+    for g, q in zip(gaps, res.q_gap):
+        if abs(q) < 30 or g.get("mid") is None:
+            continue
+        mid = (X(g["mid"][0]), Y(g["mid"][1]))
+        path = [centre[g["a"]], mid, centre[g["b"]]]
+        links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
+    wins = []
+    for w in d["windows"]:
+        if w["id"] not in ops:
+            continue
+        q = res.q_window.get(w["id"])
+        nx, ny = NORMAL[w["side"]]
+        mid = ((w["x1"] + w["x2"]) / 2, (w["y1"] + w["y2"]) / 2)
+        wins.append(dict(id=w["id"], label=ops[w["id"]]["label"], x1=w["x1"], y1=w["y1"], x2=w["x2"], y2=w["y2"],
+                         open=w["id"] in open_ids, q=None if q is None else round(q)))
+        if q is not None and abs(q) >= 30:
+            outside = (round(mid[0] + nx * 6, 2), round(mid[1] + ny * 6, 2))
+            path = [outside, mid, centre[ops[w["id"]]["room"]]]
+            links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
+    fresh = [r["name"] for r in rooms if r["old"][k5] <= 0.2]
+    stale = [r["name"] for r in rooms if r["old"][k5] >= 0.7]
+    parts = []
+    if fresh:
+        parts.append(f"{_topic(fresh)} 공기가 80% 넘게 바뀌어요")
+    if stale:
+        parts.append(f"{_topic(stale)} 30%도 안 바뀌어요")
+    summary = f"{SNAPSHOT_MIN:g}분 뒤 " + (", ".join(parts) if parts else "모든 방이 조금씩 바뀌어요") + "."
+    return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links,
+                times=[round(float(x), 2) for x in res.times], summary=summary, own=own,
+                wind=dict(speed=round(u10, 1), dir_ko=compass_ko(wd), guessed=guessed),
+                open=open_ids, shut=sorted(shut))
