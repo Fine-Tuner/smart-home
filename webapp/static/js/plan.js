@@ -1,6 +1,7 @@
 // The home's drawing (partials/plan.html): tapping a window in the picture ticks the same window in the list, and
 // the save button wakes up once something changed. When the page had no forecast yet, the section is swapped for
 // the forecast version. Without JS the list and the save button still work as a plain form.
+import { initAirflow } from "./airflow.js";
 
 const bind = (section) => {
   const form = section.querySelector("[data-plan-form]");
@@ -54,6 +55,7 @@ const load = async (section) => {
     if (!fresh) return;
     section.replaceWith(fresh);
     bind(fresh);
+    initAirflow(fresh);
   } catch {
     // keep the typical-wind version: the page works without it
   }
@@ -61,5 +63,6 @@ const load = async (section) => {
 
 for (const section of document.querySelectorAll("[data-plan]")) {
   bind(section);
+  initAirflow(section);
   if ("loading" in section.dataset) load(section);
 }

@@ -370,3 +370,61 @@ def openings(p: Plan, facing: float) -> list[dict]:
                         sr=0.25 if w.side in ("N", "S") else 4.0, w=w.w, h=w.h, open=w.open,
                         front=w.side == "S", living=r.kind == "living", kitchen=r.kind == "kitchen"))
     return out
+
+
+# ---------------------------------------------------------------- room network for the airflow view (airlab.roomflow)
+OPEN_KINDS = {"living", "kitchen", "entry"}  # joined to each other without doors
+MIN_SHARED = 600.0  # mm of shared wall for a doorway or an open-plan gap
+
+
+def shared(p: Plan, a: Room, b: Room) -> tuple[float, tuple[float, float] | None]:
+    """(mm of wall the two rooms share, its midpoint in mm)."""
+    best, mid = 0.0, None
+    for side in SIDES:
+        c, s0, s1, axis = a.edge(side)
+        oc, o0, o1, oaxis = b.edge({"N": "S", "S": "N", "E": "W", "W": "E"}[side])
+        if oaxis == axis and abs(oc - c) <= SNAP:
+            lo, hi = max(s0, o0), min(s1, o1)
+            if hi - lo > best:
+                best = hi - lo
+                m = (lo + hi) / 2
+                mid = (m, c) if axis == "x" else (c, m)
+    return best, mid
+
+
+def network(p: Plan, shut: set[str] = frozenset()) -> tuple[dict[str, float], list[dict]]:
+    """Room volumes (m3) and the gaps between rooms: open-plan rooms join each other along their shared wall; every
+    other room has one door, to the open-plan room it shares most wall with (a bath or dress room without one opens
+    into the master bedroom; else the biggest neighbour). A room in `shut` has its door closed (a crack)."""
+    rooms = [r for r in p.rooms if KINDS[r.kind][1] is not None]
+    volumes = {r.id: r.w * r.h / 1e6 * 2.3 for r in rooms}
+    gaps, seen = [], set()
+    for i, a in enumerate(rooms):
+        for b in rooms[i + 1:]:
+            if a.kind in OPEN_KINDS and b.kind in OPEN_KINDS:
+                length, mid = shared(p, a, b)
+                if length >= MIN_SHARED:
+                    gaps.append(dict(a=a.id, b=b.id, kind="open", length=length / 1000, mid=mid))
+                    seen.add(frozenset((a.id, b.id)))
+    for a in rooms:
+        if a.kind in OPEN_KINDS:
+            continue
+        options = []
+        for b in rooms:
+            if b.id == a.id:
+                continue
+            length, mid = shared(p, a, b)
+            if length >= MIN_SHARED:
+                # open-plan first; a bath or dress room with none opens into the master bedroom (en suite)
+                rank = 2 if b.kind in OPEN_KINDS else 1 if (a.kind in ("bath", "dress") and b.kind == "master") else 0
+                options.append((rank, length, b, mid))
+        if not options:
+            continue
+        _, length, b, mid = max(options, key=lambda o: (o[0], o[1]))
+        key = frozenset((a.id, b.id))
+        if key in seen:
+            continue
+        seen.add(key)
+        gaps.append(dict(a=a.id, b=b.id, kind="crack" if a.id in shut else "door", length=length / 1000, mid=mid,
+                         door=a.id))
+    return volumes, gaps

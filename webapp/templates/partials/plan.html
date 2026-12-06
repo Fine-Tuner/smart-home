@@ -17,6 +17,9 @@
     {% endif %}
 
     <form class="stack" method="post" action="/runs/{{ run.id }}/plan" data-plan-form>
+      {# airflow.js swaps this drawing for the room-by-room airflow view (/runs/{id}/airflow); without JS it stays #}
+      <div class="airflow" data-airflow data-run="{{ run.id }}">
+      <div data-af-fallback>
       <svg class="plan__svg" viewBox="{{ d.view }}" role="group" aria-label="계산에 쓴 우리 집 모양과 창문">
         {% if not d.walls %}<rect class="plan__box" x="{{ d.box.x }}" y="{{ d.box.y }}" width="{{ d.box.w }}" height="{{ d.box.h }}" rx="1" />{% endif %}
         {% for r in d.rooms %}
@@ -55,6 +58,16 @@
           </defs>
         {% endif %}
       </svg>
+      </div>
+      <svg class="plan__svg airflow__svg" data-af-svg role="group" aria-label="방마다 바람이 지나가는 길" hidden></svg>
+      <div class="airflow__bar" data-af-bar hidden>
+        <button class="button button--small" type="button" data-af-play>다시 보기</button>
+        <input class="airflow__time" type="range" min="0" max="30" step="1" value="0" data-af-time aria-label="창을 연 뒤 지난 시간" />
+        <span class="airflow__clock" data-af-clock>0분</span>
+      </div>
+      <p class="small muted" data-af-hint hidden>그림에서 창을 누르면 열고 닫고, 방을 누르면 방문을 열고 닫아 볼 수 있어요. 노란 기운이 남은 방은 아직 옛 공기예요.</p>
+      <p class="glass__sub" data-af-summary aria-live="polite"></p>
+      </div>
 
       {% if v.rows %}
         <ul class="list plan__rows" role="list">
@@ -69,7 +82,7 @@
       {% if v.note %}<p class="glass__sub">{{ v.note }}</p>{% endif %}
 
       <fieldset class="plan__pick">
-        <legend class="plan__legend">열 수 있는 창 <span class="muted small">그림의 창을 눌러도 돼요</span></legend>
+        <legend class="plan__legend">열 수 있는 창 <span class="muted small">추천은 여기서 고른 창 안에서 해요</span></legend>
         <div class="field__options field__options--compact">
           {% for wid in plan.cand.ids %}
             <label class="choice choice--compact">
