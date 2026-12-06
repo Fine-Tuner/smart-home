@@ -6,6 +6,7 @@ for (const slot of document.querySelectorAll("[data-today][data-loading]")) {
   const params = new URLSearchParams();
   if (slot.dataset.complex) params.set("complex", slot.dataset.complex);
   if (slot.dataset.era) params.set("era", slot.dataset.era);
+  if (slot.dataset.run) params.set("run", slot.dataset.run);
   if ("compact" in slot.dataset) params.set("compact", "1");
   fetch(`/today/strip?${params}`)
     .then((response) => (response.ok ? response.text() : ""))

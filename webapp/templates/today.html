@@ -7,8 +7,8 @@
   <div class="container container--narrow stack">
     <h1 class="visually-hidden">오늘</h1>
 
-    <div data-today data-complex="{{ run.answers.complex if run else '' }}" data-era="{{ run.answers.era if run else '' }}"{% if strip.loading %} data-loading{% endif %}>
-      {% with t=strip.t, place=strip.place, scope=strip.scope, loading=strip.loading %}{% include "partials/today.html" %}{% endwith %}
+    <div data-today data-complex="{{ run.answers.complex if run else '' }}" data-era="{{ run.answers.era if run else '' }}" data-run="{{ run.id if run else '' }}"{% if strip.loading %} data-loading{% endif %}>
+      {% with t=strip.t, place=strip.place, scope=strip.scope, loading=strip.loading, win=strip.win, run=run %}{% include "partials/today.html" %}{% endwith %}
     </div>
 
     {% if run and tips %}

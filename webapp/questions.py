@@ -193,7 +193,27 @@ QUESTIONS: tuple[Question, ...] = (
         (Option("yes", "예"), Option("no", "아니요")),
         default_text="예 33% (2011)", grade="A",
     ),
+    # ---------------------------------------------------------------- plan (docs/model-spec-v1.1.md §2): answered on
+    # the result page's drawing, not in the wizard. They draw the home and pick the windows to open; the heating and
+    # air numbers do not use them yet.
+    Question(
+        "facing", "plan", "거실 창이 어느 쪽을 보나요?",
+        tuple(Option(k, v) for k, v in (("S", "남"), ("SE", "남동"), ("SW", "남서"), ("E", "동"), ("W", "서"),
+                                        ("NE", "북동"), ("NW", "북서"), ("N", "북"))),
+        default_text="남향", grade="D",
+    ),
+    Question(
+        "bays", "plan", "거실 창과 같은 쪽에 방이 몇 개 있나요?",
+        (Option("2", "1개", "2베이"), Option("3", "2개", "3베이"), Option("4", "3개", "4베이")),
+        default_text="3개(LH 표준평면 4베이)", grade="C",
+    ),
+    Question(
+        "master", "plan", "안방은 대략 몇 평인가요?",
+        (Option("3", "3평"), Option("4", "4평"), Option("5", "5평 이상")),
+        default_text="LH 표준평면 비율", grade="C",
+    ),
 )
+PLAN_KEYS = tuple(q.key for q in QUESTIONS if q.step == "plan")
 
 BY_KEY = {q.key: q for q in QUESTIONS}
 

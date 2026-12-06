@@ -1738,6 +1738,301 @@
     border-radius: var(--radius-sm);
   }
 
+  /* ---- the home's drawing and today's windows (partials/plan.html); SVG sizes live in the markup ---- */
+  .plan__headline {
+    font-size: var(--font-size-xl);
+  }
+
+  .plan__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: var(--space-4);
+    overflow: visible;
+  }
+
+  .plan__box {
+    fill: none;
+    stroke: var(--on-sky);
+  }
+
+  .plan__room {
+    fill: var(--glass-hover);
+    stroke: var(--on-sky-faint);
+  }
+
+  .plan__room--balcony {
+    fill: none;
+    stroke-dasharray: 1 1;
+  }
+
+  .plan__wall {
+    stroke: var(--on-sky);
+  }
+
+  .plan__wall--core {
+    stroke: var(--color-heat);
+  }
+
+  .plan__wall--nb {
+    stroke: var(--on-sky-faint);
+    stroke-dasharray: 1.5 1;
+  }
+
+  .plan__wall--corr {
+    stroke: var(--color-air);
+  }
+
+  .plan__name,
+  .plan__side,
+  .plan__compass text {
+    fill: var(--on-sky-muted);
+  }
+
+  .plan__compass circle,
+  .plan__compass line,
+  .plan__wind line {
+    stroke: var(--on-sky-muted);
+  }
+
+  .plan__head {
+    fill: var(--on-sky-muted);
+  }
+
+  .plan__win {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .plan__hit {
+    stroke: transparent;
+  }
+
+  .plan__glass {
+    stroke: var(--on-sky-faint);
+    stroke-dasharray: 1.2 1;
+  }
+
+  .plan__win--on .plan__glass {
+    stroke: var(--on-sky);
+    stroke-dasharray: none;
+  }
+
+  .plan__win--on.plan__win--pick .plan__glass,
+  .plan__flow {
+    stroke: var(--sun);
+  }
+
+  .plan__win:focus-visible .plan__hit {
+    stroke: var(--glass-line);
+  }
+
+  .plan__rows {
+    margin-top: var(--space-2);
+  }
+
+  .plan__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+  }
+
+  .plan__minutes {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .plan__row--best .plan__minutes {
+    color: var(--sun);
+    font-size: var(--font-size-lg);
+  }
+
+  .field__options--compact {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+  }
+
+  .choice--compact {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .plan__pick {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .plan__legend {
+    margin-bottom: var(--space-3);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .today__windows a {
+    color: inherit;
+  }
+
+  .today__minutes {
+    white-space: nowrap;
+  }
+
+  /* ---- plan editor (plan_edit.html, plan_edit.js); SVG units are millimetres, sizes come from the script ---- */
+  .editor__tools {
+    align-items: center;
+  }
+
+  .editor__tool {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .editor__gallery {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .editor__shape {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--glass-line);
+    border-radius: var(--radius-md);
+    background: var(--glass);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .editor__shape--current {
+    border-color: var(--sun);
+  }
+
+  .editor__thumb {
+    width: 100%;
+    height: auto;
+  }
+
+  .editor__thumb-room {
+    fill: var(--glass-hover);
+    stroke: var(--on-sky-faint);
+    stroke-width: 0.3;
+  }
+
+  .editor__shape-label {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .editor__shape-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .editor__svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-lg);
+    background: var(--glass);
+    touch-action: none;
+    user-select: none;
+  }
+
+  .editor__room rect {
+    fill: var(--glass-hover);
+    stroke: var(--on-sky-faint);
+    cursor: move;
+  }
+
+  .editor__room--balcony rect {
+    fill: none;
+    stroke-dasharray: 120 80;
+  }
+
+  .editor__room--sel rect {
+    stroke: var(--sun);
+  }
+
+  .editor__label {
+    fill: var(--on-sky);
+    pointer-events: none;
+  }
+
+  .editor__area,
+  .editor__edge {
+    fill: var(--on-sky-muted);
+    pointer-events: none;
+  }
+
+  .editor__wall {
+    stroke: var(--on-sky);
+    pointer-events: none;
+  }
+
+  .editor__wall--core {
+    stroke: var(--color-heat);
+  }
+
+  .editor__wall--nb {
+    stroke: var(--on-sky-faint);
+    stroke-dasharray: 150 100;
+  }
+
+  .editor__wall--corr {
+    stroke: var(--color-air);
+  }
+
+  .editor__win {
+    stroke: var(--sun);
+    pointer-events: none;
+  }
+
+  .editor__win--fixed {
+    stroke: var(--on-sky-muted);
+    stroke-dasharray: 100 80;
+  }
+
+  .editor__handle {
+    fill: var(--sun);
+    stroke: var(--sun);
+    cursor: nwse-resize;
+  }
+
+  .editor__status {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .editor__status--warn {
+    color: var(--sun);
+  }
+
+  .editor__panel {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .editor__row,
+  .editor__win-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .editor__row > span {
+    flex: 1 1 8rem;
+  }
+
+  .editor__num {
+    width: 5rem;
+  }
+
   /* Phones: the tab bar is the navigation, so pages open on their large title instead of a header bar. */
   @media (width < 40rem) {
     :root:has(.tabbar) .site-header {
