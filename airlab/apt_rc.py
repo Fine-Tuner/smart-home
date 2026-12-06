@@ -62,6 +62,7 @@ class Envelope:
     win_ind: dict[str, float]
     door_ind: float
     side_wall: float  # gable wall, exterior only for end units
+    layout: Layout | None = None  # per-home rooms (model spec v1.1 §2.2); None = the LH plan (ZONE_FRAC, splits)
 
     def scaled(self, area: float) -> Envelope:
         s = area / self.area
@@ -70,7 +71,26 @@ class Envelope:
             return {k: v * s for k, v in d.items()}
 
         return Envelope(area, f(self.wall_dir), f(self.wall_ind), f(self.win_dir), f(self.win_ind),
-                        self.door_ind * s, self.side_wall * s)
+                        self.door_ind * s, self.side_wall * s, self.layout)
+
+    @property
+    def zone_frac(self) -> np.ndarray:
+        return ZONE_FRAC if self.layout is None else np.array(self.layout.zone_frac)
+
+    def split(self, kind: str, orient: str) -> np.ndarray:
+        """(zone,) shares of the `kind` element ("wall_dir", "wall_ind", "win_dir", "win_ind") facing `orient`
+        ("S" front, "N" back, "E"/"W" side)."""
+        if self.layout is not None:
+            for k, o, v in self.layout.splits:
+                if k == kind and o == orient:
+                    return np.array(v)
+        return facade_split(orient)
+
+
+@dataclass(frozen=True)
+class Layout:
+    zone_frac: tuple[float, ...]
+    splits: tuple[tuple[str, str, tuple[float, ...]], ...]  # (kind, orient, zone shares)
 
 
 LH59 = Envelope(
@@ -110,6 +130,70 @@ def facade_split(orient: str) -> np.ndarray:
     if orient == "N":
         return NORTH_SPLIT
     return SIDE_SPLIT
+
+
+# One front bedroom of the LH 84.68 m2 4-bay plan (LH 2020 Fig. 3.1): 3.16 m wide, 1.8 x 2.2 m window, 2.2 m height.
+LH84_AREA = 84.6782
+BEDROOM_WIN = 1.8 * 2.2
+BEDROOM_WALL = 3.16 * 2.2 - BEDROOM_WIN
+MASTER = 1
+BACK_ROOMS = {4: (), 3: (3,), 2: (2, 3)}  # bedrooms that move to the back facade (model spec v1.1 §2.2)
+
+
+def with_layout(env: Envelope, bays: int = 4, master_m2: float | None = None) -> Envelope:
+    """The envelope with the user's plan answers (model spec v1.1 §2.2).
+
+    master_m2: master bedroom area; the other zones keep their LH ratios and fill the rest. bays: 3 moves bedroom 3,
+    2 moves bedrooms 2 and 3 to the back; each moved room takes one LH bedroom's window and wall (scaled by unit
+    area) from the front direct facade to the back direct facade, and its share of the back goes to that room.
+    4 bays and no master answer return env itself (the v1.0 plan)."""
+    if bays == 4 and master_m2 is None:
+        return env
+    zf = ZONE_FRAC.copy()
+    if master_m2 is not None:
+        f = master_m2 / env.area
+        if not 0.05 < f < 0.5:
+            raise ValueError(f"master bedroom {master_m2} m2 in a {env.area} m2 unit")
+        rest = np.delete(ZONE_FRAC, MASTER)
+        zf = np.insert(rest * (1 - f) / rest.sum(), MASTER, f)
+    moved = BACK_ROOMS[bays]
+    k = env.area / LH84_AREA
+    m_wall, m_win = len(moved) * BEDROOM_WALL * k, len(moved) * BEDROOM_WIN * k
+    wall_dir, win_dir = dict(env.wall_dir), dict(env.win_dir)
+    if wall_dir.get("S", 0.0) <= m_wall or win_dir.get("S", 0.0) <= m_win:
+        raise ValueError("front facade too small for the moved bedrooms")
+    n0_wall, n0_win = wall_dir.get("N", 0.0), win_dir.get("N", 0.0)
+    wall_dir["S"] -= m_wall
+    win_dir["S"] -= m_win
+    wall_dir["N"] = n0_wall + m_wall
+    win_dir["N"] = n0_win + m_win
+    front = [z for z in range(4) if z not in moved]
+    south = np.zeros(len(zf))
+    south[front] = zf[front] / zf[front].sum()
+
+    def back(a0, am):
+        v = a0 * NORTH_SPLIT
+        for z in moved:
+            v[z] += am / len(moved)
+        return v / v.sum()
+
+    splits = []
+    for kind, d in (("wall_dir", wall_dir), ("wall_ind", env.wall_ind), ("win_dir", win_dir),
+                    ("win_ind", env.win_ind)):
+        for o in d:
+            if o == "S":
+                v = south
+            elif o == "N" and kind == "wall_dir" and moved:
+                v = back(n0_wall, m_wall)
+            elif o == "N" and kind == "win_dir" and moved:
+                v = back(n0_win, m_win)
+            elif o == "N":
+                v = NORTH_SPLIT
+            else:
+                v = SIDE_SPLIT
+            splits.append((kind, o, tuple(float(x) for x in v)))
+    return Envelope(env.area, wall_dir, dict(env.wall_ind), win_dir, dict(env.win_ind), env.door_ind,
+                    env.side_wall, Layout(tuple(float(x) for x in zf), tuple(splits)))
 
 
 POSITIONS = ("mid", "low_ground", "low_pilotis", "top")
@@ -197,6 +281,9 @@ class Weather:
     rh: np.ndarray | None = None  # (hour,) outdoor relative humidity, %
     wind: np.ndarray | None = None  # (hour,) 10 m wind speed, m/s
     rain: np.ndarray | None = None  # (hour,) precipitation, mm
+    # --- model spec v1.1: the front facade's azimuth behind sol_s / sol_n, and the wind direction ---
+    front_az: float = 180.0  # degrees from north, clockwise
+    wind_dir: np.ndarray | None = None  # (hour,) direction the 10 m wind comes from, degrees
 
 
 def sun_position(times: list[dt.datetime], lat: float, lon: float, tz_hours: float = 9.0):
@@ -529,7 +616,8 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
     instead of INDIRECT_FACTOR x outdoors. bal is its index (None without it)."""
     if position not in POSITIONS:
         raise ValueError(position)
-    nz = len(ZONE_FRAC)
+    zf = env.zone_frac
+    nz = len(zf)
     balcony = p.bal_u is not None
     n = nz * NS + (1 if balcony else 0)
     ib = nz * NS if balcony else None
@@ -560,7 +648,7 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
     vol = env.area * CEILING_H
     INDIRECT_FACTOR = globals()["INDIRECT_FACTOR"] if p.indirect is None else p.indirect  # noqa: N806
     door_flow = DOOR_FLOW if p.door_flow is None else p.door_flow
-    for z, frac in enumerate(ZONE_FRAC):
+    for z, frac in enumerate(zf):
         a = env.area * frac
         ia, ih, isl, ic, im = (_idx(z, s) for s in STATES)
         C[:, ia] = (RHO_CP_AIR * CEILING_H + FURNITURE_C) * a
@@ -603,34 +691,35 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
             ref(ic, ih, g_hs)  # unit above heats our ceiling slab; its heated layer tracks ours
         # exterior envelope and air exchange, all on the air node
         ua = np.zeros(S)
+        sp_ = env.split
         if balcony:  # the unextended share of the south direct facade faces the balcony air node
             for o, ar in env.wall_dir.items():
                 e = p.ext if o == "S" else 1.0
-                ua += e * p.u_wall_dir * ar * facade_split(o)[z]
+                ua += e * p.u_wall_dir * ar * sp_("wall_dir", o)[z]
                 if o == "S":
-                    link(ia, ib, (1 - e) * p.u_wall_ind * ar * facade_split(o)[z])
+                    link(ia, ib, (1 - e) * p.u_wall_ind * ar * sp_("wall_dir", o)[z])
             for o, ar in env.win_dir.items():
                 e = p.ext if o == "S" else 1.0
-                ua += e * p.u_win_dir * ar * facade_split(o)[z]
+                ua += e * p.u_win_dir * ar * sp_("win_dir", o)[z]
                 if o == "S":
-                    link(ia, ib, (1 - e) * p.u_win_ind * ar * facade_split(o)[z])
+                    link(ia, ib, (1 - e) * p.u_win_ind * ar * sp_("win_dir", o)[z])
         else:
             for o, ar in env.wall_dir.items():
                 e = p.ext if o == "S" else 1.0
-                ua += (e * p.u_wall_dir + (1 - e) * INDIRECT_FACTOR * p.u_wall_ind) * ar * facade_split(o)[z]
+                ua += (e * p.u_wall_dir + (1 - e) * INDIRECT_FACTOR * p.u_wall_ind) * ar * sp_("wall_dir", o)[z]
             for o, ar in env.win_dir.items():
                 e = p.ext if o == "S" else 1.0
-                ua += (e * p.u_win_dir + (1 - e) * INDIRECT_FACTOR * p.u_win_ind) * ar * facade_split(o)[z]
+                ua += (e * p.u_win_dir + (1 - e) * INDIRECT_FACTOR * p.u_win_ind) * ar * sp_("win_dir", o)[z]
         if p.alpha_wall is not None:  # sol-air on the sunlit (extended) share of the direct walls
             for o, ar in env.wall_dir.items():
                 tgt = o_s if o == "S" else o_n if o == "N" else None
                 e = p.ext if o == "S" else 1.0
                 if tgt is not None:
-                    tgt[:, ia] += p.alpha_wall * R_SE * e * p.u_wall_dir * ar * facade_split(o)[z]
+                    tgt[:, ia] += p.alpha_wall * R_SE * e * p.u_wall_dir * ar * sp_("wall_dir", o)[z]
         for o, ar in env.wall_ind.items():
-            ua += INDIRECT_FACTOR * p.u_wall_ind * ar * facade_split(o)[z]
+            ua += INDIRECT_FACTOR * p.u_wall_ind * ar * sp_("wall_ind", o)[z]
         for o, ar in env.win_ind.items():
-            ua += INDIRECT_FACTOR * p.u_win_ind * ar * facade_split(o)[z]
+            ua += INDIRECT_FACTOR * p.u_win_ind * ar * sp_("win_ind", o)[z]
         ua += INDIRECT_FACTOR * p.u_door * env.door_ind * NORTH_SPLIT[z] / NORTH_SPLIT.sum()
         ua += p.side_frac * p.u_side * env.side_wall * SIDE_SPLIT[z]
         ua += p.tb_ua * a
@@ -640,17 +729,18 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
             g_nb_air[:, ia] += g_party
         f_of = {"S": p.f_sky_front, "N": p.f_sky_back}
         sky_ua = p.side_frac * p.u_side * env.side_wall * SIDE_SPLIT[z] * (p.f_sky_front + p.f_sky_back) / 2
-        for elems, u in ((env.wall_dir, p.u_wall_dir), (env.win_dir, p.u_win_dir)):
+        for kind, elems, u in (("wall_dir", env.wall_dir, p.u_wall_dir), ("win_dir", env.win_dir, p.u_win_dir)):
             for o, ar in elems.items():
                 e = p.ext if o == "S" else 1.0
-                sky_ua = sky_ua + e * u * ar * facade_split(o)[z] * f_of.get(o, 0.5)
+                sky_ua = sky_ua + e * u * ar * sp_(kind, o)[z] * f_of.get(o, 0.5)
         lw[:, ia] += p.sky * R_SE * H_R * sky_ua
         ua += RHO_CP_AIR * p.ach * vol * frac / 3600
         K[:, ia, ia] -= ua
         g_out[:, ia] += ua
         # solar through windows: half to air, half to the heated floor surface
-        for o, ar in list(env.win_dir.items()) + [(k, INDIRECT_FACTOR * v) for k, v in env.win_ind.items()]:
-            share = p.shgc * ar * facade_split(o)[z]
+        for kind, o, ar in ([("win_dir", k, v) for k, v in env.win_dir.items()]
+                            + [("win_ind", k, INDIRECT_FACTOR * v) for k, v in env.win_ind.items()]):
+            share = p.shgc * ar * sp_(kind, o)[z]
             tgt = s_s if o == "S" else s_n if o == "N" else None
             if tgt is None:
                 continue
@@ -658,7 +748,7 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
             tgt[:, ih] += (1 - SOLAR_TO_AIR) * share
         for o, ar in env.win_dir.items():  # unextended part of the south direct glazing sees sol_r instead
             if o == "S":
-                moved = p.shgc * ar * facade_split(o)[z] * (1 - p.ext)
+                moved = p.shgc * ar * sp_("win_dir", o)[z] * (1 - p.ext)
                 for i, f in ((ia, SOLAR_TO_AIR), (ih, 1 - SOLAR_TO_AIR)):
                     s_s[:, i] -= f * moved
                     s_r[:, i] += f * moved
@@ -666,7 +756,7 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
     for z in range(1, nz):
         link(_idx(0, "air"), _idx(z, "air"), RHO_CP_AIR * door_flow / 3600)
         # partition walls: two walls of clear height and the side of a square room
-        link(_idx(0, "air"), _idx(z, "air"), p.u_part * 2 * np.sqrt(env.area * ZONE_FRAC[z]) * CEILING_H)
+        link(_idx(0, "air"), _idx(z, "air"), p.u_part * 2 * np.sqrt(env.area * zf[z]) * CEILING_H)
     if balcony:
         # one air node (+ light contents, as the rooms) in front of the whole south facade; outer glazing area = the
         # unit's south direct window area; floor absorbs bal_alpha of the sun that enters and misses the inner window
@@ -745,6 +835,18 @@ class Windows:
 
 
 @dataclass
+class AirIn:
+    """Hourly air entering each zone from outside the unit (model spec v1.1 §4.1): from outdoors at T_out and from
+    the stair/lift core at t_core. simulate() applies it as an explicit heat source on the air node with the zone
+    air temperature at the start of each step (exact relaxation over the step, as the summer windows), so it stays
+    out of the matrix. The air it displaces leaves at the zone's temperature. Build it with airlab.infil."""
+
+    q_out: np.ndarray  # (sample, hour, zone) m3/h from outdoors
+    q_core: np.ndarray | None = None  # (sample, hour, zone) m3/h from the core
+    t_core: np.ndarray | None = None  # (sample, hour) degC
+
+
+@dataclass
 class CoolResult:
     elec_kwh_m2: np.ndarray  # (sample, day) compressor (x power_mult) + fans
     sens_kwh_m2: np.ndarray  # (sample, day) sensible heat removed
@@ -782,7 +884,7 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
              t_set_h: np.ndarray | None = None, q_int_h: np.ndarray | None = None,
              hydro: Hydro | None = None, nb_air: np.ndarray | None = None, nb_heated: np.ndarray | None = None,
              record_zones: bool = False, cool: Cooling | None = None, moist: Moisture | None = None,
-             windows: Windows | None = None) -> Result:
+             windows: Windows | None = None, air_in: AirIn | None = None) -> Result:
     """t_set_h (sample, hour) overrides p.t_set hour by hour; q_int_h (sample, hour) adds internal gain in W/m2 of
     floor, spread over zones by area onto the air nodes (on top of p.q_int). hydro replaces the ideal per-zone
     proportional control (q_max and band are then unused). p.zone_on closes the heating of a room.
@@ -793,7 +895,10 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
 
     cool: summer run. The equipment picks its node: floor heating heats the heated layer (winter), air conditioners
     cool the air node; nothing heats. moist (zone vapour) is then required and windows optional; Weather needs rh,
-    wind and rain. band is the cooling control band (full output at t_set + band)."""
+    wind and rain. band is the cooling control band (full output at t_set + band).
+
+    air_in: hourly zone inflows (model spec v1.1 infiltration) on top of p.ach, which then carries only the
+    mechanical ventilation. The heat side only; a cooling run's vapour exchange stays moist.ach."""
     fixed = nb_air is not None
     if fixed != (nb_heated is not None):
         raise ValueError("give both nb_air and nb_heated, or neither")
@@ -813,10 +918,11 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
     dt_sky = np.zeros(len(w.time)) if w.dt_sky is None else w.dt_sky
     sol_r = w.sol_s if w.sol_r is None else w.sol_r
     const = q0 + g_grd * np.repeat(p.t_ground, n)
-    air = np.array([_idx(z, "air") for z in range(len(ZONE_FRAC))])
-    heated = np.array([_idx(z, "heated") for z in range(len(ZONE_FRAC))])
-    zone_a = env.area * ZONE_FRAC
-    nz = len(ZONE_FRAC)
+    nz = len(env.zone_frac)
+    air = np.array([_idx(z, "air") for z in range(nz)])
+    heated = np.array([_idx(z, "heated") for z in range(nz)])
+    zone_a = env.area * env.zone_frac
+    c_air_dt = C[:, air] / DT  # (S, nz) W/K
     qcap = q_max * zone_a * p.zone_on  # (sample, nz)
     if fixed:
         nb_air = np.broadcast_to(nb_air, (S, len(w.time), nz))
@@ -864,6 +970,15 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
                 na, nh = (np.pad(x, ((0, 0), (0, n - nz * NS))) for x in (na, nh))
             nb = (g_nb_air * na + g_nb_heat * nh)
             extra = nb.ravel() if extra is None else extra + nb.ravel()
+        if air_in is not None:  # W/K of exact relaxation toward the inflow's mixed source temperature
+            g_in = RHO_CP_AIR * air_in.q_out[:, h] / 3600  # (S, nz)
+            src = g_in * to
+            if air_in.q_core is not None:
+                g_c = RHO_CP_AIR * air_in.q_core[:, h] / 3600
+                src = src + g_c * air_in.t_core[:, h:h + 1]
+                g_in = g_in + g_c
+            t_in = np.where(g_in > 0, src / np.where(g_in > 0, g_in, 1.0), to)
+            relax = c_air_dt * (1 - np.exp(-g_in / c_air_dt))
         for _ in range(sub):
             ta = T.reshape(S, n)[:, air]
             if summer:
@@ -881,6 +996,8 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
                     q = q * p.zone_on
                 Q = np.zeros((S, n))
                 Q[:, heated] = q
+            if air_in is not None:
+                Q[:, air] += relax * (t_in - ta)
             rhs = cdt * T + g_out * to + s_s * i_s + s_n * i_n + s_r * i_r - lw * dt_sky[h] + const + Q.ravel()
             if extra is not None:
                 rhs = rhs + extra
@@ -918,7 +1035,7 @@ class _SummerState:
         self.has_opq = [bool(np.any(x)) for x in self.o]
         self.c_air_dt = m["C"][:, self.air] / DT  # (S, nz) W/K
         self.c_bal_dt = m["C"][:, self.bal] / DT if self.bal is not None else None
-        self.vol = env.area * ZONE_FRAC * CEILING_H * np.ones((S, 1))
+        self.vol = env.area * env.zone_frac * CEILING_H * np.ones((S, 1))
         door = DOOR_FLOW if p.door_flow is None else p.door_flow
         self.door = np.zeros((S, nz))
         self.door[:, 1:] = np.broadcast_to(np.asarray(door, float), (S,))[:, None]

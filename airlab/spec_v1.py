@@ -12,12 +12,13 @@ import argparse
 import datetime as dt
 import json
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 import numpy as np
 
 from airlab import apt_rc as rc
+from airlab import infil
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "artifacts"
@@ -157,10 +158,47 @@ class Home:
     extended: bool = True  # balcony extended (south direct facade)
     end_unit: bool = False
     window_replaced: bool = False
+    # --- model spec v1.1 (docs/model-spec-v1.1.md); the defaults are the v1.0 home ---
+    front_az: float = 180.0  # front (living-room) facade azimuth, degrees from north (§3)
+    bays: int = 4  # rooms on the living-room side + 1 (§2)
+    master_m2: float | None = None  # master bedroom area (§2)
+    infil: str = "v1"  # "v1" per-era constant in the matrix | "const" the same through AirIn | "v11" stack + wind (§4)
+    floors: int | None = None  # above-ground floors; None = REF_FLOORS
+    floor: int | None = None  # this unit's floor; None = from position
+    story_h: float = 2.8  # m
+    kind: str = "아파트"  # K-apt 단지분류: "아파트" | "주상복합" (§4.2 phi)
+    shape: str = "slab"  # "slab" | "tower" (§4.2 Cp rows)
+    end_side_az: float | None = None  # end unit's side facade azimuth; None = front + 90
+
+
+V11_FIELDS = ("front_az", "bays", "master_m2", "infil", "floors", "floor", "story_h", "kind", "shape", "end_side_az")
+REF_FLOORS = 20  # reference runs without a building: a 20-floor slab (assumption, model spec v1.1 §7.1 runs)
+
+
+def home_dict(home: Home) -> dict:
+    """home.__dict__ without the v1.1 fields left at their defaults, so v1.0 outputs keep their shape."""
+    d = dict(home.__dict__)
+    for f in fields(Home):
+        if f.name in V11_FIELDS and d[f.name] == f.default:
+            del d[f.name]
+    return d
+
+
+def envelope(home: Home) -> rc.Envelope:
+    return rc.with_layout(rc.envelope_for(home.area), home.bays, home.master_m2)
+
+
+def unit_floor(home: Home) -> tuple[int, int]:
+    """(floors, floor) of the building and unit; reference positions map to floor 1, 2 (pilotis), middle, top."""
+    floors = home.floors or REF_FLOORS
+    if home.floor is not None:
+        return floors, home.floor
+    return floors, {"low_ground": 1, "low_pilotis": 2, "mid": max(2, floors // 2), "top": floors}[home.position]
 
 
 # ---------------------------------------------------------------- weather
-def weather() -> rc.Weather:
+def weather(front_az: float = 180.0) -> rc.Weather:
+    """Winter weather with facade irradiance for a front facade facing front_az (back = front + 180)."""
     h = json.loads(WEATHER.read_text())["hourly"]
     times = [dt.datetime.fromisoformat(t) for t in h["time"]]
     keep = [i for i, t in enumerate(times) if (t - dt.timedelta(minutes=1)).date() <= SEASON[1] and i > 0]
@@ -168,11 +206,13 @@ def weather() -> rc.Weather:
     times = [times[i] for i in keep]
     ghi, dni, dhi = arr["shortwave_radiation"], arr["direct_normal_irradiance"], arr["diffuse_radiation"]
     sun = rc.sub_suns(times, LAT, LON)
-    front = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, 180.0, sun=sun)
-    back = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, 0.0, sun=sun)
-    rec = rc.recessed_irradiance(times, ghi, dni, dhi, LAT, LON, 180.0, sun=sun)
+    back_az = (front_az + 180.0) % 360.0
+    front = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, front_az, sun=sun)
+    back = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, back_az, sun=sun)
+    rec = rc.recessed_irradiance(times, ghi, dni, dhi, LAT, LON, front_az, sun=sun)
     dts = rc.sky_temperature_drop(arr["temperature_2m"], arr["relative_humidity_2m"], arr["cloud_cover"])
-    return rc.Weather(times, arr["temperature_2m"], front, back, rec, dts)
+    return rc.Weather(times, arr["temperature_2m"], front, back, rec, dts, wind=arr["wind_speed_10m"] / 3.6,
+                      front_az=front_az, wind_dir=arr["wind_direction_10m"])
 
 
 # ---------------------------------------------------------------- sampling
@@ -289,42 +329,86 @@ def run_home(home: Home, n: int, hh: Household = Household(), seed: int = SEED, 
 
 
 def _run_home(home: Home, n: int, hh: Household, seed: int, w: rc.Weather | None) -> dict:
-    w = w or weather()
+    w = w or weather(home.front_az)
+    if w.front_az != home.front_az:
+        raise ValueError(f"weather built for front_az {w.front_az}, home faces {home.front_az}")
     rng = np.random.default_rng(seed)
-    env = rc.envelope_for(home.area)
+    env = envelope(home)
     bld = [draw_building(rng, home) for _ in range(n)]
     user = [draw_household(rng, hh, home.area) for _ in range(n)]
     nbh = [draw_household(rng, Household(), home.area) for _ in range(n)]
     vacant = rng.random(n) < DEFAULT["neighbour_vacant_p"]
     vacant_t = rng.uniform(*DEFAULT["vacant_t"], n)
-    # neighbours: a mid-floor unit of the same building with a default household
+    # neighbours: a mid-floor unit of the same building with a default household (v1 constant infiltration)
     mid = replace(home, position="mid", end_unit=False)
     pn = params_for(mid, list(zip(bld, nbh)))
     tset_n = np.array([setpoint_series(w.time, h["t_set"], h["mode"]) for h in nbh])
     nb_air, nb_heat = rc.neighbour_series(env, pn, w, t_set_h=tset_n)
     nb_air[vacant], nb_heat[vacant] = vacant_t[vacant, None, None], vacant_t[vacant, None, None]
+    air_in, diag = air_in_for(home, env, bld, nb_air, w, seed)
+    own = bld if air_in is None else [{**b, "infiltration": 0.0} for b in bld]  # p.ach: ventilator only
     # user base + levers stacked as samples
     names = ["base"] + list(LEVERS)
     rows, tsets = [], []
     for name in names:
-        for b, h in zip(bld, user):
+        for b, h in zip(own, user):
             h2 = h if name == "base" else LEVERS[name](h)
             rows.append((b, h2))
             tsets.append(setpoint_series(w.time, h2["t_set"], h2["mode"]))
     p = params_for(home, rows)
     k = len(names)
+    ai = tile_air_in(air_in, k)
     res = rc.simulate(env, home.position, p, w, t_set_h=np.array(tsets),
-                      nb_air=np.tile(nb_air, (k, 1, 1)), nb_heated=np.tile(nb_heat, (k, 1, 1)))
+                      nb_air=np.tile(nb_air, (k, 1, 1)), nb_heated=np.tile(nb_heat, (k, 1, 1)), air_in=ai)
     tot = season_kwh_m2(res).reshape(k, n)
     # the same change made by every household in the building (neighbours mirror this unit)
-    every = season_kwh_m2(rc.simulate(env, home.position, p, w, t_set_h=np.array(tsets))).reshape(k, n)
-    out = {"home": home.__dict__, "household": hh.__dict__, "n": n,
+    every = season_kwh_m2(rc.simulate(env, home.position, p, w, t_set_h=np.array(tsets), air_in=ai)).reshape(k, n)
+    out = {"home": home_dict(home), "household": hh.__dict__, "n": n,
            "base_kwh_m2": tot[0].tolist(), "base_mirror_kwh_m2": every[0].tolist(),
-           "neighbour_mean_air": float(nb_air.mean())}
+           "neighbour_mean_air": float(nb_air.mean()), **diag}
     for i, name in enumerate(names[1:], 1):
         out[name] = (tot[i] / tot[0] - 1).tolist()  # this unit alone; neighbours unchanged
         out["all_" + name] = (every[i] / every[0] - 1).tolist()  # whole building does it
     return out
+
+
+def season_hours(w: rc.Weather) -> np.ndarray:
+    return np.array([SEASON[0] <= (t - dt.timedelta(minutes=1)).date() <= SEASON[1] for t in w.time])
+
+
+def air_in_for(home: Home, env: rc.Envelope, bld: list[dict], nb_air: np.ndarray, w: rc.Weather, seed: int,
+               hours: np.ndarray | None = None):
+    """(AirIn or None, diagnostics) for home.infil. "v1": None (v1.0 path). "const": the v1 per-era constants
+    through AirIn (§4.3 check). "v11": stack + wind leakage (model spec v1.1 §4) with the building air temperature
+    taken from the fixed neighbours; its draws use their own random stream so the v1 draws stay paired."""
+    if home.infil == "v1":
+        return None, {}
+    if home.infil == "const":
+        return infil.constant(env, np.array([b["infiltration"] for b in bld]), len(w.time)), {}
+    if home.infil != "v11":
+        raise ValueError(home.infil)
+    floors, floor = unit_floor(home)
+    rng = np.random.default_rng([seed, 11])
+    prm = infil.stack([infil.draw(rng, home.year, floors, home.kind) for _ in bld])
+    faces = infil.faces_for(env, home.front_az, home.shape, home.end_unit, home.end_side_az)
+    fl = infil.leakage(env, faces, prm, (floor - 1) * home.story_h + 1.5, floors * home.story_h, home.front_az,
+                       home.shape, w.t_out, nb_air @ env.zone_frac, w.wind, w.wind_dir)
+    hrs = season_hours(w) if hours is None else hours
+    vol = env.area * rc.CEILING_H
+    diag = {"infil": {k: v.tolist() for k, v in prm.items()}, "floors": floors, "floor": floor,
+            "ach_outdoor": (fl.outdoor_in()[:, hrs].mean(1) / vol).tolist(),
+            "ach_core": (fl.core_in()[:, hrs].mean(1) / vol).tolist(),
+            "max_residual_m3h": float(np.abs(fl.residual).max())}
+    return infil.air_in(env, fl), diag
+
+
+def tile_air_in(a: rc.AirIn | None, k: int) -> rc.AirIn | None:
+    """The same inflows for k stacked copies of the samples (levers do not change the building's leakage)."""
+    if a is None:
+        return None
+    return rc.AirIn(q_out=np.tile(a.q_out, (k, 1, 1)),
+                    q_core=None if a.q_core is None else np.tile(a.q_core, (k, 1, 1)),
+                    t_core=None if a.t_core is None else np.tile(a.t_core, (k, 1)))
 
 
 def summary(vals) -> dict:
