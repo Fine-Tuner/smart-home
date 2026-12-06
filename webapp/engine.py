@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import complexes
+from . import floorplan
+from .plan import clean_windows
 from .questions import BY_KEY, QUESTIONS, UNKNOWN, era_from_built, parse_built
 
 log = logging.getLogger(__name__)
@@ -25,7 +27,8 @@ CACHE = ROOT / "runs" / "webapp"
 HEAT_KEYS = ("era", "area", "position", "end_unit", "extended", "window_replaced",
              "comfort", "vent", "closed_rooms", "mode", "people", "curtain")
 AIR_KEYS = HEAT_KEYS + ("master_sleepers", "door", "airing", "stove", "hood", "grill", "laundry", "humidifier")
-RUN_KEYS = AIR_KEYS + ("built", "complex")  # the run id also keeps what is shown on the page
+PLAN_RUN_KEYS = ("facing", "bays", "master", "windows", "plan")  # the drawing and window advice only (webapp/plan.py)
+RUN_KEYS = AIR_KEYS + ("built", "complex") + PLAN_RUN_KEYS  # the run id also keeps what is shown on the page
 VENT_USE = {"never": 0.0, "short": 2 / 24, "long": 8 / 24}  # middle of 1-3 h; "8 h or more" as answers_v1
 
 
@@ -63,6 +66,9 @@ def parse(form: dict) -> dict[str, str]:
         out["era"], out["era_from"] = era_from_built(parse_built(out["built"]))["era"], "built"
     code = str(form.get("complex", "")).strip()
     out["complex"] = code if complexes.get(code) else ""
+    out["windows"] = clean_windows(form.get("windows", ""))
+    key = str(form.get("plan", "")).strip()
+    out["plan"] = key if key and floorplan.load(key) is not None else ""
     return out
 
 

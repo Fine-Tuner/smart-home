@@ -37,8 +37,8 @@ def _get(url: str, params: dict) -> dict:
 
 def fetch(lat: float, lon: float) -> dict:
     common = {"latitude": round(lat, 3), "longitude": round(lon, 3), "timezone": "Asia/Seoul"}
-    wx = _get(FORECAST, common | {"current": "temperature_2m,relative_humidity_2m", "hourly": "temperature_2m",
-                                  "forecast_days": 2})
+    wx = _get(FORECAST, common | {"current": "temperature_2m,relative_humidity_2m", "hourly": "temperature_2m,wind_speed_10m,wind_direction_10m",
+                                  "wind_speed_unit": "ms", "forecast_days": 2})
     aq = _get(AIR, common | {"current": "pm2_5,pm10", "hourly": "pm2_5", "forecast_days": 2})
     return dict(wx=wx, aq=aq, fetched=time.time())
 
@@ -119,6 +119,9 @@ def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) 
     cur_t, cur_rh = wx["current"]["temperature_2m"], wx["current"]["relative_humidity_2m"]
     cur_pm = aq["current"].get("pm2_5")
     temps = dict(zip(wx["hourly"]["time"], wx["hourly"]["temperature_2m"], strict=False))
+    # wind at the airing hour, for the window advice (webapp/plan.py); older cached forecasts have none
+    winds = dict(zip(wx["hourly"]["time"], wx["hourly"].get("wind_speed_10m", []), strict=False))
+    wdirs = dict(zip(wx["hourly"]["time"], wx["hourly"].get("wind_direction_10m", []), strict=False))
     pms = dict(zip(aq["hourly"]["time"], aq["hourly"]["pm2_5"], strict=False))
     start = now.replace(minute=0, second=0, microsecond=0, tzinfo=None)
     next24 = [start + dt.timedelta(hours=h) for h in range(24)]
@@ -134,7 +137,7 @@ def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) 
     for t in next24:
         k = t.strftime("%Y-%m-%dT%H:%M")
         if t.hour in AIRING_HOURS and temps.get(k) is not None and pms.get(k) is not None:
-            hours.append(dict(time=t, temp=temps[k], pm=pms[k], ok=pms[k] <= 35))
+            hours.append(dict(time=t, temp=temps[k], pm=pms[k], ok=pms[k] <= 35, wind=winds.get(k), wind_dir=wdirs.get(k)))
     good = [h for h in hours if h["ok"]]
     best = max(good, key=lambda h: (h["temp"], -h["pm"])) if good else (min(hours, key=lambda h: h["pm"]) if hours else None)
 
@@ -156,5 +159,5 @@ def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) 
         mould=tuple(round(x) for x in mould), cond=tuple(round(x) for x in cond),
         best=None if best is None else dict(hour=best["time"].hour, day="오늘" if best["time"].date() == now.date()
                                             else "내일", temp=round(best["temp"]), pm=round(best["pm"]),
-                                            ok=best["ok"]),
+                                            ok=best["ok"], wind=best["wind"], wind_dir=best["wind_dir"]),
         fetched=f"{fetched:%H:%M}", stale=time.time() - raw["fetched"] > STALE_S)

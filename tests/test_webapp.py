@@ -227,7 +227,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
 
 
 def test_every_question_has_a_step():
-    assert {q.step for q in QUESTIONS} == {"home", "heat", "air"}
+    assert {q.step for q in QUESTIONS} == {"home", "heat", "air", "plan"}  # plan: answered on the drawing
 
 
 def test_static_urls_are_versioned(tmp_path, monkeypatch):

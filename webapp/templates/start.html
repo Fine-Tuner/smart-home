@@ -67,6 +67,7 @@
 
     <form class="stack stack--loose" method="post" action="/runs" data-wizard>
       <input type="hidden" name="complex" value="{{ values.complex }}" data-complex />
+      {% for k in carry %}<input type="hidden" name="{{ k }}" value="{{ values[k] }}" />{% endfor %}
       {% for key, title, desc, qs in steps %}
         <section class="step" data-step="{{ key }}" aria-labelledby="step-{{ key }}">
           <header class="section__header">

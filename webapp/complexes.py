@@ -31,6 +31,7 @@ class Complex:
     units_60: int  # households by exclusive area band
     units_85: int
     top_floor: int = 0  # 0 = unknown
+    hall: str = ""  # K-apt 복도유형: 계단식 | 복도식 | 혼합식 | ""
 
     @property
     def built(self) -> str:
@@ -82,7 +83,8 @@ def load() -> dict[str, Complex]:
                 heat=r["k-난방방식"].strip(), households=int(_num(r["k-전체세대수"]) or 0),
                 completed=_date(r["k-사용검사일-사용승인일"]), lat=_num(r["좌표Y"]), lon=_num(r["좌표X"]),
                 units_60=int(_num(r["k-전용면적별세대현황(60㎡이하)"]) or 0),
-                units_85=int(_num(r["k-전용면적별세대현황(60㎡~85㎡이하)"]) or 0), top_floor=top.get(code, 0))
+                units_85=int(_num(r["k-전용면적별세대현황(60㎡~85㎡이하)"]) or 0), top_floor=top.get(code, 0),
+                hall=r.get("k-복도유형", "").strip())
     return out
 
 

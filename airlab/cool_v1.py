@@ -21,6 +21,7 @@ import numpy as np
 
 from airlab import apt_rc as rc
 from airlab import iaq_v0 as iaq
+from airlab import infil
 from airlab import spec_v1 as s
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,7 +162,7 @@ def cspf_range(bought: str, small: bool, grade: int | None) -> tuple[float, floa
 
 
 # ---------------------------------------------------------------- 3. weather (§2.10)
-def weather(year: int = 2025) -> rc.Weather:
+def weather(year: int = 2025, front_az: float = 180.0) -> rc.Weather:
     path, precip = WEATHER[year]
     h = json.loads(path.read_text())["hourly"]
     times = [dt.datetime.fromisoformat(t) for t in h["time"]]
@@ -176,16 +177,18 @@ def weather(year: int = 2025) -> rc.Weather:
         arr["precipitation"] = np.array([by[t.isoformat(timespec="minutes")] for t in times], float)
     ghi, dni, dhi = arr["shortwave_radiation"], arr["direct_normal_irradiance"], arr["diffuse_radiation"]
     sun = rc.sub_suns(times, LAT, LON)
-    front = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, 180.0, sun=sun)
-    back = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, 0.0, sun=sun)
-    rec = rc.recessed_irradiance(times, ghi, dni, dhi, LAT, LON, 180.0, sun=sun)
-    sol_win = np.array([[rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, 180.0, sun=sun, iam=c),
-                         rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, 0.0, sun=sun, iam=c),
-                         rc.recessed_irradiance(times, ghi, dni, dhi, LAT, LON, 180.0, sun=sun, iam=c)]
+    fa, ba = front_az, (front_az + 180.0) % 360.0
+    front = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, fa, sun=sun)
+    back = rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, ba, sun=sun)
+    rec = rc.recessed_irradiance(times, ghi, dni, dhi, LAT, LON, fa, sun=sun)
+    sol_win = np.array([[rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, fa, sun=sun, iam=c),
+                         rc.facade_irradiance(times, ghi, dni, dhi, LAT, LON, ba, sun=sun, iam=c),
+                         rc.recessed_irradiance(times, ghi, dni, dhi, LAT, LON, fa, sun=sun, iam=c)]
                         for c in rc.IAM_KEYS])
     dts = rc.sky_temperature_drop(arr["temperature_2m"], arr["relative_humidity_2m"], arr["cloud_cover"])
     return rc.Weather(times, arr["temperature_2m"], front, back, rec, dts, sol_h=ghi, sol_win=sol_win,
-                      rh=arr["relative_humidity_2m"], wind=arr["wind_speed_10m"] / 3.6, rain=arr["precipitation"])
+                      rh=arr["relative_humidity_2m"], wind=arr["wind_speed_10m"] / 3.6, rain=arr["precipitation"],
+                      front_az=front_az, wind_dir=arr.get("wind_direction_10m"))
 
 
 # ---------------------------------------------------------------- 4. sampling
@@ -442,15 +445,19 @@ def run_home(home: Home, n: int, hh: Household = Household(), seed: int = SEED, 
     household of the same building (5.5 % of them empty). fix: household draw values to hold (sensitivity runs)."""
     old = s.apply_constants()
     try:
-        return _run_home(home, n, hh, seed, year, w or weather(year), fix or {})
+        return _run_home(home, n, hh, seed, year, w or weather(year, home.front_az), fix or {})
     finally:
         for k, v in old.items():
             setattr(rc, k, v)
 
 
 def _run_home(home: Home, n: int, hh: Household, seed: int, year: int, w: rc.Weather, fix: dict) -> dict:
+    if w.front_az != home.front_az:
+        raise ValueError(f"weather built for front_az {w.front_az}, home faces {home.front_az}")
+    if home.infil == "v11":  # model spec v1.1 §8 step 3: vapour and window hookup comes first
+        raise NotImplementedError("stack + wind infiltration is not connected to the cooling model yet")
     rng = np.random.default_rng(seed)
-    env = rc.envelope_for(home.area)
+    env = s.envelope(home)
     bld = [draw_building(rng, home) for _ in range(n)]
     user = [{**draw_household(rng, hh, home), **fix} for _ in range(n)]
     nbh = [draw_household(rng, Household(), home) for _ in range(n)]
@@ -464,6 +471,12 @@ def _run_home(home: Home, n: int, hh: Household, seed: int, year: int, w: rc.Wea
     names = ["base"] + lever_names(home)
     rows = [(b, h if name == "base" else LEVERS[name](h)) for name in names for b, h in zip(bld, user)]
     p, kw = configs(home, rows)
+    if home.infil == "const":  # model spec v1.1 §4.3: the v1 constants through AirIn instead of the matrix
+        inf = np.array([b["infiltration"] * b["infil_mult"] for b, h in rows])
+        p.ach = p.ach - inf
+        kw["air_in"] = infil.constant(env, inf, len(w.time))
+    elif home.infil != "v1":
+        raise ValueError(home.infil)
     k = len(names)
     res = rc.simulate(env, home.position, p, w, nb_air=np.tile(nb_air, (k, 1, 1)),
                       nb_heated=np.tile(nb_heat, (k, 1, 1)), record_zones=True, **kw)
@@ -471,7 +484,7 @@ def _run_home(home: Home, n: int, hh: Household, seed: int, year: int, w: rc.Wea
     sl = season_idx(res.days, year)
     tot = res.cool.elec_kwh_m2[:, sl].sum(1).reshape(k, n)
     all_tot = every.cool.elec_kwh_m2[:, sl].sum(1).reshape(k, n)
-    out = {"home": home.__dict__, "household": hh.__dict__, "year": year, "n": n, "fix": fix,
+    out = {"home": s.home_dict(home), "household": hh.__dict__, "year": year, "n": n, "fix": fix,
            "base_kwh_m2": tot[0].tolist(), "base_mirror_kwh_m2": all_tot[0].tolist(),
            "sens_kwh_m2": res.cool.sens_kwh_m2[:n, sl].sum(1).tolist(),
            "lat_kwh_m2": res.cool.lat_kwh_m2[:n, sl].sum(1).tolist(),
@@ -534,6 +547,8 @@ def roof_surface(t_out, ghi, dt_sky, t_ceil, u_roof, alpha):
 
 
 def indicators(res: rc.Result, w: rc.Weather, year: int, home: Home, names: list[str], n: int, user, bld) -> dict:
+    zf = s.envelope(home).zone_frac
+    zone_w = zf / zf.sum()
     hm = hour_mask(w, year)
     hod = np.array([(t - dt.timedelta(minutes=1)).hour for t in w.time])
     night = hm & ((hod >= AWAKE[1]) | (hod < AWAKE[0]))  # hours ending 00:00-07:00, covering 23-07
@@ -552,7 +567,7 @@ def indicators(res: rc.Result, w: rc.Weather, year: int, home: Home, names: list
         nmax = np.array([za[sl][:, night & (eve == d), MASTER].max(1) for d in nights]).T
         out[f"{name}_sleep_max"] = nmax.mean(1).tolist()  # season mean of the nightly maximum
         out[f"{name}_sleep_over28_h"] = (tm > 28.0).sum(1).tolist()
-        zone_a = rc.ZONE_FRAC / rc.ZONE_FRAC.sum()
+        zone_a = zone_w
         out[f"{name}_t_mean"] = (za[sl][:, hm] @ zone_a).mean(1).tolist()
         pm = hm & (hod >= 13) & (hod < 18)
         out[f"{name}_t_pm"] = (za[sl][:, pm] @ zone_a).mean(1).tolist()
@@ -598,7 +613,7 @@ def indicators(res: rc.Result, w: rc.Weather, year: int, home: Home, names: list
         if sel.any():
             alpha = np.array([b["alpha_roof"] for b in bld])
             u_roof = np.array([b["u_roof"] for b in bld])
-            tc = res.cool.zone_ceil_h[base][:, sel] @ (rc.ZONE_FRAC / rc.ZONE_FRAC.sum())
+            tc = res.cool.zone_ceil_h[base][:, sel] @ zone_w
             ts = roof_surface(w.t_out[sel], w.sol_h[sel], w.dt_sky[sel], tc, u_roof[:, None], alpha[:, None])
             out["roof_surface_max"] = np.mean([ts[:, days[sel] == d].max(1) for d in pick], 0).tolist()
             out["roof_days"] = [str(d) for d in pick]

@@ -34,6 +34,9 @@
         {% endfor %}
       </nav>
 
+      {# 환기 tab: the drawing and today's windows come first; they need no engine run. #}
+      {% include "partials/plan.html" %}
+
       <div class="stack" data-part-slot="heat" data-state="{{ run.heat.state }}">
         {% if heat %}{% include "partials/heat.html" %}{% else %}<div data-panel="heat">{% include "partials/pending.html" with context %}</div>{% endif %}
       </div>
@@ -44,4 +47,5 @@
     </section>
   </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{{ asset('js/result.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/result.js') }}"></script>
+<script type="module" src="{{ asset('js/plan.js') }}"></script>{% endblock %}

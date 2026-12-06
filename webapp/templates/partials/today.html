@@ -33,6 +33,10 @@
       {% endif %}
       {{ pixel("win", "wide") }}
       </div>
+      {% if win and win.headline %}
+        {# which windows, from the home's drawing (webapp/plan.py); the run page has the picture #}
+        <p class="glass__sub today__windows">{{ win.headline }} · 공기가 한 번 바뀌는 데 <span class="today__minutes">{{ win.minutes }}</span>{% if run %} · <a href="/runs/{{ run.id }}?tab=trade#plan">우리 집 창 보기</a>{% endif %}</p>
+      {% endif %}
       {% if t.hourly %}
         <ol class="hours" role="list">
           {% for x in t.hourly[:12] %}

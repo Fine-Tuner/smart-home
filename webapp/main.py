@@ -16,11 +16,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from . import assets, cards, complexes, learn, today
+from . import assets, cards, complexes, floorplan, learn, plan, today
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
     BY_KEY,
     GRADE_TEXT,
+    PLAN_KEYS,
     QUESTIONS,
     STEPS,
     UNKNOWN,
@@ -117,15 +118,17 @@ def era_hint(built: str, era: str = UNKNOWN) -> str:
 
 
 def _start_page(request: Request, values: dict, error: str = "", query: str = "", results=None) -> HTMLResponse:
+    # plan answers are edited on the result page's drawing; the wizard carries them through unchanged
     return _page(request, "start.html", steps=[(k, t, d, for_step(k)) for k, t, d in STEPS], values=values,
                  error=error, query=query, results=results, picked=complexes.get(values.get("complex", "")),
-                 era_hint=era_hint(values.get("built", ""), values.get("era", "")))
+                 era_hint=era_hint(values.get("built", ""), values.get("era", "")),
+                 carry=(*PLAN_KEYS, "windows", "plan"))
 
 
 @app.get("/start", response_class=HTMLResponse)
 def start(request: Request):
     params = request.query_params
-    values = {q.key: q.initial for q in QUESTIONS} | {"complex": ""}
+    values = {q.key: q.initial for q in QUESTIONS} | {"complex": "", "windows": "", "plan": ""}
     src = params.get("from")  # "change answers" from a result page
     if src and (run := engine.get(src)):
         values.update(form_values(run.answers))
@@ -157,7 +160,9 @@ async def create_run(request: Request):
     try:
         answers = parse(form)
     except InputError as e:
-        values = {q.key: str(form.get(q.key, q.initial)) for q in QUESTIONS} | {"complex": str(form.get("complex", ""))}
+        values = {q.key: str(form.get(q.key, q.initial)) for q in QUESTIONS} | {
+            "complex": str(form.get("complex", "")), "windows": str(form.get("windows", "")),
+            "plan": str(form.get("plan", ""))}
         return _start_page(request, values, error=str(e))
     run = engine.submit(answers)
     return RedirectResponse(f"/runs/{run.id}", status_code=303)
@@ -222,12 +227,14 @@ def result(request: Request, run_id: str, tab: str = "heat"):
     run = _run_or_404(run_id)
     tab = tab if tab in RESULT_TABS else "heat"
     shown = form_values(run.answers)  # an estimated era is not an answer
-    answered = sum(1 for q in QUESTIONS if not q.required and shown[q.key] != UNKNOWN)
-    total = sum(1 for q in QUESTIONS if not q.required)
+    asked = [q for q in QUESTIONS if not q.required and q.step != "plan"]
+    answered = sum(1 for q in asked if shown[q.key] != UNKNOWN)
+    total = len(asked)
     ctx = _heat_ctx(run) | _air_ctx(run)
     name, spec = _home(run.answers)
     response = _page(request, "result.html", run=run, home=name, spec=spec, answered=answered, total=total,
-                     narrow=unanswered_priority(run.answers), tips=_tips(ctx), tab=tab, result_tabs=RESULT_TABS, **ctx)
+                     narrow=unanswered_priority(run.answers), tips=_tips(ctx), tab=tab, result_tabs=RESULT_TABS,
+                     plan=_plan_ctx(run, fetch=False), **ctx)
     # The "우리 집" tab and the today page reopen this result. Only the run id (an input hash) is kept.
     response.set_cookie(LAST_RUN, run.id, max_age=LAST_RUN_AGE, httponly=True, samesite="lax")
     return response
@@ -250,7 +257,8 @@ def today_page(request: Request):
     """"오늘" tab: today's outside for the last result's complex and era (default location otherwise)."""
     run = _last_run(request)
     tips = _tips(_heat_ctx(run) | _air_ctx(run)) if run else []
-    strip = _strip(run.answers.get("complex", ""), run.answers.get("era", ""), fetch=False) if run else _strip(fetch=False)
+    strip = (_strip(run.answers.get("complex", ""), run.answers.get("era", ""), fetch=False, answers=run.answers)
+             if run else _strip(fetch=False))
     return _page(request, "today.html", run=run, tips=tips, strip=strip)
 
 
@@ -264,7 +272,99 @@ def result_part(request: Request, run_id: str, part: str):
     if part == "top":
         ctx = _heat_ctx(run) | _air_ctx(run)
         return _page(request, "partials/tips.html", run=run, tips=_tips(ctx), **ctx)
+    if part == "plan":
+        return _page(request, "partials/plan.html", run=run, plan=_plan_ctx(run, fetch=True))
     raise HTTPException(404)
+
+
+def _forecast(complex: str = "", *, fetch: bool) -> tuple[bool, dict | None]:
+    """(known, today.advice view or None) for the complex's location (default location otherwise)."""
+    lat, lon, _ = today.DEFAULT
+    if (c := complexes.get(complex)) and c.lat and c.lon:
+        lat, lon = c.lat, c.lon
+    if fetch:
+        known, raw = True, today.get(lat, lon)
+    else:
+        known, raw = today.peek(lat, lon)
+    tdr = (0.25, 0.26)  # the cold-corner limit is not used here
+    return known, (today.advice(raw, tdr) if raw else None)
+
+
+def _plan_ctx(run, *, fetch: bool) -> dict:
+    """The drawing and window advice. Without a cached forecast it still draws the home (advice for typical wind)
+    and marks itself loading, so plan.js swaps in the forecast version."""
+    known, t = _forecast(run.answers.get("complex", ""), fetch=fetch)
+    best = t["best"] if t and t.get("best") else None
+    view = plan.advice(run.answers, best)
+    cand = plan.candidates(run.answers)
+    keys = ("facing",) if cand["floor"] else PLAN_KEYS  # a drawn plan fixes the rooms; only the facing is asked
+    return dict(view=view, loading=not known, answers=run.answers, cand=cand, questions=[BY_KEY[k] for k in keys])
+
+
+@app.get("/runs/{run_id}/plan/edit", response_class=HTMLResponse)
+def edit_plan(request: Request, run_id: str, start: str = ""):
+    """The plan editor: the home's drawn plan, or a starting shape, over the household's own plan image."""
+    run = _run_or_404(run_id)
+    saved = plan.floor_of(run.answers)
+    c = complexes.get(run.answers.get("complex", ""))
+    order = floorplan.suggest(run.answers, c.hall if c else "")
+    name = start if start in floorplan.TEMPLATES else ""
+    fp = floorplan.template(name or order[0]) if saved is None or name else saved
+    gallery = [dict(key=k, label=floorplan.TEMPLATES[k]["label"], note=floorplan.TEMPLATES[k]["note"],
+                    thumb=floorplan.thumb(floorplan.template(k)), best=i == 0, current=k == fp.template)
+               for i, k in enumerate(order)]
+    extended = {"yes": True, "no": False}.get(run.answers.get("extended", ""), int(run.answers["era"]) >= 2009)
+    return _page(request, "plan_edit.html", run=run, plan_json=floorplan.to_json(fp), gallery=gallery,
+                 fresh=saved is None and not name, hall=c.hall if c else "",
+                 kinds={k: v[0] for k, v in floorplan.KINDS.items()}, exposure=floorplan.EXPOSURE,
+                 area=float(run.answers["area"]), extended=extended, home=_home(run.answers)[0])
+
+
+@app.post("/runs/{run_id}/plan/edit")
+async def save_floorplan(request: Request, run_id: str):
+    """Store the drawn plan (JSON from the editor) and open the result with it."""
+    import json as _json
+
+    run = _run_or_404(run_id)
+    form = await request.form()
+    if form.get("clear"):  # back to the simple drawing from the answers
+        values = form_values(run.answers) | {"plan": ""}
+    else:
+        try:
+            fp = floorplan.parse(_json.loads(str(form.get("plan", ""))))
+        except (ValueError, floorplan.PlanError) as e:
+            raise HTTPException(400, f"평면을 저장하지 못했어요: {e}") from e
+        values = form_values(run.answers) | {"plan": floorplan.save(fp)}
+    new = engine.submit(parse(values))
+    return RedirectResponse(f"/runs/{new.id}?tab=trade#plan", status_code=303)
+
+
+@app.post("/runs/{run_id}/plan")
+async def save_plan(request: Request, run_id: str):
+    """Plan answers and the windows the household can open, from the result page's drawing."""
+    run = _run_or_404(run_id)
+    form = await request.form()
+    values = form_values(run.answers)
+    for k in PLAN_KEYS:
+        if k in form:
+            values[k] = str(form[k])
+    wins = [str(w) for w in form.getlist("win")]
+    fp = plan.floor_of(run.answers)
+    if fp is not None:  # a drawn plan keeps its own open flags
+        ids = {o["id"] for o in floorplan.openings(fp, plan.facing_az(run.answers))}
+        data = floorplan.to_json(fp)
+        for i, w in enumerate(data["windows"]):
+            if f"w{i}" in ids:
+                w["open"] = f"w{i}" in wins
+        values["plan"] = floorplan.save(floorplan.parse(data))
+    else:
+        values["windows"] = ",".join(wins) if wins else "none"
+    try:
+        answers = parse(values)
+    except InputError as e:
+        raise HTTPException(400, str(e)) from e
+    new = engine.submit(answers)
+    return RedirectResponse(f"/runs/{new.id}?tab=trade#plan", status_code=303)
 
 
 @app.get("/api/runs/{run_id}")
@@ -275,7 +375,7 @@ def run_status(run_id: str):
     return JSONResponse(st)
 
 
-def _strip(complex: str = "", era: str = "", *, fetch: bool = True) -> dict:
+def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dict | None = None) -> dict:
     """Context for partials/today.html. A picked complex sets the location; the era sets the cold-corner range.
     fetch=False (whole pages) never waits on the forecast service: without a cached forecast it returns
     loading=True, a placeholder of the same size that today.js fills in."""
@@ -293,13 +393,18 @@ def _strip(complex: str = "", era: str = "", *, fetch: bool = True) -> dict:
     else:
         known, raw = today.peek(lat, lon)
     t = today.advice(raw, tdr) if raw else None
-    return dict(t=t, place=place, scope=scope, loading=not known)
+    win = None
+    if answers and t and t.get("best"):  # which windows to open at the airing hour (webapp/plan.py)
+        win = plan.advice(answers, t["best"])
+    return dict(t=t, place=place, scope=scope, loading=not known, win=win)
 
 
 @app.get("/today/strip", response_class=HTMLResponse)
-def today_strip(request: Request, complex: str = "", era: str = "", compact: bool = False):
+def today_strip(request: Request, complex: str = "", era: str = "", compact: bool = False, run: str = ""):
     """Live fragment for a page that had no cached forecast when it was rendered."""
-    return _page(request, "partials/today.html", compact=compact, **_strip(complex, era))
+    r = engine.get(run) if run else None
+    return _page(request, "partials/today.html", compact=compact, run=r,
+                 **_strip(complex, era, answers=r.answers if r else None))
 
 
 # ---------------------------------------------------------------- installable app (PWA)

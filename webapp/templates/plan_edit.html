@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}평면 그리기 · 우리 집 겨울 가이드{% endblock %}
+{% block tab %}none{% endblock %}
+
+{% macro thumb(t) -%}
+  <svg class="editor__thumb" viewBox="{{ t.view }}" aria-hidden="true">
+    {% for r in t.rooms %}<rect class="editor__thumb-room" x="{{ r.x }}" y="{{ r.y }}" width="{{ r.w }}" height="{{ r.h }}" />{% endfor %}
+    {% for w in t.walls %}<line class="plan__wall plan__wall--{{ w.kind }}" x1="{{ w.x1 }}" y1="{{ w.y1 }}" x2="{{ w.x2 }}" y2="{{ w.y2 }}" stroke-width="{{ 1 if w.kind == 'out' else 1.6 }}" />{% endfor %}
+    {% for w in t.windows %}<line class="plan__flow" x1="{{ w.x1 }}" y1="{{ w.y1 }}" x2="{{ w.x2 }}" y2="{{ w.y2 }}" stroke-width="2" stroke-linecap="round" />{% endfor %}
+  </svg>
+{%- endmacro %}
+
+{% macro gallery_grid() -%}
+  <ul class="editor__gallery" role="list">
+    {% for g in gallery %}
+      <li>
+        <a class="editor__shape{% if g.current %} editor__shape--current{% endif %}" href="?start={{ g.key }}"{% if g.current %} aria-current="true"{% endif %}>
+          {{ thumb(g.thumb) }}
+          <span class="editor__shape-label">{{ g.label }}</span>
+          <span class="editor__shape-note">{{ g.note }}{% if g.best %} · 우리 집과 가장 비슷{% endif %}</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{%- endmacro %}
+
+{% block main %}
+  {# The plan editor (webapp/floorplan.py, static/js/plan_edit.js): pick the closest starting shape, then fix rooms,
+     walls and windows. Rooms are rectangles in millimetres; only these numbers are stored. #}
+  <div class="container stack" data-editor>
+    <header class="page-head page-head--split">
+      <div>
+        <h1 class="large-title">평면 그리기</h1>
+        <p class="page-sub">{{ home }} · 전용 {{ area | round | int }}㎡{% if hall %} · {{ hall }}{% endif %}</p>
+      </div>
+      <a class="button button--small" href="/runs/{{ run.id }}?tab=trade#plan">취소</a>
+    </header>
+
+    <noscript><div class="callout callout--warn">평면 고치기는 자바스크립트가 필요해요.</div></noscript>
+
+    {% if fresh %}
+      <section class="stack" aria-labelledby="shapes">
+        <h2 id="shapes" class="section__title">우리 집과 비슷한 모양을 골라요</h2>
+        {{ gallery_grid() }}
+        <p class="small muted">아래에 첫 번째 모양을 미리 깔아 뒀어요. 다른 모양을 누르면 바뀌어요.</p>
+      </section>
+    {% else %}
+      <details class="group">
+        <summary class="group__summary">다른 모양으로 다시 시작하기</summary>
+        {{ gallery_grid() }}
+      </details>
+    {% endif %}
+
+    <div class="editor__tools cluster">
+      <button class="button button--small" type="button" data-flip>좌우 뒤집기</button>
+      <button class="button button--small" type="button" data-end="W"></button>
+      <button class="button button--small" type="button" data-end="E"></button>
+      <button class="button button--small" type="button" data-add-room>방 추가</button>
+    </div>
+    <p class="small muted">아래쪽이 거실 창이 있는 앞쪽이에요. 방을 눌러 고르고, 끌어서 옮기거나 모서리를 끌어 크기를 바꿔요. 끝 세대면 그쪽 벽을 '바깥'으로 바꿔요.</p>
+
+    <svg class="editor__svg" data-editor-svg role="application" aria-label="평면 편집 화면"></svg>
+
+    <p class="editor__status" data-status aria-live="polite"></p>
+
+    <section class="glass editor__panel" data-inspector aria-live="polite"></section>
+
+    <form class="cluster" method="post" action="/runs/{{ run.id }}/plan/edit" data-editor-form>
+      <input type="hidden" name="plan" data-plan-field />
+      <button class="button button--primary" type="submit">저장하고 창 추천 보기</button>
+      {% if run.answers.plan %}<button class="button button--ghost" type="submit" name="clear" value="1" formnovalidate>그린 평면 지우기</button>{% endif %}
+    </form>
+  </div>
+  <script type="application/json" id="plan-data">{{ plan_json | tojson }}</script>
+  <script type="application/json" id="plan-meta">{{ dict(kinds=kinds, exposure=exposure, area=area, extended=extended) | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/plan_edit.js') }}"></script>{% endblock %}
