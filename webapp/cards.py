@@ -197,24 +197,26 @@ def heat_cards(out: dict, answers: dict | None = None) -> dict:
     if ctl == "valve":
         cards.append(_not_here("setpoint", "설정온도를 1도 낮추면 얼마나 줄어요?", "설정온도 1도 낮추기"))
     else:
-        al, bd = saving(sp["alone"]), saving(sp["building"])
-        top = nice_ceil(max(al["p95"], bd["p95"]))
+        bd = saving(sp["building"])
         lt, lt2 = sp["living_room_t"], sp["living_room_t_after"]
+        # Lead with the whole-building saving: it matches the literature and is a floor for "only us" (which can only
+        # add heat from the neighbours). The "only us" number is not shown: in the Magok neighbour check the model
+        # overstated the coupling to the unit below (docs/magok-neighbour-results.md, rule "모델 과대").
         cards.append(dict(
             id="setpoint", title="설정온도를 1도 낮추면 얼마나 줄어요?",
-            answer=f"우리 집만 낮추면 약 {n0(al['median'])}%, 건물 전체가 낮추면 약 {n0(bd['median'])}% 줄어요. "
-                   "차이는 위아래 이웃에게서 더 들어오는 열이에요.",
-            stat=dict(value=n0(al["median"]), unit="% 감소", range=f"범위 {span(al, unit='%')}",
-                      note="우리 집만 낮출 때"),
-            bars=[bar(al, 0, top, label="우리 집만", unit="%"), bar(bd, 0, top, label="건물 전체", unit="%")],
+            answer=f"적어도 약 {n0(bd['median'])}% 줄어요. 건물 전체가 함께 낮출 때의 값이에요. "
+                   "우리 집만 낮추면 위아래 이웃에게서 열이 더 들어와서 이보다 더 줄어요.",
+            stat=dict(value=n0(bd["median"]), unit="% 감소", range=f"범위 {span(bd, unit='%')}",
+                      note="건물 전체가 낮출 때"),
+            bars=[bar(bd, 0, nice_ceil(bd["p95"]), label="건물 전체", unit="%")],
             chips=evidence_chips(sp["evidence"]),
             details=[f"거실 겨울 평균 온도는 약 {n1(lt['median'])}℃에서 {n1(lt2['median'])}℃가 됩니다.",
-                     "건물 전체 값은 선행연구의 1℃당 8.5%와 같은 크기입니다.",
-                     "'우리 집만' 값은 이웃에게서 오는 열의 크기가 문헌보다 크게 나올 수 있어, 범위 위쪽이 과대일 수 있습니다."],
-            caveat=" ".join(x for x in ("'우리 집만' 숫자는 이웃 열에 기대는 절감이에요. 그래서 건물 전체 숫자와 함께 보여드려요.",
-                                        ask) if x),
-            **short("설정온도 1도 낮추기", "겨울 난방", al["median"])))
-        ranking.append(("setpoint", "설정온도 1도 낮추기", al))
+                     "건물 전체 값은 선행연구의 1℃당 8.5%와 같은 크기입니다. 우리 집만 낮출 때의 절감은 이보다 항상 큽니다.",
+                     "우리 집만 낮출 때 얼마나 더 주는지는 숫자로 말하지 않아요. 마곡 실측에서 윗집이 난방을 안 할 때의 "
+                     "영향은 모델과 맞았지만, 아랫집 쪽 영향은 모델이 실제보다 크게 냈습니다."],
+            caveat=" ".join(x for x in ("우리 집만 낮출 때 더 줄어드는 몫은 이웃 열에 기대는 절감이에요.", ask) if x),
+            **short("설정온도 1도 낮추기", "겨울 난방 · 우리 집만이면 더 줄어요", bd["median"])))
+        ranking.append(("setpoint", "설정온도 1도 낮추기", bd))
 
     cr = c["close_room"]
     if cr["applicable"] and ok(cr["effect"]):
