@@ -60,7 +60,7 @@ def fit_notes(a: dict, hall: str = "", template: str = "") -> list[str]:
         notes.append("1987년 이전 승인 단지예요. 그 전 단열 기준은 없어서 1987–2000년 기준으로 계산했어요.")
     if template == "corridor" or (hall == "복도식" and not template):  # a drawn slab plan overrides the K-apt type
         notes.append("복도식이에요. 계산은 계단식 평면이라 복도 쪽 벽과 창이 달라요.")
-    if template == "tower_corner":
+    if template == "tower_corner" or (a.get("shape") == "tower" and not template):
         notes.append("탑상형이에요. 계산은 판상형 평면 기준이에요.")
     if a.get("facing", UNKNOWN) in OFF_SOUTH:
         notes.append(f"거실 창이 {label_of('facing', a['facing'])}쪽이에요. 계산은 남향 기준이라 햇볕 효과가 달라요.")

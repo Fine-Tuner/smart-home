@@ -22,6 +22,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
+
+import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -260,7 +262,7 @@ def summarize(raw: dict) -> dict:
         fa = flr.get(d, {})
         typical = statistics.median([v for f, v in fa.items() if f >= 2]) if any(f >= 2 for f in fa) else None
         dongs[d] = dict(name=t.get("dongNm") or f"{d}동", pms=t.get("pmsDay") or "", use=t.get("useAprDay") or "",
-                        floors=int(t.get("grndFlrCnt") or 0),
+                        floors=int(t.get("grndFlrCnt") or 0), arch=float(t.get("archArea") or 0),
                         lines={str(k): [min(v), max(v)] for k, v in sorted(lines.items())},
                         f1_ratio=round(fa[1] / typical, 3) if typical and 1 in fa else None)
     pms = [t.get("pmsDay") for t in titles.values() if t.get("pmsDay")]
@@ -274,12 +276,40 @@ def summarize(raw: dict) -> dict:
                 dongs=dongs, units=units)
 
 
+OSM_V = 3  # bump to recompute the footprint part of cached stores (2: bent footprints, 3: multi-part 동)
+
+
+def add_osm(store: dict, lat: float | None, lon: float | None) -> dict:
+    """Facade azimuth and plan shape per 동 from the OSM footprints (airlab/osm_buildings.py), when available."""
+    from airlab import osm_buildings as ob
+
+    fp = ob.footprints()
+    if fp is None or lat is None or lon is None:
+        store["osm"] = dict(version=0, matched=0)
+        return store
+    dongs = {d: float(v.get("arch") or 0) for d, v in store["dongs"].items()}
+    households = sum(len(u) for u in store["units"].values())
+    m = ob.match(fp, lat, lon, dongs, households)
+    for d, idx in m.items():
+        parts = [fp.ring_xy(i, lat, lon) for i in idx]
+        if len(parts) == 1:
+            store["dongs"][d]["osm"] = ob.shape(parts[0])
+        else:  # one 동 drawn as several ways: the hull gives the facing, the parts' total the fill
+            whole = ob.hull(np.vstack([p[:-1] for p in parts]))
+            store["dongs"][d]["osm"] = ob.shape(whole, sum(ob._area(p) for p in parts))
+    store["osm"] = dict(version=OSM_V, matched=len(m), dongs=len(dongs))
+    return store
+
+
 # ---------------------------------------------------------------- 동·호 -> answers
 def _date(s: str) -> dt.date | None:
     try:
         return dt.datetime.strptime(s[:8], "%Y%m%d").date()
     except (TypeError, ValueError):
         return None
+
+
+FACING_KO = {"N": "북", "NE": "북동", "E": "동", "SE": "남동", "S": "남", "SW": "남서", "W": "서", "NW": "북서"}
 
 
 def plan_of(area: float) -> tuple[str, bool]:
@@ -345,13 +375,26 @@ def lookup(store: dict, dong: str, ho: str) -> dict:
     else:
         fill["position"] = "mid"
         notes.append(f"{f}층 (이 라인 {start}–{top}층) → 중간층")
-    # end unit: the first or last line on this floor, when the numbering is clean (no building shape yet: estimate)
+    # building shape and facing from the OSM footprint (when this 동 was matched)
+    osm = info.get("osm")
+    if osm and osm["shape"] in ("slab", "tower"):  # a bent footprint ("other") says nothing about the plan
+        fill["shape"] = osm["shape"]
+        if osm["facing"]:
+            fill["facing"] = osm["facing"]
+            notes.append(f"동이 {FACING_KO[osm['facing']]}쪽을 봐요 (건물 외곽선)")
+        elif osm["shape"] == "slab":
+            notes.append("동이 동·서쪽을 봐요. 거실 방향은 결과의 평면 그림에서 골라 주세요")
+        if osm["shape"] == "tower":
+            notes.append("탑상형 동이에요 (건물 외곽선)")
+    # end unit: the first or last line on this floor, when the numbering is clean; a tower plan or a corridor
+    # building is asked instead. Without a footprint the line rule alone is an estimate.
     here = sorted({int(x[-2:]) for x, (ff, _) in store["units"][d].items() if ff == f})
-    if store.get("hall") != "복도식" and clean_lines(here):
+    tower = bool(osm) and osm["shape"] == "tower"
+    if store.get("hall") != "복도식" and not tower and clean_lines(here):
         end = line in (min(here), max(here))
         fill["end_unit"] = "yes" if end else "no"
         notes.append(f"{line}호 라인, 이 층 라인 {min(here)}–{max(here)} → " + ("끝 세대" if end else "가운데 세대")
-                     + "(추정)")
+                     + ("" if osm and osm["shape"] == "slab" else "(추정)"))
     else:
         ask.append("end_unit")
     heat = {"개별난방": "individual", "지역난방": "district", "중앙난방": "central"}.get(store.get("heat", ""))
@@ -361,7 +404,7 @@ def lookup(store: dict, dong: str, ho: str) -> dict:
     lot = store["lot"]
     warn = [] if lot.get("same", True) else [
         f"건축물대장 세대 수({lot.get('units', lot.get('hhld'))})가 K-apt({lot['hhld_kapt']})와 달라요. 확인해 주세요"]
-    return dict(found=True, fill=fill, notes=notes, ask=ask, warn=warn)
+    return dict(found=True, fill=fill, notes=notes, ask=ask, warn=warn, osm=bool(osm))
 
 
 # ---------------------------------------------------------------- background fetch + cache
@@ -369,8 +412,9 @@ class Registry:
     """Per-complex store: on disk when fetched before, else fetched in one background worker (one at a time, so
     the calls stay paced)."""
 
-    def __init__(self, cache: Path = CACHE, fetch=fetch_complex, key: str | None = None):
-        self.cache, self._fetch = cache, fetch
+    def __init__(self, cache: Path = CACHE, fetch=fetch_complex, key: str | None = None, geo=None):
+        """geo(code) -> (lat, lon) of the complex, for the OSM footprint step; None skips it."""
+        self.cache, self._fetch, self._geo = cache, fetch, geo
         self.key = key if key is not None else load_key()
         self._state: dict[str, tuple[str, str, float]] = {}  # code -> (state, error, since)
         self._lock = threading.Lock()
@@ -383,7 +427,12 @@ class Registry:
         """(state, store, error): "ready", "loading", "error" or "off" (no API key). Starts a fetch if needed."""
         p = self._path(code)
         if p.exists():
-            return "ready", json.loads(p.read_text()), ""
+            store = json.loads(p.read_text())
+            if self._geo and store.get("osm", {}).get("version", -1) != OSM_V:  # fetched before the footprint step
+                store = self._with_osm(code, store)
+                if store["osm"]["version"] == OSM_V:
+                    p.write_text(json.dumps(store, ensure_ascii=False))
+            return "ready", store, ""
         if not self.key:
             return "off", None, "공공데이터 키가 없어 자동 채움을 쓸 수 없어요"
         with self._lock:
@@ -394,9 +443,15 @@ class Registry:
         self._pool.submit(self._work, code)
         return "loading", None, ""
 
+    def _with_osm(self, code: str, store: dict) -> dict:
+        lat, lon = self._geo(code) or (None, None)
+        return add_osm(store, lat, lon)
+
     def _work(self, code: str) -> None:
         try:
             store = summarize(self._fetch(code, self.key))
+            if self._geo:
+                store = self._with_osm(code, store)
             self.cache.mkdir(parents=True, exist_ok=True)
             self._path(code).write_text(json.dumps(store, ensure_ascii=False))
             with self._lock:

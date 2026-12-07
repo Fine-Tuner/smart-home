@@ -28,7 +28,7 @@ HEAT_KEYS = ("era", "area", "position", "end_unit", "extended", "window_replaced
              "comfort", "vent", "closed_rooms", "mode", "people", "curtain")
 AIR_KEYS = HEAT_KEYS + ("master_sleepers", "door", "airing", "stove", "hood", "grill", "laundry", "humidifier")
 PLAN_RUN_KEYS = ("facing", "bays", "master", "windows", "plan")  # the drawing and window advice only (webapp/plan.py)
-SCOPE_KEYS = ("heating", "control", "area_m2")  # cards and fit notes only (webapp/scope.py); not engine inputs
+SCOPE_KEYS = ("heating", "control", "area_m2", "shape")  # cards and fit notes only (webapp/scope.py); not engine inputs
 RUN_KEYS = AIR_KEYS + ("built", "complex") + PLAN_RUN_KEYS + SCOPE_KEYS  # the run id also keeps what the page shows
 VENT_USE = {"never": 0.0, "short": 2 / 24, "long": 8 / 24}  # middle of 1-3 h; "8 h or more" as answers_v1
 
@@ -71,6 +71,8 @@ def parse(form: dict) -> dict[str, str]:
     key = str(form.get("plan", "")).strip()
     out["plan"] = key if key and floorplan.load(key) is not None else ""
     out["area_m2"] = _area_m2(form.get("area_m2", ""))
+    shape = str(form.get("shape", "")).strip()
+    out["shape"] = shape if shape in ("slab", "tower") else ""  # building footprint (webapp/registry.py)
     return out
 
 

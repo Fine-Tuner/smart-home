@@ -64,7 +64,12 @@ templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)",
                              heating_of=scope.heating_from_kapt)
 engine = Engine()
-units = reg.Registry()  # complex -> building registry store, fetched once in the background
+def _point(code: str):
+    c = complexes.get(code)
+    return (c.lat, c.lon) if c and c.lat and c.lon else None
+
+
+units = reg.Registry(geo=_point)  # complex -> building registry store, fetched once in the background
 LAST_RUN, LAST_RUN_AGE = "last_run", 365 * 24 * 3600
 
 NOT_ANSWERED = (  # docs/answer-cards-v1.md "v1에서 답하지 않는 질문"
@@ -127,14 +132,15 @@ def _start_page(request: Request, values: dict, error: str = "", query: str = ""
     return _page(request, "start.html", steps=[(k, t, d, for_step(k)) for k, t, d in STEPS], values=values,
                  error=error, query=query, results=results, picked=complexes.get(values.get("complex", "")),
                  era_hint=era_hint(values.get("built", ""), values.get("era", "")),
-                 carry=(*PLAN_KEYS, *RESULT_KEYS, "windows", "plan", "area_m2"), unit=unit,
+                 carry=(*PLAN_KEYS, *RESULT_KEYS, "windows", "plan", "area_m2", "shape"), unit=unit,
                  ask_label=ASK_LABEL)
 
 
 @app.get("/start", response_class=HTMLResponse)
 def start(request: Request):
     params = request.query_params
-    values = {q.key: q.initial for q in QUESTIONS} | {"complex": "", "windows": "", "plan": "", "area_m2": ""}
+    values = {q.key: q.initial for q in QUESTIONS} | {"complex": "", "windows": "", "plan": "", "area_m2": "",
+                                                       "shape": ""}
     src = params.get("from")  # "change answers" from a result page
     if src and (run := engine.get(src)):
         values.update(form_values(run.answers))
@@ -199,7 +205,8 @@ async def create_run(request: Request):
     except InputError as e:
         values = {q.key: str(form.get(q.key, q.initial)) for q in QUESTIONS} | {
             "complex": str(form.get("complex", "")), "windows": str(form.get("windows", "")),
-            "plan": str(form.get("plan", "")), "area_m2": str(form.get("area_m2", ""))}
+            "plan": str(form.get("plan", "")), "area_m2": str(form.get("area_m2", "")),
+            "shape": str(form.get("shape", ""))}
         return _start_page(request, values, error=str(e))
     run = engine.submit(answers)
     return RedirectResponse(f"/runs/{run.id}", status_code=303)
