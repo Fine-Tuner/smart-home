@@ -17,6 +17,7 @@ from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
 from . import assets, cards, complexes, floorplan, learn, plan, scope, today
+from . import registry as reg
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
     BY_KEY,
@@ -63,6 +64,7 @@ templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)",
                              heating_of=scope.heating_from_kapt)
 engine = Engine()
+units = reg.Registry()  # complex -> building registry store, fetched once in the background
 LAST_RUN, LAST_RUN_AGE = "last_run", 365 * 24 * 3600
 
 NOT_ANSWERED = (  # docs/answer-cards-v1.md "v1에서 답하지 않는 질문"
@@ -119,18 +121,20 @@ def era_hint(built: str, era: str = UNKNOWN) -> str:
     return text
 
 
-def _start_page(request: Request, values: dict, error: str = "", query: str = "", results=None) -> HTMLResponse:
+def _start_page(request: Request, values: dict, error: str = "", query: str = "", results=None,
+                unit: dict | None = None) -> HTMLResponse:
     # plan answers are edited on the result page's drawing; the wizard carries them through unchanged
     return _page(request, "start.html", steps=[(k, t, d, for_step(k)) for k, t, d in STEPS], values=values,
                  error=error, query=query, results=results, picked=complexes.get(values.get("complex", "")),
                  era_hint=era_hint(values.get("built", ""), values.get("era", "")),
-                 carry=(*PLAN_KEYS, *RESULT_KEYS, "windows", "plan"))
+                 carry=(*PLAN_KEYS, *RESULT_KEYS, "windows", "plan", "area_m2"), unit=unit,
+                 ask_label=ASK_LABEL)
 
 
 @app.get("/start", response_class=HTMLResponse)
 def start(request: Request):
     params = request.query_params
-    values = {q.key: q.initial for q in QUESTIONS} | {"complex": "", "windows": "", "plan": ""}
+    values = {q.key: q.initial for q in QUESTIONS} | {"complex": "", "windows": "", "plan": "", "area_m2": ""}
     src = params.get("from")  # "change answers" from a result page
     if src and (run := engine.get(src)):
         values.update(form_values(run.answers))
@@ -143,8 +147,36 @@ def start(request: Request):
             values["built"] = picked.built
         if heating := scope.heating_from_kapt(picked.heat):
             values["heating"] = heating
+    unit = None
+    if picked:  # the first visit with a complex starts its registry fetch; 동·호 then fill the home questions
+        state, store, err = units.get(picked.code)
+        unit = dict(state=state, error=err, dong=params.get("dong", "").strip(), ho=params.get("ho", "").strip())
+        if state == "ready" and unit["dong"] and unit["ho"]:
+            unit |= reg.lookup(store, unit["dong"], unit["ho"])
+            if unit["found"]:
+                values.update(unit["fill"])
     query = params.get("q", "").strip()
-    return _start_page(request, values, query=query, results=complexes.search(query) if query else None)
+    return _start_page(request, values, query=query, results=complexes.search(query) if query else None, unit=unit)
+
+
+ASK_LABEL = {"position": "몇 층인지(1층 아래가 무엇인지)", "end_unit": "끝 세대인지"}
+
+
+@app.get("/api/unit")
+def api_unit(complex: str = "", dong: str = "", ho: str = ""):  # noqa: A002 - the query parameter's name
+    """Registry auto-fill for wizard.js: the state of the complex's store, its 동 names, and with 동·호 the answers.
+    The 동·호 are used for this lookup only and are not stored."""
+    c = complexes.get(complex)
+    if c is None:
+        raise HTTPException(404, "없는 단지예요.")
+    state, store, err = units.get(c.code)
+    out: dict = dict(state=state, error=err)
+    if state == "ready":
+        out["dongs"] = sorted((d["name"] for d in store["dongs"].values()), key=lambda n: (len(n), n))
+        if dong.strip() and ho.strip():
+            out |= reg.lookup(store, dong, ho)
+            out["ask"] = [ASK_LABEL[k] for k in out.get("ask", [])]
+    return JSONResponse(out)
 
 
 @app.get("/start/finder", response_class=HTMLResponse)
@@ -167,7 +199,7 @@ async def create_run(request: Request):
     except InputError as e:
         values = {q.key: str(form.get(q.key, q.initial)) for q in QUESTIONS} | {
             "complex": str(form.get("complex", "")), "windows": str(form.get("windows", "")),
-            "plan": str(form.get("plan", ""))}
+            "plan": str(form.get("plan", "")), "area_m2": str(form.get("area_m2", ""))}
         return _start_page(request, values, error=str(e))
     run = engine.submit(answers)
     return RedirectResponse(f"/runs/{run.id}", status_code=303)

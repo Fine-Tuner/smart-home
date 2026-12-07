@@ -89,6 +89,19 @@
                 <div id="finder-results" data-finder-results>
                   {% include "partials/finder.html" %}
                 </div>
+                {# 동·호 → the home questions from the building registry (webapp/registry.py). Not stored. #}
+                <div class="unit stack stack--tight" data-unit {% if not picked %}hidden{% endif %}>
+                  <p class="field__hint">동·호를 적으면 면적, 층, 준공 연도를 건축물대장에서 채워요. 동·호는 저장하지 않아요.</p>
+                  <div class="field__row">
+                    <input class="field__input" type="text" name="dong" value="{{ unit.dong if unit else '' }}"
+                      placeholder="동 (예: 201)" autocomplete="off" aria-label="동" data-unit-dong />
+                    <input class="field__input" type="text" name="ho" value="{{ unit.ho if unit else '' }}"
+                      inputmode="numeric" placeholder="호 (예: 1202)" autocomplete="off" aria-label="호" data-unit-ho />
+                    <button class="button" type="submit" formaction="/start#q-built" formmethod="get" formnovalidate
+                      data-unit-go>채우기</button>
+                  </div>
+                  <div data-unit-result aria-live="polite">{% include "partials/unit.html" %}</div>
+                </div>
               </fieldset>
               {% for q in qs if q.widget == "year" %}{{ field(q, page=false) }}{% endfor %}
             </div>

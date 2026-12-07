@@ -1,0 +1,21 @@
+{# Registry auto-fill result under the 동·호 fields; wizard.js draws the same markup from /api/unit. #}
+{% if unit %}
+  {% if unit.state == "loading" %}
+    <p class="small muted" data-unit-state="loading">단지 건축물대장을 불러오고 있어요. 처음 한 번만 수십 초 걸려요.</p>
+  {% elif unit.state in ("error", "off") %}
+    <p class="small muted">자동으로 채우지 못했어요({{ unit.error }}). 아래 질문에 직접 답해 주세요.</p>
+  {% elif unit.found is defined and unit.found %}
+    <div class="callout callout--info">
+      <span class="callout__title">이렇게 알아냈어요</span>
+      <ul class="fit-notes">{% for n in unit.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+      {% for w in unit.warn %}<p class="small">{{ w }}</p>{% endfor %}
+      {% if unit.ask %}
+        <p class="small">{{ unit.ask | map("extract", ask_label) | join(", ") }}는 다음 화면에서 골라 주세요.</p>
+      {% else %}
+        <p class="small">틀린 건 다음 화면에서 고칠 수 있어요.</p>
+      {% endif %}
+    </div>
+  {% elif unit.found is defined %}
+    <p class="small muted">{{ unit.reason }}{% if unit.dongs %} (이 단지: {{ unit.dongs | join(", ") }}){% endif %}</p>
+  {% endif %}
+{% endif %}
