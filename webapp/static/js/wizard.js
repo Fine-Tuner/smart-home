@@ -274,6 +274,7 @@ const renderUnit = (data) => {
     for (const note of data.notes) list.append(el("li", "", note));
     box.append(list);
     for (const warn of data.warn) box.append(el("p", "small", warn));
+    if (data.osm) box.append(el("p", "small muted", "건물 외곽선 © OpenStreetMap contributors"));
     box.append(
       el(
         "p",
@@ -300,8 +301,11 @@ const applyFill = (fill) => {
   for (const name of ["era", "area", "position", "end_unit", "heating"]) {
     if (fill[name]) setAnswer(name, fill[name]);
   }
-  const exact = form?.querySelector('[name="area_m2"]');
-  if (exact instanceof HTMLInputElement) exact.value = fill.area_m2 ?? "";
+  for (const name of ["area_m2", "shape", "facing"]) {
+    const hidden = form?.querySelector(`input[type="hidden"][name="${name}"]`);
+    if (hidden instanceof HTMLInputElement && (fill[name] || name !== "facing"))
+      hidden.value = fill[name] ?? "";
+  }
   updateEraHint();
 };
 
