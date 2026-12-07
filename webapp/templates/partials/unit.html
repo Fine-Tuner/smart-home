@@ -9,7 +9,8 @@
       <span class="callout__title">이렇게 알아냈어요</span>
       <ul class="fit-notes">{% for n in unit.notes %}<li>{{ n }}</li>{% endfor %}</ul>
       {% for w in unit.warn %}<p class="small">{{ w }}</p>{% endfor %}
-      {% if unit.osm %}<p class="small muted">건물 외곽선 © OpenStreetMap contributors</p>{% endif %}
+      {% if unit.fp_src == "vworld" %}<p class="small muted">건물 외곽선: 국토교통부 V-World(공공누리 제1유형)</p>
+      {% elif unit.fp_src == "osm" %}<p class="small muted">건물 외곽선 © OpenStreetMap contributors</p>{% endif %}
       {% if unit.ask %}
         <p class="small">{{ unit.ask | map("extract", ask_label) | join(", ") }}는 다음 화면에서 골라 주세요.</p>
       {% else %}

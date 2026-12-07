@@ -115,11 +115,16 @@ def _area(ring: np.ndarray) -> float:
 
 
 def dong_no(name: str, num: str) -> str:
-    """'래미안장안 103동' / '103동' / addr:housenumber '103' -> '103'; '' when the tags carry no 동 number."""
-    m = re.search(r"([0-9A-Za-z가-힣]+?)\s*동\s*$", name or "")
+    """'래미안장안 103동' / '가람아파트107동' / '제503동' / addr:housenumber '103' -> the number; a lone letter name
+    ('A동', '가동') -> the letter; '' otherwise ('상가동', '관리동')."""
+    name = name or ""
+    m = re.search(r"(\d{1,4})\s*동\s*$", name)
+    if m:
+        return m.group(1)
+    m = re.fullmatch(r"\s*([A-Za-z]|[가-하])\s*동\s*", name)
     if m:
         return m.group(1).upper()
-    return (num or "").strip().upper() if re.fullmatch(r"\d{1,4}", (num or "").strip()) else ""
+    return (num or "").strip() if re.fullmatch(r"\d{1,4}", (num or "").strip()) else ""
 
 
 def _parts(items: list[tuple[int, np.ndarray, float]]) -> list[tuple[tuple[int, ...], np.ndarray, float]]:

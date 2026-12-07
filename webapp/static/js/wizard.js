@@ -274,7 +274,11 @@ const renderUnit = (data) => {
     for (const note of data.notes) list.append(el("li", "", note));
     box.append(list);
     for (const warn of data.warn) box.append(el("p", "small", warn));
-    if (data.osm) box.append(el("p", "small muted", "건물 외곽선 © OpenStreetMap contributors"));
+    const credit = {
+      vworld: "건물 외곽선: 국토교통부 V-World(공공누리 제1유형)",
+      osm: "건물 외곽선 © OpenStreetMap contributors",
+    }[data.fp_src];
+    if (credit) box.append(el("p", "small muted", credit));
     box.append(
       el(
         "p",

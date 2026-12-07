@@ -229,7 +229,7 @@ def _fake_air(_a):
 def test_pages_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "engine", Engine(cache=tmp_path, heat=_fake_heat, air=_fake_air))
     from tests.test_registry import magok_raw  # the stored 마곡엠밸리2단지 registry rows, whatever complex is asked
-    monkeypatch.setattr(main, "units", rg.Registry(cache=tmp_path / "registry", fetch=magok_raw, key="test"))
+    monkeypatch.setattr(main, "units", rg.Registry(cache=tmp_path / "registry", fetch=magok_raw, key="test", vw_key=""))
     monkeypatch.setattr(main.today, "get", lambda *_a, **_k: _raw())
     client = TestClient(main.app)
     for path in ("/", "/start", "/today", "/offline", "/evidence", "/design",
