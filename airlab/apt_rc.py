@@ -633,6 +633,7 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
     q0 = np.zeros((S, n))
     g_nb_air = np.zeros((S, n))  # to the neighbour's air below (and beside, through the party wall)
     g_nb_heat = np.zeros((S, n))  # to the heated layer of the unit above
+    g_nb_side = np.zeros((S, n))  # the party-wall share of g_nb_air (simulate(nb_side_air=) only)
     o_s, o_n, o_r, o_h = (np.zeros((S, n)) for _ in range(4))
 
     def link(i, j, g):  # two-way conductance
@@ -727,6 +728,7 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
         if fixed_nb:
             K[:, ia, ia] -= g_party
             g_nb_air[:, ia] += g_party
+            g_nb_side[:, ia] += g_party
         f_of = {"S": p.f_sky_front, "N": p.f_sky_back}
         sky_ua = p.side_frac * p.u_side * env.side_wall * SIDE_SPLIT[z] * (p.f_sky_front + p.f_sky_back) / 2
         for kind, elems, u in (("wall_dir", env.wall_dir, p.u_wall_dir), ("win_dir", env.win_dir, p.u_win_dir)):
@@ -771,7 +773,7 @@ def _build(env: Envelope, position: str, p: Params, fixed_nb: bool = False) -> d
         o_s[:, ib] += u * p.bal_alpha * BAL_TAU * a_out
         o_r[:, ib] -= u * p.bal_alpha * a_out
     return dict(K=K, C=C, g_out=g_out, g_grd=g_grd, s_s=s_s, s_n=s_n, s_r=s_r, lw=lw, q0=q0, g_nb_air=g_nb_air,
-                g_nb_heat=g_nb_heat, o_s=o_s, o_n=o_n, o_r=o_r, o_h=o_h, bal=ib)
+                g_nb_heat=g_nb_heat, g_nb_side=g_nb_side, o_s=o_s, o_n=o_n, o_r=o_r, o_h=o_h, bal=ib)
 
 
 @dataclass
@@ -884,14 +886,17 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
              t_set_h: np.ndarray | None = None, q_int_h: np.ndarray | None = None,
              hydro: Hydro | None = None, nb_air: np.ndarray | None = None, nb_heated: np.ndarray | None = None,
              record_zones: bool = False, cool: Cooling | None = None, moist: Moisture | None = None,
-             windows: Windows | None = None, air_in: AirIn | None = None) -> Result:
+             windows: Windows | None = None, air_in: AirIn | None = None,
+             nb_side_air: np.ndarray | None = None) -> Result:
     """t_set_h (sample, hour) overrides p.t_set hour by hour; q_int_h (sample, hour) adds internal gain in W/m2 of
     floor, spread over zones by area onto the air nodes (on top of p.q_int). hydro replaces the ideal per-zone
     proportional control (q_max and band are then unused). p.zone_on closes the heating of a room.
 
     nb_air / nb_heated: fixed neighbour temperatures, (hour, zone) or (sample, hour, zone): the air of the unit
     below (and beside) and the heated layer of the unit above, e.g. from neighbour_series(). Give both or neither;
-    without them neighbours mirror this unit.
+    without them neighbours mirror this unit. nb_side_air (same shapes, optional): a separate air temperature for the
+    neighbour beside (party wall), so nb_air is then the unit below only (docs/magok-neighbour-protocol.md). Without
+    it the run is unchanged.
 
     cool: summer run. The equipment picks its node: floor heating heats the heated layer (winter), air conditioners
     cool the air node; nothing heats. moist (zone vapour) is then required and windows optional; Weather needs rh,
@@ -902,6 +907,8 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
     fixed = nb_air is not None
     if fixed != (nb_heated is not None):
         raise ValueError("give both nb_air and nb_heated, or neither")
+    if nb_side_air is not None and not fixed:
+        raise ValueError("nb_side_air needs nb_air and nb_heated")
     summer = cool is not None
     if summer and (moist is None or hydro is not None):
         raise ValueError("a cooling run needs moist and no hydro")
@@ -927,6 +934,9 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
     if fixed:
         nb_air = np.broadcast_to(nb_air, (S, len(w.time), nz))
         nb_heated = np.broadcast_to(nb_heated, (S, len(w.time), nz))
+    if nb_side_air is not None:
+        nb_side_air = np.broadcast_to(nb_side_air, (S, len(w.time), nz))
+        g_nb_side = m["g_nb_side"]
     if record_zones:
         z_air = np.zeros((S, len(w.time), nz))
         z_heat = np.zeros((S, len(w.time), nz))
@@ -969,6 +979,11 @@ def simulate(env: Envelope, position: str, p: Params, w: Weather, q_max: float =
             if n > nz * NS:  # summer balcony node: no neighbour coupling
                 na, nh = (np.pad(x, ((0, 0), (0, n - nz * NS))) for x in (na, nh))
             nb = (g_nb_air * na + g_nb_heat * nh)
+            if nb_side_air is not None:  # the party wall sees its own neighbour instead of the unit below
+                ns = np.repeat(nb_side_air[:, h], NS, axis=1)
+                if n > nz * NS:
+                    ns = np.pad(ns, ((0, 0), (0, n - nz * NS)))
+                nb = nb + g_nb_side * (ns - na)
             extra = nb.ravel() if extra is None else extra + nb.ravel()
         if air_in is not None:  # W/K of exact relaxation toward the inflow's mixed source temperature
             g_in = RHO_CP_AIR * air_in.q_out[:, h] / 3600  # (S, nz)

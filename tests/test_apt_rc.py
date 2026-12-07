@@ -175,5 +175,24 @@ class AptRcTests(unittest.TestCase):
         self.assertGreater(r1, r0)
 
 
+    def test_side_neighbour_series_splits_party_wall_from_unit_below(self):
+        """nb_side_air (docs/magok-neighbour-protocol.md): equal to nb_air gives the same run bit for bit; a cold
+        unit below with a warm side neighbour costs less than both cold, and more than both warm."""
+        env, w = rc.LH84, still_cold(days=15)
+        nz = len(rc.ZONE_FRAC)
+        cold, warm = (np.full((len(w.time), nz), t) for t in (14.0, 21.0))
+        heat = np.full((len(w.time), nz), 30.0)
+        p = params(party=1.0)
+        def run(below, side=None):
+            return rc.simulate(env, "mid", p, w, nb_air=below, nb_heated=heat, nb_side_air=side).heat_kwh_m2[0]
+
+        np.testing.assert_array_equal(run(cold), run(cold, cold))
+        split, both_cold, both_warm = run(cold, warm)[-2], run(cold)[-2], run(warm)[-2]
+        self.assertLess(split, both_cold)
+        self.assertGreater(split, both_warm)
+        with self.assertRaises(ValueError):
+            rc.simulate(env, "mid", p, w, nb_side_air=cold)
+
+
 if __name__ == "__main__":
     unittest.main()

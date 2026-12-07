@@ -142,6 +142,10 @@ def test_heat_cards_from_reference_output():
         meds = [float(r["value"].rstrip("%")) for r in vm["ranking"]]
         assert meds == sorted(meds, reverse=True)
         assert {c["id"] for c in vm["cards"]} >= {"away-days", "setpoint", "ventilation", "windows"}
+        sp = next(c for c in vm["cards"] if c["id"] == "setpoint")  # leads with the whole-building saving
+        building = -out["cards"]["setpoint"]["building"]["median"] * 100
+        assert sp["stat"]["value"] == cards.n0(building) and sp["bars"][0]["label"] == "건물 전체"
+        assert next(r for r in vm["ranking"] if r["anchor"] == "setpoint")["value"] == f"{cards.n0(building)}%"
 
 
 @pytest.mark.skipif(not (ART / "iaq-v0.json").exists(), reason="run airlab.iaq_v0 first")

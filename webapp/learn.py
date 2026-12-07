@@ -91,7 +91,7 @@ TOPICS: tuple[Topic, ...] = (
          "바닥 난방은 바닥에 열이 오래 남아서, 몇 시간 끄는 것보다 며칠 비울 때 끄는 효과가 훨씬 커요.",
          "최상층과 1층은 지붕과 바닥으로 열이 더 나가서, 같은 생활에서도 중간층보다 많이 써요."),
         ("setpoint", "day-away", "away-days", "close-room", "compare"), "comfort",
-        fact="우리 집만 설정온도를 1도 낮추면 겨울 난방 약 {setpoint}% 감소",
+        fact="설정온도를 1도 낮추면 겨울 난방 적어도 약 {setpoint}% 감소",
     ),
 )
 BY_SLUG = {t.slug: t for t in TOPICS}
@@ -103,7 +103,7 @@ def facts(heat: dict | None, air: dict | None) -> dict[str, str]:
     cards = {c["id"]: c for c in (air or {}).get("cards", [])} | {t["id"]: t for t in (air or {}).get("tradeoffs", [])}
     if heat:
         sp = next((c for c in heat["cards"] if c["id"] == "setpoint"), None)
-        if sp:
+        if sp and sp.get("stat"):  # a valve-only home has no setpoint numbers
             f["setpoint"] = sp["stat"]["value"]
     if (v := cards.get("vent-tradeoff")) and len(v.get("rows", [])) == 2:
         f["vent_off"], f["vent_on"] = (r["bar"]["value"] for r in v["rows"])
