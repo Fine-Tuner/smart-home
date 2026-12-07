@@ -254,7 +254,7 @@
 
 {% macro card_row(kind, c) -%}
   {# One list row for any card kind: heat, compare, tradeoff, air. #}
-  {% if kind == "heat" and c.applicable is defined and not c.applicable %}{{ row("", c.name, "해당 없어요", muted=true) }}
+  {% if kind == "heat" and c.applicable is defined and not c.applicable %}{{ row("", c.name, c.na or "해당 없어요", muted=true) }}
   {% elif kind == "heat" %}{{ row("#" ~ c.id, c.name, c.sub, c.value, c.tier, "줄어요") }}
   {% elif kind == "compare" %}{{ row("#" ~ c.id, c.name, c.sub, c.value) }}
   {% else %}{{ my_verdict(c) }}{% endif %}

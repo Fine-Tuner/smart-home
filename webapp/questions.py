@@ -101,6 +101,14 @@ QUESTIONS: tuple[Question, ...] = (
         hint="2003년 이전 승인 단지에서만 결과가 달라집니다. 20년 넘은 단지는 90%가 창을 바꿨습니다.",
     ),
     Question(
+        "heating", "home", "난방 방식은요?",
+        (Option("individual", "개별난방", "집에 가스보일러"), Option("district", "지역난방", "열 공급 회사"),
+         Option("central", "중앙난방", "단지 보일러실")),
+        hint="단지를 찾으면 자동으로 채워져요.",
+        default_text="서울 단지의 94%인 개별·지역난방처럼 집에서 온도를 정한다고 봐요", grade="A",
+        why="중앙난방이면 집에서 할 수 없는 카드를 빼요. 요금 설명도 방식마다 달라요. 계산 숫자는 바뀌지 않아요.",
+    ),
+    Question(
         "era", "home", "사업계획승인 시기를 알면 고르세요", ERA_OPTIONS, widget="select",
         unknown_label="모름 · 준공 연도로 추정",
         hint="단열 기준이 바뀐 시점이에요. 분양 공고나 건축물대장의 허가일로 알 수 있어요.",
@@ -212,8 +220,16 @@ QUESTIONS: tuple[Question, ...] = (
         (Option("3", "3평"), Option("4", "4평"), Option("5", "5평 이상")),
         default_text="LH 표준평면 비율", grade="C",
     ),
+    # ---------------------------------------------------------------- asked on the result page, central heating only
+    # (webapp/scope.py). Decides which heating cards apply; the numbers do not use it.
+    Question(
+        "control", "result", "집에서 난방 온도를 정할 수 있나요?",
+        (Option("thermostat", "온도조절기가 있어요"), Option("valve", "밸브만 있어요", "온도는 단지가 정함")),
+        default_text="온도조절기가 있다고 보고, 카드에 참고를 달아요", grade="D",
+    ),
 )
 PLAN_KEYS = tuple(q.key for q in QUESTIONS if q.step == "plan")
+RESULT_KEYS = tuple(q.key for q in QUESTIONS if q.step == "result")
 
 BY_KEY = {q.key: q for q in QUESTIONS}
 

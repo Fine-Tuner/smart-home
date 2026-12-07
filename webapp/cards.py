@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import math
 
+from . import scope
+from .questions import BY_KEY, UNKNOWN
+
 CO2_LIMIT = 1000.0  # ppm, multi-use facility standard used as a reference (no legal limit for homes)
 PM_LIMIT = 35.0  # ug/m3, "다" group standard from 2026
 MOULD_RH = 80.0  # surface RH, ISO 13788
@@ -131,8 +134,29 @@ def nice_floor(v: float, step: float = 10) -> float:
 POSITION = {"mid": "중간층", "top": "최상층", "low_ground": "1층(아래 주차장·창고)", "low_pilotis": "1층(아래 필로티)"}
 
 
-def heat_cards(out: dict) -> dict:
+def _not_here(id_: str, title: str, name: str) -> dict:
+    """A card the household cannot act on (valves only, central heating): listed last, no numbers."""
+    return dict(id=id_, title=title, applicable=False, reason=scope.VALVE_NA, na=scope.VALVE_NA,
+                **short(name, "해당 없음"))
+
+
+def _control_view(a: dict) -> dict | None:
+    """The one question a central-heating home answers on the result page (webapp/scope.py)."""
+    if a.get("heating") != "central":
+        return None
+    q = BY_KEY["control"]
+    now = a.get("control", UNKNOWN)
+    return dict(title=f"중앙난방 단지예요. {q.title}", key=q.key, answered=now != UNKNOWN,
+                hint="답에 따라 집에서 할 수 없는 카드를 빼요.",
+                options=[dict(value=o.value, label=o.label, note=o.note, current=o.value == now) for o in q.options])
+
+
+def heat_cards(out: dict, answers: dict | None = None) -> dict:
+    """answers: the household's answers, for which cards apply (webapp/scope.py). The numbers come from `out` only."""
     c = out["cards"]
+    ans = answers or {}
+    ctl = scope.control(ans)  # "own" | "valve" | "ask"
+    ask = scope.CENTRAL_ASK if ctl == "ask" else ""
     cards: list[dict] = []
     ranking: list[tuple[str, str, dict]] = []  # (anchor, name, saving)
 
@@ -146,11 +170,14 @@ def heat_cards(out: dict) -> dict:
         bars=[bar(eff, 0, 100, label="끈 날 감소", unit="%")], chips=evidence_chips(a["evidence"]),
         details=["마곡 2014년 단지 411세대, 1,574 부재일의 계량 자료입니다. 9단지에서도 −54%로 재현됐습니다.",
                  "모델이 아니라 실측값입니다. 모델은 하루 이상 외출의 반응을 잘 맞추지 못해서 쓰지 않았습니다."],
-        caveat="외출 모드와 완전히 끄기의 차이는 말할 수 없어요. 실측은 두 경우가 섞인 값이에요.",
+        caveat=" ".join(x for x in ("외출 모드와 완전히 끄기의 차이는 말할 수 없어요. 실측은 두 경우가 섞인 값이에요.",
+                                    scope.VALVE_AWAY if ctl == "valve" else ask) if x),
         scope="비우는 날마다", **short("며칠 비울 땐 끄기", "비운 날 하루 난방", eff["median"])))
 
     d = c["day_away"]
-    if ok(d["off"]):
+    if ctl == "valve":
+        cards.append(_not_here("day-away", "출근할 때 꺼야 해요, 켜둬야 해요?", "출근할 때 끄기"))
+    elif ok(d["off"]):
         off, sb = saving(d["off"]), saving(d["setback"])
         cards.append(dict(
             id="day-away", title="출근할 때 꺼야 해요, 켜둬야 해요?",
@@ -163,26 +190,31 @@ def heat_cards(out: dict) -> dict:
             details=["평일 9–18시 설정을 10℃(끄기) 또는 2.5℃ 낮춤으로 바꿔 겨울 전체를 다시 계산했습니다.",
                      "마곡에서 낮에 집이 비는 세대의 난방량은 상시 재실 세대와 같거나 4.5% 적었습니다(방향 일치).",
                      f"지금 표본 중 {n0(d['already'] * 100)}%는 이미 낮에 끄거나 낮추는 가구로 뽑혔습니다."],
-            **short("출근할 때 끄기", "겨울 난방", off["median"])))
+            caveat=ask, **short("출근할 때 끄기", "겨울 난방", off["median"])))
         ranking.append(("day-away", "평일 낮 끄기", off))
 
     sp = c["setpoint"]
-    al, bd = saving(sp["alone"]), saving(sp["building"])
-    top = nice_ceil(max(al["p95"], bd["p95"]))
-    lt, lt2 = sp["living_room_t"], sp["living_room_t_after"]
-    cards.append(dict(
-        id="setpoint", title="설정온도를 1도 낮추면 얼마나 줄어요?",
-        answer=f"우리 집만 낮추면 약 {n0(al['median'])}%, 건물 전체가 낮추면 약 {n0(bd['median'])}% 줄어요. "
-               "차이는 위아래 이웃에게서 더 들어오는 열이에요.",
-        stat=dict(value=n0(al["median"]), unit="% 감소", range=f"범위 {span(al, unit='%')}", note="우리 집만 낮출 때"),
-        bars=[bar(al, 0, top, label="우리 집만", unit="%"), bar(bd, 0, top, label="건물 전체", unit="%")],
-        chips=evidence_chips(sp["evidence"]),
-        details=[f"거실 겨울 평균 온도는 약 {n1(lt['median'])}℃에서 {n1(lt2['median'])}℃가 됩니다.",
-                 "건물 전체 값은 선행연구의 1℃당 8.5%와 같은 크기입니다.",
-                 "'우리 집만' 값은 이웃에게서 오는 열의 크기가 문헌보다 크게 나올 수 있어, 범위 위쪽이 과대일 수 있습니다."],
-        caveat="'우리 집만' 숫자는 이웃 열에 기대는 절감이에요. 그래서 건물 전체 숫자와 함께 보여드려요.",
-        **short("설정온도 1도 낮추기", "겨울 난방", al["median"])))
-    ranking.append(("setpoint", "설정온도 1도 낮추기", al))
+    if ctl == "valve":
+        cards.append(_not_here("setpoint", "설정온도를 1도 낮추면 얼마나 줄어요?", "설정온도 1도 낮추기"))
+    else:
+        al, bd = saving(sp["alone"]), saving(sp["building"])
+        top = nice_ceil(max(al["p95"], bd["p95"]))
+        lt, lt2 = sp["living_room_t"], sp["living_room_t_after"]
+        cards.append(dict(
+            id="setpoint", title="설정온도를 1도 낮추면 얼마나 줄어요?",
+            answer=f"우리 집만 낮추면 약 {n0(al['median'])}%, 건물 전체가 낮추면 약 {n0(bd['median'])}% 줄어요. "
+                   "차이는 위아래 이웃에게서 더 들어오는 열이에요.",
+            stat=dict(value=n0(al["median"]), unit="% 감소", range=f"범위 {span(al, unit='%')}",
+                      note="우리 집만 낮출 때"),
+            bars=[bar(al, 0, top, label="우리 집만", unit="%"), bar(bd, 0, top, label="건물 전체", unit="%")],
+            chips=evidence_chips(sp["evidence"]),
+            details=[f"거실 겨울 평균 온도는 약 {n1(lt['median'])}℃에서 {n1(lt2['median'])}℃가 됩니다.",
+                     "건물 전체 값은 선행연구의 1℃당 8.5%와 같은 크기입니다.",
+                     "'우리 집만' 값은 이웃에게서 오는 열의 크기가 문헌보다 크게 나올 수 있어, 범위 위쪽이 과대일 수 있습니다."],
+            caveat=" ".join(x for x in ("'우리 집만' 숫자는 이웃 열에 기대는 절감이에요. 그래서 건물 전체 숫자와 함께 보여드려요.",
+                                        ask) if x),
+            **short("설정온도 1도 낮추기", "겨울 난방", al["median"])))
+        ranking.append(("setpoint", "설정온도 1도 낮추기", al))
 
     cr = c["close_room"]
     if cr["applicable"] and ok(cr["effect"]):
@@ -262,9 +294,9 @@ def heat_cards(out: dict) -> dict:
     # Biggest saving first; questions that do not apply to this home go last.
     cards.sort(key=lambda c: -c.get("effect", -1.0))
 
-    ranking.sort(key=lambda r: -r[2]["median"])
-    lo = nice_floor(min(r[2]["p5"] for r in ranking))
-    hi = nice_ceil(max(r[2]["p95"] for r in ranking))
+    ranking.sort(key=lambda r: -r[2]["median"])  # may be empty: a valve-only home with no other lever
+    lo = nice_floor(min((r[2]["p5"] for r in ranking), default=0.0))
+    hi = nice_ceil(max((r[2]["p95"] for r in ranking), default=0.0))
     rank_rows = [dict(anchor=a_, name=nm, bar=bar(q, lo, hi, label=nm, unit="%"), value=f"{n0(q['median'])}%",
                       range=span(q, unit="%")) for a_, nm, q in ranking]
     tips = []
@@ -273,7 +305,8 @@ def heat_cards(out: dict) -> dict:
         tips.append(dict(kind="heat", href=f"#{top[0]}", title=top[1], detail="겨울 난방",
                          value=f"{n0(top[2]['median'])}%", tier=tier(top[2]["median"])))
     return dict(cards=cards, compare=compare, ranking=rank_rows, vent=vent, n=out["n"], n_low=out["n_low_base"],
-                tips=tips)  # no total kWh/m2: out of range in the Magok check, % only (model-spec-v1 §6)
+                tips=tips, bill=scope.bill_note(ans),
+                control=_control_view(ans))  # no total kWh/m2: out of range in the Magok check, % only (model-spec-v1 §6)
 
 
 # ---------------------------------------------------------------- air (iaq_v0 metrics)

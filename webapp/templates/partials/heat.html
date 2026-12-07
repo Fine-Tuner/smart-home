@@ -3,11 +3,24 @@
   {# Rows are already in order of effect (cards.py), so the list is the ranking. #}
   <section class="section" aria-labelledby="heat-cards" data-panel="heat">
     <h2 id="heat-cards" class="visually-hidden">난방</h2>
+    {% if heat.control %}
+      {# Central heating: one question decides which cards apply (webapp/scope.py). Stays visible so it can change. #}
+      <form class="control-ask" method="post" action="/runs/{{ run.id }}/answer" aria-labelledby="control-title">
+        <p class="control-ask__title" id="control-title">{{ heat.control.title }}</p>
+        {% if not heat.control.answered %}<p class="small muted">{{ heat.control.hint }}</p>{% endif %}
+        <div class="cluster">
+          {% for o in heat.control.options %}
+            <button class="button button--small{% if o.current %} button--primary{% endif %}" type="submit"
+              name="{{ heat.control.key }}" value="{{ o.value }}" aria-pressed="{{ 'true' if o.current else 'false' }}">{{ o.label }}</button>
+          {% endfor %}
+        </div>
+      </form>
+    {% endif %}
     <ul class="list" role="list">
       {% for c in heat.cards %}{{ card_row("heat", c) }}{% endfor %}
       {{ card_row("compare", heat.compare) }}
     </ul>
-    <p class="footnote">요금이 아니라 방에 들어간 난방열 기준이에요.</p>
+    <p class="footnote">{{ heat.bill }}</p>
   </section>
   <div class="sheets">
     {% for c in heat.cards %}{{ card_sheet("heat", c) }}{% endfor %}

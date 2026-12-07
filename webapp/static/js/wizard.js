@@ -190,6 +190,9 @@ if (finderInput && finderResults) {
       event.preventDefault();
       complexInput.value = pick.dataset.pick;
       if (pick.dataset.built) builtInput.value = pick.dataset.built;
+      // the complex's heating system (K-apt), when known, fills the "난방 방식" answer
+      const heating = form?.querySelector(`[name="heating"][value="${pick.dataset.heating}"]`);
+      if (pick.dataset.heating && heating instanceof HTMLInputElement) heating.checked = true;
       const picked = document.createElement("div");
       picked.className = "picked";
       const label = document.createElement("span");

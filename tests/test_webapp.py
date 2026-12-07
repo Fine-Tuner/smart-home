@@ -1,13 +1,14 @@
 import datetime as dt
 import json
 import os
+import re
 import time
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from webapp import cards, complexes, learn, main, today
+from webapp import cards, complexes, learn, main, scope, today
 from webapp.engine import AIR_KEYS, HEAT_KEYS, Engine, InputError, form_values, key_of, parse, to_engine
 from webapp.questions import QUESTIONS, era_from_built, parse_built
 
@@ -155,6 +156,60 @@ def test_air_cards_from_reference_output():
     assert all(t["href"].startswith("#") for t in vm["tips"])
 
 
+def test_heating_system_and_control():
+    assert [scope.heating_from_kapt(t) for t in ("개별난방", "지역난방", "중앙난방", "기타", "")] == [
+        "individual", "district", "central", "", ""]
+    assert scope.control(parse(HOME)) == "own"  # unknown system: like the 94% of Seoul complexes
+    assert scope.control(parse(HOME | {"heating": "district", "control": "valve"})) == "own"  # only central asks
+    assert scope.control(parse(HOME | {"heating": "central"})) == "ask"
+    assert scope.control(parse(HOME | {"heating": "central", "control": "thermostat"})) == "own"
+    assert scope.control(parse(HOME | {"heating": "central", "control": "valve"})) == "valve"
+    with pytest.raises(InputError):
+        parse(HOME | {"control": "remote"})
+    a, b = parse(HOME), parse(HOME | {"heating": "central", "control": "valve"})
+    assert key_of(a, AIR_KEYS) == key_of(b, AIR_KEYS)  # no engine rerun for scope answers
+
+
+def test_fit_notes():
+    assert scope.fit_notes(parse(HOME)) == []
+    old = scope.fit_notes(parse(HOME | {"built": "1984"}))
+    assert len(old) == 1 and "1987년 이전" in old[0]
+    assert scope.fit_notes(parse(HOME | {"built": "1984", "era": "1990"})) == []  # a chosen era is not estimated
+    assert "복도식" in scope.fit_notes(parse(HOME), hall="복도식")[0]
+    assert scope.fit_notes(parse(HOME), hall="복도식", template="slab84_4bay") == []  # the drawn plan wins
+    assert "탑상형" in scope.fit_notes(parse(HOME), template="tower_corner")[0]
+    assert "동쪽" in scope.fit_notes(parse(HOME | {"facing": "E"}))[0]
+    assert scope.fit_notes(parse(HOME | {"facing": "SE"})) == []  # within 45° of south
+    assert "3베이" in scope.fit_notes(parse(HOME | {"bays": "3"}))[0]
+    assert "2베이" in scope.fit_notes(parse(HOME | {"bays": "4"}), template="slab59_2bay")[0]
+
+
+@pytest.mark.skipif(not (ART / "answer-cards-v1.json").exists(), reason="run airlab.answers_v1 first")
+def test_heat_cards_follow_heating_control():
+    out = json.loads((ART / "answer-cards-v1.json").read_text())[0]
+    base = cards.heat_cards(out, parse(HOME))
+    assert base["control"] is None and base["bill"] == scope.BILL_DEFAULT
+    assert {r["anchor"] for r in base["ranking"]} >= {"setpoint", "day-away"}
+
+    valve = cards.heat_cards(out, parse(HOME | {"heating": "central", "control": "valve"}))
+    by_id = {c["id"]: c for c in valve["cards"]}
+    for id_ in scope.NEEDS_THERMOSTAT:
+        assert by_id[id_]["applicable"] is False and by_id[id_]["na"] == scope.VALVE_NA
+    assert not {r["anchor"] for r in valve["ranking"]} & set(scope.NEEDS_THERMOSTAT)
+    assert all(t["href"].lstrip("#") not in scope.NEEDS_THERMOSTAT for t in valve["tips"])
+    assert scope.VALVE_AWAY in by_id["away-days"]["caveat"]
+    assert [c.get("applicable", True) for c in valve["cards"]][-1] is False  # not-applicable rows go last
+    assert next(o for o in valve["control"]["options"] if o["value"] == "valve")["current"]
+
+    ask = cards.heat_cards(out, parse(HOME | {"heating": "central"}))
+    by_id = {c["id"]: c for c in ask["cards"]}
+    assert all(scope.CENTRAL_ASK in by_id[i]["caveat"] for i in ("setpoint", "day-away", "away-days"))
+    assert not ask["control"]["answered"] and "중앙난방" in ask["control"]["title"]
+
+    assert "가스 요금" in cards.heat_cards(out, parse(HOME | {"heating": "individual"}))["bill"]
+    assert "면적" in cards.heat_cards(out, parse(HOME | {"heating": "district"}))["bill"]
+
+
 def _fake_heat(_a):
     return json.loads((ART / "answer-cards-v1.json").read_text())[0]
 
@@ -180,6 +235,9 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert "승인은" in client.get("/api/era", params={"built": "2014"}).json()["hint"]
     code = complexes.search("마곡엠밸리")[0].code
     assert complexes.get(code).built in client.get("/start", params={"complex": code}).text
+    picked = client.get("/start", params={"complex": code}).text  # 마곡엠밸리: 지역난방 in K-apt
+    assert re.search(r'name="heating" value="district"\s+checked', picked)
+    assert 'data-heating="district"' in client.get("/start/finder", params={"q": "마곡엠밸리"}).text
     assert "꼭 필요한" in client.post("/runs", data={"area": "84"}).text  # missing required answers
     r = client.post("/runs", data=HOME | {"complex": code}, follow_redirects=False)
     assert r.status_code == 303
@@ -222,12 +280,28 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert "ppm" in home and "card--air" in client.get("/learn/bedroom").text
     assert "아직 답하지 않는 질문" in client.get("/evidence").text  # method notes moved off the main screens
     assert client.get(f"/runs/{run_id}/part/air").status_code == 200
+    # Central heating: the result page asks about the thermostat once; "valves only" drops the setpoint card.
+    r = client.post("/runs", data=HOME | {"heating": "central", "built": "1984"}, follow_redirects=False)
+    central = r.headers["location"]
+    page = client.get(central).text
+    assert "중앙난방 단지예요" in page and "계산 기준과 다른 점" in page and "1987년 이전" in page
+    r = client.post(f"{central}/answer", data={"control": "valve"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith("?tab=heat")
+    valve_url = r.headers["location"].split("?")[0]
+    for _ in range(100):
+        if client.get(f"/api/runs/{valve_url.rsplit('/', 1)[1]}").json()["done"]:
+            break
+        time.sleep(0.05)
+    page = client.get(valve_url).text
+    assert scope.VALVE_NA in page and 'aria-pressed="true">밸브만 있어요' in page
+    assert client.post(f"{central}/answer", data={"control": "remote"}).status_code == 400
     assert client.post("/runs", data={"comfort": "hot"}).status_code == 200  # re-renders the form with an error
     assert client.get("/runs/doesnotexist").status_code == 404
 
 
 def test_every_question_has_a_step():
-    assert {q.step for q in QUESTIONS} == {"home", "heat", "air", "plan"}  # plan: answered on the drawing
+    # plan: answered on the drawing; result: central heating's thermostat question on the result page
+    assert {q.step for q in QUESTIONS} == {"home", "heat", "air", "plan", "result"}
 
 
 def test_static_urls_are_versioned(tmp_path, monkeypatch):

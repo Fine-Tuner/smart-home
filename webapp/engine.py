@@ -28,7 +28,8 @@ HEAT_KEYS = ("era", "area", "position", "end_unit", "extended", "window_replaced
              "comfort", "vent", "closed_rooms", "mode", "people", "curtain")
 AIR_KEYS = HEAT_KEYS + ("master_sleepers", "door", "airing", "stove", "hood", "grill", "laundry", "humidifier")
 PLAN_RUN_KEYS = ("facing", "bays", "master", "windows", "plan")  # the drawing and window advice only (webapp/plan.py)
-RUN_KEYS = AIR_KEYS + ("built", "complex") + PLAN_RUN_KEYS  # the run id also keeps what is shown on the page
+SCOPE_KEYS = ("heating", "control")  # which heating cards apply (webapp/scope.py); not engine inputs
+RUN_KEYS = AIR_KEYS + ("built", "complex") + PLAN_RUN_KEYS + SCOPE_KEYS  # the run id also keeps what the page shows
 VENT_USE = {"never": 0.0, "short": 2 / 24, "long": 8 / 24}  # middle of 1-3 h; "8 h or more" as answers_v1
 
 

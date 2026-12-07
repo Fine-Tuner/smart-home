@@ -105,7 +105,7 @@
             </section>
 
             <details class="group" {% if values.extended or values.window_replaced or values.era %}open{% endif %}>
-              <summary class="group__summary">알면 더 정확해요 <span class="muted small">발코니, 창, 승인 시기</span></summary>
+              <summary class="group__summary">알면 더 정확해요 <span class="muted small">발코니, 창, 난방 방식, 승인 시기</span></summary>
               <div class="stack">
                 {% for q in qs if not q.essential %}{{ field(q) }}{% endfor %}
               </div>

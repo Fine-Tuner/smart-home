@@ -16,13 +16,14 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from . import assets, cards, complexes, floorplan, learn, plan, today
+from . import assets, cards, complexes, floorplan, learn, plan, scope, today
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
     BY_KEY,
     GRADE_TEXT,
     PLAN_KEYS,
     QUESTIONS,
+    RESULT_KEYS,
     STEPS,
     UNKNOWN,
     era_from_built,
@@ -59,7 +60,8 @@ async def cache_versioned_assets(request: Request, call_next):
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky=today.sky_phase,
                              EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
-                             SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)")
+                             SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)",
+                             heating_of=scope.heating_from_kapt)
 engine = Engine()
 LAST_RUN, LAST_RUN_AGE = "last_run", 365 * 24 * 3600
 
@@ -122,7 +124,7 @@ def _start_page(request: Request, values: dict, error: str = "", query: str = ""
     return _page(request, "start.html", steps=[(k, t, d, for_step(k)) for k, t, d in STEPS], values=values,
                  error=error, query=query, results=results, picked=complexes.get(values.get("complex", "")),
                  era_hint=era_hint(values.get("built", ""), values.get("era", "")),
-                 carry=(*PLAN_KEYS, "windows", "plan"))
+                 carry=(*PLAN_KEYS, *RESULT_KEYS, "windows", "plan"))
 
 
 @app.get("/start", response_class=HTMLResponse)
@@ -136,8 +138,11 @@ def start(request: Request):
         if key in params:
             values[key] = params[key]
     picked = complexes.get(values["complex"])
-    if "complex" in params and picked and picked.built:
-        values["built"] = picked.built
+    if "complex" in params and picked:
+        if picked.built:
+            values["built"] = picked.built
+        if heating := scope.heating_from_kapt(picked.heat):
+            values["heating"] = heating
     query = params.get("q", "").strip()
     return _start_page(request, values, query=query, results=complexes.search(query) if query else None)
 
@@ -207,7 +212,7 @@ def _home(a: dict) -> tuple[str, str]:
 
 
 def _heat_ctx(run) -> dict:
-    return dict(heat=cards.heat_cards(run.heat.result)) if run.heat.state == "done" else {}
+    return dict(heat=cards.heat_cards(run.heat.result, run.answers)) if run.heat.state == "done" else {}
 
 
 def _air_ctx(run) -> dict:
@@ -227,17 +232,41 @@ def result(request: Request, run_id: str, tab: str = "heat"):
     run = _run_or_404(run_id)
     tab = tab if tab in RESULT_TABS else "heat"
     shown = form_values(run.answers)  # an estimated era is not an answer
-    asked = [q for q in QUESTIONS if not q.required and q.step != "plan"]
+    asked = [q for q in QUESTIONS if not q.required and q.step not in ("plan", "result")]
     answered = sum(1 for q in asked if shown[q.key] != UNKNOWN)
     total = len(asked)
     ctx = _heat_ctx(run) | _air_ctx(run)
     name, spec = _home(run.answers)
     response = _page(request, "result.html", run=run, home=name, spec=spec, answered=answered, total=total,
                      narrow=unanswered_priority(run.answers), tips=_tips(ctx), tab=tab, result_tabs=RESULT_TABS,
-                     plan=_plan_ctx(run, fetch=False), **ctx)
+                     plan=_plan_ctx(run, fetch=False), fit=_fit(run.answers), **ctx)
     # The "우리 집" tab and the today page reopen this result. Only the run id (an input hash) is kept.
     response.set_cookie(LAST_RUN, run.id, max_age=LAST_RUN_AGE, httponly=True, samesite="lax")
     return response
+
+
+def _fit(a: dict) -> list[str]:
+    """How this home differs from the plan the numbers were computed on (webapp/scope.py)."""
+    c = complexes.get(a.get("complex", ""))
+    fp = plan.floor_of(a)
+    return scope.fit_notes(a, hall=c.hall if c else "", template=fp.template if fp is not None else "")
+
+
+@app.post("/runs/{run_id}/answer")
+async def save_answer(request: Request, run_id: str):
+    """An answer asked on the result page (RESULT_KEYS: central heating's thermostat question)."""
+    run = _run_or_404(run_id)
+    form = await request.form()
+    values = form_values(run.answers)
+    for k in RESULT_KEYS:
+        if k in form:
+            values[k] = str(form[k])
+    try:
+        answers = parse(values)
+    except InputError as e:
+        raise HTTPException(400, str(e)) from e
+    new = engine.submit(answers)
+    return RedirectResponse(f"/runs/{new.id}?tab=heat", status_code=303)
 
 
 def _last_run(request: Request):
