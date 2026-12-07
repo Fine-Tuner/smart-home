@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from webapp import cards, complexes, learn, main, scope, today
+from webapp import registry as rg
 from webapp.engine import AIR_KEYS, HEAT_KEYS, Engine, InputError, form_values, key_of, parse, to_engine
 from webapp.questions import QUESTIONS, era_from_built, parse_built
 
@@ -227,6 +228,8 @@ def _fake_air(_a):
                     reason="reference outputs missing")
 def test_pages_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "engine", Engine(cache=tmp_path, heat=_fake_heat, air=_fake_air))
+    from tests.test_registry import magok_raw  # the stored 마곡엠밸리2단지 registry rows, whatever complex is asked
+    monkeypatch.setattr(main, "units", rg.Registry(cache=tmp_path / "registry", fetch=magok_raw, key="test"))
     monkeypatch.setattr(main.today, "get", lambda *_a, **_k: _raw())
     client = TestClient(main.app)
     for path in ("/", "/start", "/today", "/offline", "/evidence", "/design",
@@ -242,6 +245,17 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     picked = client.get("/start", params={"complex": code}).text  # 마곡엠밸리: 지역난방 in K-apt
     assert re.search(r'name="heating" value="district"\s+checked', picked)
     assert 'data-heating="district"' in client.get("/start/finder", params={"q": "마곡엠밸리"}).text
+    # 동·호 auto-fill: the registry store loads in the background, then the lookup answers the home questions
+    for _ in range(100):
+        u = client.get("/api/unit", params={"complex": code, "dong": "201", "ho": "404"}).json()
+        if u["state"] == "ready":
+            break
+        time.sleep(0.05)
+    assert u["found"] and u["fill"]["position"] == "mid" and "201동" in u["dongs"]
+    filled = client.get("/start", params={"complex": code, "dong": "201", "ho": "404"}).text
+    assert "이렇게 알아냈어요" in filled and 'name="area_m2" value="114.86"' in filled
+    assert re.search(r'name="position" value="mid"\s+checked', filled)
+    assert client.get("/api/unit", params={"complex": "nope"}).status_code == 404
     assert "꼭 필요한" in client.post("/runs", data={"area": "84"}).text  # missing required answers
     r = client.post("/runs", data=HOME | {"complex": code}, follow_redirects=False)
     assert r.status_code == 303

@@ -8,6 +8,7 @@ plan, slab block, stair-core access, south facing, 4 bays).
 from __future__ import annotations
 
 from .questions import UNKNOWN, era_from_built, label_of, parse_built
+from .registry import plan_of
 
 HEATING_OF_KAPT = {"개별난방": "individual", "지역난방": "district", "중앙난방": "central"}  # K-apt codeHeatNm; 기타 → unknown
 
@@ -50,6 +51,11 @@ def fit_notes(a: dict, hall: str = "", template: str = "") -> list[str]:
     template: the starting shape of the household's drawn plan ("" when not drawn)."""
     notes = []
     built = parse_built(a.get("built", "")) if a.get("built") else None
+    if a.get("area_m2"):
+        area = float(a["area_m2"])
+        plan, inside = plan_of(area)
+        if not inside or plan != a.get("area"):
+            notes.append(f"전용 {area:.1f}㎡예요. 계산은 {a.get('area') or plan}㎡ 표준평면으로 했어요.")
     if a.get("era_from") == "built" and built and era_from_built(built)["pre_1987"]:
         notes.append("1987년 이전 승인 단지예요. 그 전 단열 기준은 없어서 1987–2000년 기준으로 계산했어요.")
     if template == "corridor" or (hall == "복도식" and not template):  # a drawn slab plan overrides the K-apt type

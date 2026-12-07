@@ -145,6 +145,12 @@ const finderResults = document.querySelector("[data-finder-results]");
 const complexInput = document.querySelector("[data-complex]");
 const builtInput = document.querySelector("[data-built]");
 const eraHint = document.querySelector("[data-era-hint]");
+const unitBox = document.querySelector("[data-unit]");
+const unitDong = document.querySelector("[data-unit-dong]");
+const unitHo = document.querySelector("[data-unit-ho]");
+const unitResult = document.querySelector("[data-unit-result]");
+const UNIT_POLL_MS = 1500;
+const UNIT_POLLS = 60;
 
 const debounce = (fn, ms) => {
   let timer;
@@ -208,11 +214,22 @@ if (finderInput && finderResults) {
       finderResults.replaceChildren(picked);
       finderInput.value = "";
       updateEraHint();
-      builtInput.focus();
+      if (unitBox) {
+        unitBox.hidden = false;
+        unitResult?.replaceChildren();
+        unitDong?.focus();
+        fetch(`/api/unit?${new URLSearchParams({ complex: complexInput.value })}`); // start the registry fetch early
+      } else {
+        builtInput.focus();
+      }
     } else if (unpick) {
       event.preventDefault();
       complexInput.value = "";
       finderResults.replaceChildren();
+      if (unitBox) unitBox.hidden = true;
+      unitResult?.replaceChildren();
+      const exact = form?.querySelector('[name="area_m2"]');
+      if (exact instanceof HTMLInputElement) exact.value = "";
     }
   });
 }
@@ -225,5 +242,104 @@ if (builtInput) {
   form?.addEventListener("change", (event) => {
     if (event.target instanceof HTMLElement && event.target.getAttribute("name") === "era")
       updateEraHint();
+  });
+}
+
+// 동·호 → the home questions from the building registry (/api/unit). The page keeps working without it.
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+};
+
+const renderUnit = (data) => {
+  if (!unitResult) return;
+  if (data.state === "loading") {
+    unitResult.replaceChildren(
+      el("p", "small muted", "단지 건축물대장을 불러오고 있어요. 처음 한 번만 수십 초 걸려요."),
+    );
+  } else if (data.state !== "ready") {
+    unitResult.replaceChildren(
+      el(
+        "p",
+        "small muted",
+        `자동으로 채우지 못했어요(${data.error}). 아래 질문에 직접 답해 주세요.`,
+      ),
+    );
+  } else if (data.found) {
+    const box = el("div", "callout callout--info");
+    box.append(el("span", "callout__title", "이렇게 알아냈어요"));
+    const list = el("ul", "fit-notes");
+    for (const note of data.notes) list.append(el("li", "", note));
+    box.append(list);
+    for (const warn of data.warn) box.append(el("p", "small", warn));
+    box.append(
+      el(
+        "p",
+        "small",
+        data.ask.length
+          ? `${data.ask.join(", ")}는 다음 화면에서 골라 주세요.`
+          : "틀린 건 다음 화면에서 고칠 수 있어요.",
+      ),
+    );
+    unitResult.replaceChildren(box);
+  } else if (data.found === false) {
+    const dongs = data.dongs?.length ? ` (이 단지: ${data.dongs.join(", ")})` : "";
+    unitResult.replaceChildren(el("p", "small muted", `${data.reason}${dongs}`));
+  }
+};
+
+const setAnswer = (name, value) => {
+  const input = form?.querySelector(`[name="${name}"][value="${value}"]`);
+  if (input instanceof HTMLInputElement) input.checked = true;
+};
+
+const applyFill = (fill) => {
+  if (fill.built) builtInput.value = fill.built;
+  for (const name of ["era", "area", "position", "end_unit", "heating"]) {
+    if (fill[name]) setAnswer(name, fill[name]);
+  }
+  const exact = form?.querySelector('[name="area_m2"]');
+  if (exact instanceof HTMLInputElement) exact.value = fill.area_m2 ?? "";
+  updateEraHint();
+};
+
+let unitToken = 0;
+const lookUpUnit = async () => {
+  const dong = unitDong?.value.trim();
+  const ho = unitHo?.value.trim();
+  if (!complexInput?.value || !dong || !ho) return;
+  unitToken += 1;
+  const mine = unitToken;
+  const params = new URLSearchParams({ complex: complexInput.value, dong, ho });
+  for (let i = 0; i < UNIT_POLLS && mine === unitToken; i += 1) {
+    const response = await fetch(`/api/unit?${params}`);
+    if (!response.ok || mine !== unitToken) return;
+    const data = await response.json();
+    renderUnit(data);
+    if (data.state !== "loading") {
+      if (data.found) applyFill(data.fill);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, UNIT_POLL_MS));
+  }
+};
+
+if (unitDong && unitHo) {
+  const later = debounce(lookUpUnit, 600);
+  unitDong.addEventListener("input", later);
+  unitHo.addEventListener("input", later);
+  for (const input of [unitDong, unitHo]) {
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        lookUpUnit();
+      }
+    });
+  }
+  document.querySelector("[data-unit-go]")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    lookUpUnit();
   });
 }
