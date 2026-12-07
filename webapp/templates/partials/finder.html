@@ -16,7 +16,8 @@
       {% for c in results %}
         <li>
           <button class="finder__item" type="submit" name="complex" value="{{ c.code }}" formaction="/start#q-built"
-            formmethod="get" formnovalidate data-pick="{{ c.code }}" data-built="{{ c.built }}">
+            formmethod="get" formnovalidate data-pick="{{ c.code }}" data-built="{{ c.built }}"
+            data-heating="{{ heating_of(c.heat) }}">
             <strong>{{ c.name }}</strong>
             <span class="small muted">{{ c.dong }} · {{ c.summary }}</span>
           </button>

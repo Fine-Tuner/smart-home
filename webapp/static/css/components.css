@@ -711,6 +711,30 @@
     font-weight: var(--font-weight-bold);
   }
 
+  .fit-notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+
+  /* ---- control-ask: central heating's one question above the heating list ---- */
+  .control-ask {
+    backdrop-filter: var(--blur-glass); /* glass on the sky */
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-soft);
+  }
+
+  .control-ask__title {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+  }
+
   /* ---- progress ---- */
   .progress {
     backdrop-filter: var(--blur-glass); /* glass on the sky */

@@ -12,6 +12,15 @@
       <a class="button button--small" href="/start?from={{ run.id }}">수정</a>
     </header>
 
+    {% if fit %}
+      {# The numbers are computed on the LH standard plan; say plainly where this home differs (webapp/scope.py). #}
+      <div class="callout callout--warn" role="note">
+        <span class="callout__title">계산 기준과 다른 점이 있어요</span>
+        <ul class="fit-notes">{% for n in fit %}<li>{{ n }}</li>{% endfor %}</ul>
+        <p class="small">숫자는 LH 표준평면(판상형·계단식·남향·4베이)으로 계산한 값이라, 크기보다 순서를 참고해 주세요.</p>
+      </div>
+    {% endif %}
+
     {% if narrow %}
       {# One nudge instead of a list: answering habits narrows the ranges. #}
       <a class="nudge" href="/start?from={{ run.id }}#q-{{ narrow[0].key }}">
