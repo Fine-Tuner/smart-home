@@ -1536,7 +1536,10 @@
     min-height: var(--hero-map-height);
     overflow: hidden;
     border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
     isolation: isolate;
+    backdrop-filter: var(--blur-glass);
   }
 
   .today__hero::before {

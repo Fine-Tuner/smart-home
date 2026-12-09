@@ -261,12 +261,9 @@
     --regions-map-height: 26rem; /* the map sheet's South Korea */
     --regions-label: 6px; /* map units: about 12px on screen at that height */
     --regions-dot-ring: 0.8;
-    --map-fade: linear-gradient(
-      to right,
-      rgb(0 0 0 / 0%) 15%,
-      rgb(0 0 0 / 55%) 55%,
-      rgb(0 0 0 / 85%)
-    );
+
+    /* the hero is a glass card like the others; only a light shade behind the words */
+    --map-fade: linear-gradient(to right, rgb(0 0 0 / 0%) 35%, rgb(0 0 0 / 12%));
     --level-good: #9fe3ff;
     --level-ok: rgb(255 255 255 / 55%);
     --level-bad: #ffb4a8;
