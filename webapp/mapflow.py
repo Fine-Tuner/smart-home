@@ -15,7 +15,7 @@ W, H = (float(v) for v in korea.VIEW.split()[2:])
 GRADES = ((15, "good", 0), (35, "ok", 12), (50, "bad", 22), (75, "vbad", 34), (math.inf, "worst", 48))
 CLOUD = ("....###.....", "..#######...", ".#########..", "############", "+++++++++++.")
 CLOUD_PX = 3.0
-CLOUDS = ((0.0, 26.0), (58.0, 62.0), (2.0, 156.0))  # clear of the home's dot in Seoul
+CLOUDS = ((88.0, 30.0), (4.0, 96.0), (84.0, 150.0))  # clear of the home's dot in Seoul (top left)
 
 
 def grade(pm: float | None) -> tuple[str, int]:

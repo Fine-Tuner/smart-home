@@ -1547,12 +1547,15 @@
     background: var(--map-fade);
   }
 
+  /* South Korea is wider than tall-and-thin the peninsula was: fit it to the left column, centred */
   .today__map {
     position: absolute;
-    inset-block: var(--space-4);
+    inset-block-start: 50%;
     inset-inline-start: var(--space-4);
     z-index: var(--z-map);
-    height: calc(100% - 2 * var(--space-4));
+    width: var(--hero-map-width);
+    height: auto;
+    translate: 0 -50%;
   }
 
   .today__land {
@@ -2027,6 +2030,117 @@
   }
 
   .hours-sheet__note {
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /* the hero opens the map sheet; it stays a picture, not a link-looking thing */
+  .today__hero:any-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* the map sheet (partials/regions.html): South Korea large, a dot per region in its fine-dust grade */
+  .regions {
+    padding: 0 var(--space-5) var(--space-6);
+  }
+
+  .regions__title {
+    margin-bottom: var(--space-3);
+    font-size: var(--font-size-xl);
+  }
+
+  .regions__map {
+    display: block;
+    width: 100%;
+    height: var(--regions-map-height);
+    overflow: visible;
+  }
+
+  .regions__dot--good {
+    fill: var(--dust-good);
+    background: var(--dust-good);
+  }
+
+  .regions__dot--ok {
+    fill: var(--dust-ok);
+    background: var(--dust-ok);
+  }
+
+  .regions__dot--bad {
+    fill: var(--dust-bad);
+    background: var(--dust-bad);
+  }
+
+  .regions__dot--vbad {
+    fill: var(--dust-vbad);
+    background: var(--dust-vbad);
+  }
+
+  .regions__dot--worst {
+    fill: var(--dust-worst);
+    background: var(--dust-worst);
+  }
+
+  .regions__dot {
+    stroke: var(--on-sky);
+    stroke-width: var(--regions-dot-ring);
+  }
+
+  .regions__label {
+    fill: var(--on-sky);
+    font-size: var(--regions-label);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .regions__temp {
+    fill: var(--on-sky-muted);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .regions__list {
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .regions__row {
+    display: grid;
+    grid-template-columns: 3.5rem 1fr 3rem 5.5rem;
+    align-items: center;
+    padding: var(--space-3) 0;
+    border-top: var(--border-width) solid var(--color-border);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .regions__name {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .regions__sky {
+    color: var(--color-text-muted);
+  }
+
+  .regions__value {
+    text-align: right;
+  }
+
+  .regions__air {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .regions__chip {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--radius-pill);
+  }
+
+  .regions__note {
     margin-top: var(--space-3);
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);

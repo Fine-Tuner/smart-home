@@ -411,8 +411,31 @@ def test_part_cache_key_carries_the_engine_tag():
 def test_korea_map_point():
     from webapp import korea
     w, h = (float(v) for v in korea.VIEW.split()[2:])
-    x, y = korea.point(37.57, 126.98)  # Seoul: west of centre, a little below the middle
-    assert 0.3 * w < x < 0.6 * w and 0.4 * h < y < 0.65 * h and korea.PATH.startswith("M")
+    x, y = korea.point(37.57, 126.98)  # Seoul: South Korea only, so it sits in the top third, left of centre
+    assert 0.3 * w < x < 0.55 * w and 0.1 * h < y < 0.3 * h and korea.PATH.startswith("M")
+    jx, jy = korea.point(33.5, 126.53)  # Jeju near the bottom, Busan in the lower right
+    bx, by = korea.point(35.18, 129.08)
+    assert jy > 0.85 * h and bx > 0.75 * w and 0 < by < h
+
+
+def test_regions_one_request_each_and_cached(monkeypatch):
+    n = len(today.REGIONS)
+    calls = []
+
+    def fake():
+        calls.append(1)
+        wx = [{"current": {"temperature_2m": 4.6 + i, "weather_code": 3 if i else 0, "is_day": 1}} for i in range(n)]
+        aq = [{"current": {"pm2_5": 10 + 10 * i}} for i in range(n)]
+        return dict(wx=wx, aq=aq, fetched=time.time())
+
+    monkeypatch.setattr(today, "_regions", today._Entry())
+    assert today.regions(fake, fetch=False) == (False, None)  # a page never waits on it
+    known, rows = today.regions(fake)
+    assert known and len(rows) == n and len(calls) == 1
+    assert rows[0]["name"] == "서울" and rows[0]["temp"] == 5 and rows[0]["sky"]["text"] == "맑음"
+    assert rows[0]["grade"] == "good" and rows[1]["grade"] == "ok" and rows[1]["band"] == "보통"
+    assert today.regions(fake)[1] == rows and len(calls) == 1  # cached for 30 minutes
+
 
 
 
@@ -450,3 +473,19 @@ def test_window_card_opens_the_24_hour_sheet():
     assert html.count("hours-chart__best") == 1 and "dust-bar--best" in html  # the window hour, once
     assert f">{t['best']['hour']}시<" in html and ">지금<" in html
 
+
+
+def test_hero_opens_the_map_sheet(monkeypatch):
+    now = dt.datetime(2026, 1, 10, 8, 0, tzinfo=today.KST)
+    t = today.advice(_raw(), (0.26, 0.40), now=now)
+    render = main.templates.env.get_template("partials/today.html").render
+    ctx = dict(t=t, place="테스트", pin=(50, 40), flow=None, compare=main._compare(t), run=None, win=None, loading=False)
+    html = render(**ctx, regions=None)
+    assert 'class="today__hero" href="#now-map"' in html and 'id="now-map"' in html
+    assert "data-regions data-pending" in html  # not cached: today.js fetches /today/regions
+    rows = main._region_view([dict(name="서울", lat=37.57, lon=126.98, label=(0, -7, "middle"), temp=5,
+                                   sky={"kind": "sun", "text": "맑음"}, pm=40, band="나쁨", grade="bad")])
+    html = render(**ctx, regions=rows)
+    assert "data-pending" not in html.split('id="now-map"')[1] and "regions__dot--bad" in html and ">서울<" in html
+    monkeypatch.setattr(main.today, "regions", lambda **_: (True, None))  # the fetch failed
+    assert "불러오지 못했어요" in TestClient(main.app).get("/today/regions").text

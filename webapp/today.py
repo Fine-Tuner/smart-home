@@ -90,6 +90,70 @@ def get(lat: float, lon: float, fetcher=fetch) -> dict | None:
     return e.value
 
 
+# ---------------------------------------------------------------- regions (the map sheet)
+# Places on the map sheet: name, lat, lon, where the label sits beside the dot (map units, text anchor)
+REGIONS = (
+    ("서울", 37.5665, 126.9780, (0, -7, "middle")),
+    ("인천", 37.4563, 126.7052, (-6, 2, "end")),
+    ("수원", 37.2636, 127.0286, (-6, 6, "end")),
+    ("춘천", 37.8813, 127.7298, (0, -7, "middle")),
+    ("강릉", 37.7519, 128.8761, (0, -7, "middle")),
+    ("청주", 36.6424, 127.4890, (6, 2, "start")),
+    ("대전", 36.3504, 127.3845, (-6, 4, "end")),
+    ("전주", 35.8242, 127.1480, (-6, 2, "end")),
+    ("광주", 35.1595, 126.8526, (-6, 4, "end")),
+    ("대구", 35.8714, 128.6014, (0, -7, "middle")),
+    ("울산", 35.5384, 129.3114, (-6, 2, "end")),
+    ("부산", 35.1796, 129.0756, (0, 10, "middle")),
+    ("제주", 33.4996, 126.5312, (0, -7, "middle")),
+)
+
+
+def fetch_regions() -> dict:
+    """Now, at every place on the map sheet: one forecast and one air-quality request for all of them."""
+    common = {"latitude": ",".join(f"{r[1]:.3f}" for r in REGIONS),
+              "longitude": ",".join(f"{r[2]:.3f}" for r in REGIONS), "timezone": "Asia/Seoul"}
+    wx = _get(FORECAST, common | {"current": "temperature_2m,weather_code,is_day"})
+    aq = _get(AIR, common | {"current": "pm2_5"})
+    return dict(wx=wx if isinstance(wx, list) else [wx], aq=aq if isinstance(aq, list) else [aq], fetched=time.time())
+
+
+_regions = _Entry()
+
+
+def regions(fetcher=fetch_regions, *, fetch: bool = True) -> tuple[bool, list[dict] | None]:
+    """(known, rows) for the map sheet, cached like get(); fetch=False never waits on the network."""
+    with _lock:
+        e = _regions
+        fresh = e.value and time.time() - e.value["fetched"] < TTL_S
+        recently_failed = e.error and time.time() - e.tried < 60
+    if not (fresh or recently_failed):
+        if not fetch:
+            return False, None
+        try:
+            value = fetcher()
+            with _lock:
+                e.value, e.error, e.tried = value, "", time.time()
+        except Exception as err:  # noqa: BLE001 - network or format problems must not break a page
+            log.warning("regions fetch failed: %s", err)
+            with _lock:
+                e.error, e.tried = f"{type(err).__name__}", time.time()
+    return True, (region_rows(e.value) if e.value else None)
+
+
+def region_rows(raw: dict) -> list[dict]:
+    rows = []
+    for (name, lat, lon, label), wx, aq in zip(REGIONS, raw["wx"], raw["aq"], strict=False):
+        cur, air = wx.get("current", {}), aq.get("current", {})
+        pm = air.get("pm2_5")
+        rows.append(dict(name=name, lat=lat, lon=lon, label=label,
+                         temp=None if cur.get("temperature_2m") is None else round(cur["temperature_2m"]),
+                         sky=sky_now(cur.get("weather_code"), cur.get("is_day")),
+                         pm=None if pm is None else round(pm), band=pm_band(pm)[0] if pm is not None else "–",
+                         grade=pm_grade(pm) if pm is not None else "ok"))
+    return rows
+
+
 # ---------------------------------------------------------------- advice (pure)
 def p_sat(t: float) -> float:
     """Saturation vapour pressure, Pa (Magnus, same constants as airlab.iaq_v0.p_sat)."""

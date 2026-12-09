@@ -1,8 +1,9 @@
 {# Today: the sky's own screen. Place and temperature, one decision with its hours, then the air and the humidity limit. #}
 {% from "macros.html" import hours_chart, pixel, plan_mini, icon_px, sheet %}
-{# The hero: the peninsula on the left with the home as a dot, fading to black on the right where the words sit. #}
-{% macro hero(place, pin, temp, cond, range, title=false, flow=none) -%}
-  <div class="today__hero">
+{# The hero: South Korea on the left with the home as a dot, fading to black on the right where the words sit. #}
+{% macro hero(place, pin, temp, cond, range, title=false, flow=none, link=none) -%}
+  {# with a link the whole hero opens the map sheet (regions now) #}
+  <{{ "a" if link else "div" }} class="today__hero"{% if link %} href="{{ link }}"{% endif %}>
     <svg class="today__map" viewBox="{{ korea.VIEW }}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
       <defs>
         <clipPath id="map-clip"><rect x="-16" y="-6" width="{{ korea.VIEW.split()[2]|float + 16 }}" height="{{ korea.VIEW.split()[3]|float + 12 }}" /></clipPath>
@@ -35,8 +36,9 @@
       {% if title %}<h2 id="today-title" class="today__cond">{{ cond }}</h2>{% else %}<p class="today__temp">{{ temp }}</p>
       <p class="today__cond">{{ cond }}</p>{% endif %}
       <p class="today__range">{{ range }}</p>
+      {% if link %}<span class="visually-hidden">지역별 날씨와 미세먼지 보기</span>{% endif %}
     </div>
-  </div>
+  </{{ "a" if link else "div" }}>
 {%- endmacro %}
 <section class="today{% if loading %} today--loading{% endif %}" aria-labelledby="today-title"{% if loading %} aria-busy="true"{% endif %}>
   {% if loading %}
@@ -46,7 +48,7 @@
       <h2 id="today-title" class="today__headline">&nbsp;</h2>
     </div>
   {% elif t %}
-    {{ hero(place, pin, t.temp ~ "°", (t.sky.text ~ " · " if t.sky else "") ~ "미세먼지 " ~ t.pm_band, "최고 " ~ t.t_high ~ "° · 최저 " ~ t.t_low ~ "°", flow=flow) }}
+    {{ hero(place, pin, t.temp ~ "°", (t.sky.text ~ " · " if t.sky else "") ~ "미세먼지 " ~ t.pm_band, "최고 " ~ t.t_high ~ "° · 최저 " ~ t.t_low ~ "°", flow=flow, link="#now-map") }}
 
     <div class="glass">
       {% set mins = win.open_min if win and win.open_min else none %}
@@ -107,6 +109,14 @@
         </div>
       {% endcall %}
     {% endif %}
+
+    {# the map large: every region's fine dust and weather now (partials/regions.html; today.js fills it if not cached) #}
+    {% call sheet("now-map", "지금 전국") %}
+      <div class="regions" data-regions{% if regions is none %} data-pending{% endif %}>
+        <h2 class="regions__title">지금 전국</h2>
+        {% include "partials/regions.html" %}
+      </div>
+    {% endcall %}
   {% else %}
     {{ hero(place, pin, "", "날씨를 불러오지 못했어요", "잠시 뒤 다시 열어 주세요", title=true) }}
   {% endif %}

@@ -518,7 +518,26 @@ def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dic
     compare = _compare(t)
     pin = korea.point(lat, lon)
     flow = mapflow.view(pin, t.get("sky"), t.get("pm")) if t else None
-    return dict(t=t, place=place, pin=pin, flow=flow, compare=compare, scope=scope, loading=not known, win=win)
+    _, regions = today.regions(fetch=False)  # the map sheet; filled in by today.js when not cached yet
+    return dict(t=t, place=place, pin=pin, flow=flow, compare=compare, scope=scope, loading=not known, win=win,
+                regions=_region_view(regions))
+
+
+def _region_view(rows: list[dict] | None) -> list[dict] | None:
+    """Map-sheet rows with their place on the map."""
+    if rows is None:
+        return None
+    return [r | dict(xy=korea.point(r["lat"], r["lon"])) for r in rows]
+
+
+@app.get("/today/regions", response_class=HTMLResponse)
+def today_regions(request: Request, complex: str = ""):
+    """The map sheet's body: every region's fine dust and weather now (fetched once for all, cached 30 min)."""
+    lat, lon, place = today.DEFAULT
+    if (c := complexes.get(complex)) and c.lat and c.lon:
+        lat, lon, place = c.lat, c.lon, c.name
+    _, rows = today.regions()
+    return _page(request, "partials/regions.html", regions=_region_view(rows) or [], pin=korea.point(lat, lon), place=place)
 
 
 @app.get("/today/strip", response_class=HTMLResponse)

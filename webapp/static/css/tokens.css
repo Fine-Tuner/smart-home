@@ -255,6 +255,10 @@
     --rain-stroke: 1;
     --z-map: 1; /* today hero: map and words over the fade */
     --hero-map-height: 15rem;
+    --hero-map-width: 8rem; /* the left column of the hero, less its inset */
+    --regions-map-height: 26rem; /* the map sheet's South Korea */
+    --regions-label: 6px; /* map units: about 12px on screen at that height */
+    --regions-dot-ring: 0.8;
     --map-fade: linear-gradient(
       to right,
       rgb(0 0 0 / 0%) 15%,
