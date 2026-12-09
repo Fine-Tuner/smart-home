@@ -15,7 +15,6 @@
       <section class="section today__tips" aria-labelledby="today-tips">
         <h2 id="today-tips" class="section__title">이번 겨울, 이것부터</h2>
         {{ tip_groups(tips, "/runs/" ~ run.id) }}
-        <p class="footnote">우리 집 조건으로 계산한 값이에요. 난방 요금에는 온수·기본료도 들어 있어서 요금은 이보다 적게 바뀌어요.</p>
       </section>
     {% elif run %}
       <a class="promo" href="/runs/{{ run.id }}">
