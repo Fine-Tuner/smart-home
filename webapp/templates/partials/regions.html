@@ -18,9 +18,8 @@
       {%- for r in regions %}
         <li class="regions__row">
           <span class="regions__name">{{ r.name }}</span>
-          <span class="regions__sky">{{ r.sky.text if r.sky else "" }}</span>
           <span class="regions__value">{{ r.temp if r.temp is not none else "–" }}°</span>
-          <span class="regions__air"><i class="regions__chip regions__dot--{{ r.grade }}" aria-hidden="true"></i>{{ r.band }}</span>
+          <span class="regions__sky"><i class="regions__chip regions__dot--{{ r.grade }}" aria-hidden="true"></i>{{ r.band }}{% if r.sky %} · {{ r.sky.text }}{% endif %}</span>
         </li>
       {%- endfor %}
     </ul>

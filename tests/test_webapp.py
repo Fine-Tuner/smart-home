@@ -470,7 +470,7 @@ def test_window_card_opens_the_24_hour_sheet():
     html = main.templates.env.get_template("partials/today.html").render(
         t=t, place="테스트", pin=(50, 110), flow=None, compare=main._compare(t), run=None, win=None, loading=False)
     assert 'href="#next-24h"' in html and 'id="next-24h"' in html and "hours-chart__temp" in html
-    assert html.count("hours-chart__best") == 1 and "dust-bar--best" in html  # the window hour, once
+    assert html.count("hours-chart__best") == 1 and "best-hour" in html  # the window hour, once, as a fading column
     assert f">{t['best']['hour']}시<" in html and ">지금<" in html
 
 

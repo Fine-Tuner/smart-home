@@ -235,12 +235,12 @@
     --z-behind: -1;
 
     /* today map: fine dust grades (PM2.5 ≤35 green, ≤50 orange, ≤75 red, above black; good = no specks) */
+    --glow-top: 0.22; /* the 24-hour sheet: the recommended hour, a light column fading down */
     --dust-good: #5cc4ff;
     --dust-ok: #2fd47a;
     --dust-bad: #ff9a2e;
     --dust-vbad: #ff3b30;
     --dust-worst: #000;
-    --chart-best: rgb(255 210 122 / 18%); /* the 24-hour sheet: the window hour's column */
     --chart-line: 2;
     --effect-good: var(--dust-ok); /* "이번 겨울" rows: ▼ what gets better */
     --effect-cost: var(--temp-warm); /* ▲ what it costs */
@@ -261,9 +261,6 @@
     --regions-map-height: 26rem; /* the map sheet's South Korea */
     --regions-label: 6px; /* map units: about 12px on screen at that height */
     --regions-dot-ring: 0.8;
-
-    /* the hero is a glass card like the others; only a light shade behind the words */
-    --map-fade: linear-gradient(to right, rgb(0 0 0 / 0%) 35%, rgb(0 0 0 / 12%));
     --level-good: #9fe3ff;
     --level-ok: rgb(255 255 255 / 55%);
     --level-bad: #ffb4a8;

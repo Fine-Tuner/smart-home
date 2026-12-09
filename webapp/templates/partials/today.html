@@ -99,7 +99,7 @@
           <h2 class="hours-sheet__title">앞으로 24시간</h2>
           {{ hours_chart(t.hourly) }}
           <p class="hours-sheet__legend" aria-hidden="true">
-            {%- for k, label in [("good", "좋음"), ("ok", "보통"), ("bad", "나쁨"), ("vbad", "매우나쁨"), ("worst", "최악"), ("best", "창 열기")] %}
+            {%- for k, label in [("good", "좋음"), ("ok", "보통"), ("bad", "나쁨"), ("vbad", "매우나쁨"), ("worst", "최악")] %}
               <span><i class="dust-bar--{{ k }}"></i>{{ label }}</span>
             {%- endfor %}
           </p>

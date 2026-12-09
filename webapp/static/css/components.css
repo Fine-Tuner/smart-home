@@ -965,9 +965,11 @@
     z-index: var(--z-sticky);
     display: flex;
     justify-content: flex-end;
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-frost);
-    backdrop-filter: var(--blur-frost);
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    background: linear-gradient(
+      var(--sheet) 70%,
+      transparent
+    ); /* the panel itself, fading over what scrolls under */
   }
 
   .sheet__bar::before {
@@ -1535,19 +1537,7 @@
     grid-template-columns: 2fr 3fr;
     min-height: var(--hero-map-height);
     overflow: hidden;
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
     isolation: isolate;
-    backdrop-filter: var(--blur-glass);
-  }
-
-  .today__hero::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: var(--z-behind);
-    background: var(--map-fade);
   }
 
   /* South Korea is wider than tall-and-thin the peninsula was: fit it to the left column, centred */
@@ -1996,8 +1986,13 @@
     overflow: visible;
   }
 
-  .hours-chart__best {
-    fill: var(--chart-best);
+  .hours-chart__glow {
+    stop-color: var(--on-sky);
+    stop-opacity: var(--glow-top);
+  }
+
+  .hours-chart__glow--end {
+    stop-opacity: 0;
   }
 
   .hours-chart__temp {
@@ -2012,7 +2007,8 @@
   }
 
   .hours-chart__dot--best {
-    fill: var(--sun);
+    stroke: var(--sheet);
+    stroke-width: var(--chart-line);
   }
 
   .hours-chart__value {
@@ -2028,7 +2024,8 @@
   }
 
   .hours-chart__axis--best {
-    fill: var(--sun);
+    fill: var(--on-sky);
+    font-weight: var(--font-weight-bold);
   }
 
   .hours-chart__limit {
@@ -2061,11 +2058,6 @@
     box-shadow: var(--shadow-glass-inset);
     fill: var(--dust-worst);
     stroke: var(--on-sky-faint);
-  }
-
-  .dust-bar--best {
-    background: var(--sun);
-    fill: var(--sun);
   }
 
   .hours-sheet__legend {
@@ -2159,19 +2151,21 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* two columns: name and temperature on one line, the air grade and the sky under it */
   .regions__list {
+    display: grid;
     margin: var(--space-4) 0 0;
     padding: 0;
     list-style: none;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-5);
   }
 
   .regions__row {
     display: grid;
-    grid-template-columns: 3.5rem 1fr 3rem 5.5rem;
-    align-items: center;
+    grid-template-columns: 1fr auto;
     padding: var(--space-3) 0;
     border-top: var(--border-width) solid var(--color-border);
-    font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
   }
 
@@ -2179,19 +2173,17 @@
     font-weight: var(--font-weight-bold);
   }
 
-  .regions__sky {
-    color: var(--color-text-muted);
-  }
-
   .regions__value {
     text-align: right;
   }
 
-  .regions__air {
+  .regions__sky {
     display: inline-flex;
+    grid-column: 1 / -1;
     align-items: center;
-    justify-content: flex-end;
     gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
   }
 
   .regions__chip {

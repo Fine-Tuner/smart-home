@@ -302,14 +302,19 @@
   {% set best = (hourly | selectattr("best") | list | first) %}
   {% set bi = hourly.index(best) if best else -1 %}
   {% set marks = [0] + ([bi] if bi > 0 else []) %}
-  {%- macro anchor(i) %}{{ 'start' if i == 0 else 'end' if i >= n - 2 else 'middle' }}{% endmacro %}
+  {%- macro anchor(i) %}{{ 'start' if i == 0 else 'middle' }}{% endmacro %}
   {%- macro tx(i) %}{{ '%.1f' % (i * col + col / 2) }}{% endmacro %}
   {%- macro ty(v) %}{{ '%.1f' % (t_top + (hi - v) / span * t_h) }}{% endmacro %}
   <svg class="hours-chart" viewBox="0 0 {{ w }} {{ p_top + p_h + 20 }}" role="img"
     aria-label="앞으로 {{ n }}시간 기온 {{ lo }}–{{ hi }}°, 미세먼지 {{ hourly | map(attribute='pm') | min }}–{{ hourly | map(attribute='pm') | max }}{% if best %}, 창 열기 {{ best.hour }}시{% endif %}">
     <text class="hours-chart__band" x="0" y="12">기온</text>
     <text class="hours-chart__band" x="0" y="{{ t_top + t_h + 18 }}">미세먼지</text>
-    {% if best %}<rect class="hours-chart__best" x="{{ '%.1f' % (bi * col) }}" y="{{ t_top - 16 }}" width="{{ '%.1f' % col }}" height="{{ p_top + p_h - t_top + 16 }}" rx="4" />{% endif %}
+    {% if best %}
+      <defs><linearGradient id="best-hour" x1="0" y1="0" x2="0" y2="1">
+        <stop class="hours-chart__glow" offset="0" /><stop class="hours-chart__glow hours-chart__glow--end" offset="1" />
+      </linearGradient></defs>
+      <rect class="hours-chart__best" x="{{ '%.1f' % (bi * col) }}" y="{{ t_top - 16 }}" width="{{ '%.1f' % col }}" height="{{ p_top + p_h - t_top + 16 }}" rx="4" fill="url(#best-hour)" />
+    {% endif %}
     <polyline class="hours-chart__temp" points="{% for x in hourly %}{{ tx(loop.index0) }},{{ ty(x.temp1) }} {% endfor %}" />
     {%- for i in marks %}
       <circle class="hours-chart__dot{% if i == bi %} hours-chart__dot--best{% endif %}" cx="{{ tx(i) }}" cy="{{ ty(hourly[i].temp1) }}" r="3" />
@@ -318,7 +323,7 @@
     <line class="hours-chart__limit" x1="0" x2="{{ w }}" y1="{{ '%.1f' % (p_top + p_h - 35 / pm_top * p_h) }}" y2="{{ '%.1f' % (p_top + p_h - 35 / pm_top * p_h) }}" />
     {%- for x in hourly %}
       {%- set bh = [3, x.pm / pm_top * p_h] | max %}
-      <rect class="dust-bar dust-bar--{{ 'best' if x.best else x.grade }}" x="{{ '%.1f' % (loop.index0 * col + 1.5) }}" y="{{ '%.1f' % (p_top + p_h - bh) }}" width="{{ '%.1f' % (col - 3) }}" height="{{ '%.1f' % bh }}" rx="2" />
+      <rect class="dust-bar dust-bar--{{ x.grade }}" x="{{ '%.1f' % (loop.index0 * col + 1.5) }}" y="{{ '%.1f' % (p_top + p_h - bh) }}" width="{{ '%.1f' % (col - 3) }}" height="{{ '%.1f' % bh }}" rx="2" />
     {%- endfor %}
     {%- for i in marks %}
       <text class="hours-chart__value" x="{{ tx(i) }}" y="{{ '%.1f' % (p_top + p_h - [3, hourly[i].pm / pm_top * p_h] | max - 5) }}" text-anchor="{{ anchor(i) }}">{{ hourly[i].pm }}</text>
