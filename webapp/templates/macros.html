@@ -319,3 +319,11 @@
     {%- endfor %}
   </svg>
 {%- endmacro %}
+
+{# ---- a hand-drawn pixel icon (webapp/icons.py): white outline, fill coloured by `tone` (a dust grade, warm, cool) ---- #}
+{% macro icon_px(name, tone) -%}
+  {% set i = ICONS[name] %}
+  <svg class="icon-px icon-px--{{ tone }}" viewBox="0 0 {{ i.w }} {{ i.h }}" width="{{ i.w }}" height="{{ i.h }}" aria-hidden="true">
+    <path class="icon-px__line" d="{{ i.line }}" /><path class="icon-px__fill" d="{{ i.fill }}" />
+  </svg>
+{%- endmacro %}

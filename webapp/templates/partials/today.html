@@ -1,5 +1,5 @@
 {# Today: the sky's own screen. Place and temperature, one decision with its hours, then the air and the humidity limit. #}
-{% from "macros.html" import pm_chart, pixel, plan_mini %}
+{% from "macros.html" import pm_chart, pixel, plan_mini, icon_px %}
 {# The hero: the peninsula on the left with the home as a dot, fading to black on the right where the words sit. #}
 {% macro hero(place, pin, temp, cond, range, title=false, flow=none) -%}
   <div class="today__hero">
@@ -66,16 +66,17 @@
         {{ pixel("win", "wide") }}
       {% endif %}
       </div>
-      {% if t.hourly %}
-        <ol class="hours" role="list">
-          {% for x in t.hourly[:12] %}
-            <li class="hours__item{% if x.best %} hours__item--best{% endif %}">
-              <span>{{ "지금" if loop.first else x.hour ~ "시" }}</span>
-              <i class="hours__dot level--{{ 'best' if x.best else x.level }}" aria-hidden="true"></i>
-              <span>{{ x.temp }}°</span>
-            </li>
+      {% if compare %}
+        {# why that hour: fine dust and temperature now, beside the recommended hour #}
+        <div class="compare{% if compare.single %} compare--single{% endif %}">
+          {% for c in ([compare.best] if compare.single else [compare.now, compare.best]) %}
+            <div class="compare__card{% if loop.last %} compare__card--best{% endif %}">
+              <p class="compare__title">{{ c.title }}</p>
+              <p class="compare__row">{{ icon_px("dust", c.grade) }}<span class="visually-hidden">미세먼지</span><b class="compare__value">{{ c.pm }}</b> {{ c.pm_word }}</p>
+              <p class="compare__row">{{ icon_px("temp", c.tone) }}<span class="visually-hidden">기온</span><b class="compare__value">{{ c.temp }}°</b> {{ c.temp_word }}</p>
+            </div>
           {% endfor %}
-        </ol>
+        </div>
       {% endif %}
     </div>
 

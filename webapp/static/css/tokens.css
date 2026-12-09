@@ -235,10 +235,15 @@
     --z-behind: -1;
 
     /* today map: fine dust grades (PM2.5 ≤35 green, ≤50 orange, ≤75 red, above black; good = no specks) */
+    --dust-good: #5cc4ff;
     --dust-ok: #2fd47a;
     --dust-bad: #ff9a2e;
     --dust-vbad: #ff3b30;
     --dust-worst: #000;
+    --temp-warm: #ffb36b;
+    --temp-cool: #8fb8ff;
+    --opacity-dim: 0.7; /* the window card: "now" beside the lit recommended hour */
+    --shadow-best: inset 0 0 0 1px rgb(255 210 122 / 60%);
     --cloud: rgb(255 255 255 / 80%);
     --cloud-shade: rgb(255 255 255 / 40%);
     --cloud-sway-from: -14px;

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from . import assets, cards, complexes, floorplan, korea, learn, mapflow, plan, scope, today
+from . import assets, cards, complexes, floorplan, icons, korea, learn, mapflow, plan, scope, today
 from . import registry as reg
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
@@ -62,7 +62,8 @@ templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky=today.sky_phase,
                              EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)",
-                             heating_of=scope.heating_from_kapt, korea=korea)
+                             heating_of=scope.heating_from_kapt, korea=korea,
+                             ICONS=icons.ICONS)
 engine = Engine()
 def _point(code: str):
     c = complexes.get(code)
@@ -469,6 +470,23 @@ def _preview(request: Request) -> dict:
     return out
 
 
+def _compare(t: dict | None) -> dict | None:
+    """Why that hour: fine dust and temperature now beside the recommended hour (the window card)."""
+    if not t or not t.get("best"):
+        return None
+    b = t["best"]
+
+    def side(title: str, pm, temp: int, other: int) -> dict:
+        word = "따뜻" if temp > other else "쌀쌀" if temp < other else ""
+        return dict(title=title, pm="–" if pm is None else pm, grade=mapflow.grade(pm)[0],
+                    pm_word="" if pm is None else today.pm_band(pm)[0], temp=temp, temp_word=word,
+                    tone="warm" if temp >= other else "cool")
+
+    now_is_best = bool(t["hourly"]) and t["hourly"][0]["best"]
+    return dict(single=now_is_best, now=side("지금 열면", t.get("pm"), t["temp"], b["temp"]),
+                best=side("지금" if now_is_best else f"{b['day']} {b['hour']}시", b["pm"], b["temp"], t["temp"]))
+
+
 def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dict | None = None,
            preview: dict | None = None) -> dict:
     """Context for partials/today.html. A picked complex sets the location; the era sets the cold-corner range.
@@ -495,9 +513,10 @@ def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dic
     win = None
     if answers and t and t.get("best"):  # which windows to open at the airing hour (webapp/plan.py)
         win = plan.advice(answers, t["best"])
+    compare = _compare(t)
     pin = korea.point(lat, lon)
     flow = mapflow.view(pin, t.get("sky"), t.get("pm")) if t else None
-    return dict(t=t, place=place, pin=pin, flow=flow, scope=scope, loading=not known, win=win)
+    return dict(t=t, place=place, pin=pin, flow=flow, compare=compare, scope=scope, loading=not known, win=win)
 
 
 @app.get("/today/strip", response_class=HTMLResponse)

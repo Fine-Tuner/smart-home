@@ -1847,39 +1847,88 @@
     padding-left: var(--space-3);
   }
 
-  /* hourly strip: hour, a dot coloured by the air, temperature; the best hour sits in a lighter pill */
-  .hours {
+  /* the window card: now beside the recommended hour; the recommended card is lit, now is dimmed */
+  .compare {
     display: grid;
-    grid-auto-columns: minmax(3rem, 1fr);
-    grid-auto-flow: column;
-    margin: var(--space-4) calc(var(--space-3) * -1) 0;
-    padding: 0;
-    overflow-x: auto;
-    list-style: none;
-    scrollbar-width: none;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
   }
 
-  .hours__item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) 0;
-    border-radius: var(--radius-pill);
+  .compare--single {
+    grid-template-columns: 1fr;
+  }
+
+  .compare__card {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--glass);
+    opacity: var(--opacity-dim);
+  }
+
+  .compare__card--best {
+    background: var(--glass-hover);
+    box-shadow: var(--shadow-best);
+    opacity: 1;
+  }
+
+  .compare__title {
+    margin-bottom: var(--space-2);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
+  }
+
+  .compare__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+  }
+
+  .compare__value {
+    font-family: var(--font-family-display);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-light);
     font-variant-numeric: tabular-nums;
   }
 
-  .hours__item--best {
-    background: var(--glass-hover);
-    box-shadow: var(--shadow-glass-inset);
+  /* hand-drawn pixel icons (webapp/icons.py): one cell = one CSS pixel */
+  .icon-px {
+    flex: none;
+    shape-rendering: crispedges;
   }
 
-  .hours__dot {
-    width: var(--space-3);
-    height: var(--space-3);
-    border-radius: var(--radius-pill);
+  .icon-px__line {
+    fill: var(--on-sky);
+  }
+
+  .icon-px--good .icon-px__fill {
+    fill: var(--dust-good);
+  }
+
+  .icon-px--ok .icon-px__fill {
+    fill: var(--dust-ok);
+  }
+
+  .icon-px--bad .icon-px__fill {
+    fill: var(--dust-bad);
+  }
+
+  .icon-px--vbad .icon-px__fill {
+    fill: var(--dust-vbad);
+  }
+
+  .icon-px--worst .icon-px__fill {
+    fill: var(--dust-worst);
+  }
+
+  .icon-px--warm .icon-px__fill {
+    fill: var(--temp-warm);
+  }
+
+  .icon-px--cool .icon-px__fill {
+    fill: var(--temp-cool);
   }
 
   .level--good {

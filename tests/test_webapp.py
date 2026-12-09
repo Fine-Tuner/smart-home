@@ -426,3 +426,14 @@ def test_sky_and_map_flow():
     assert counts == sorted(counts) and len(set(counts)) == 4  # every grade its own number of specks
     assert mapflow.view((50, 110), {"kind": "cloud", "text": "흐림"}, 30)["clouds"]
     assert mapflow.view((50, 110), {"kind": "snow", "text": "눈"}, 30)["fall"] == "snow"
+
+
+def test_window_compare_and_icons():
+    from webapp import icons
+    assert icons.ICONS["dust"]["w"] == 16 and icons.ICONS["temp"]["h"] == 18 and icons.ICONS["dust"]["fill"]
+    t = {"pm": 28, "temp": 5, "hourly": [{"best": False}], "best": {"day": "내일", "hour": 15, "pm": 12, "temp": 7}}
+    c = main._compare(t)
+    assert c["now"]["grade"] == "ok" and c["now"]["temp_word"] == "쌀쌀" and c["now"]["tone"] == "cool"
+    assert c["best"]["title"] == "내일 15시" and c["best"]["pm_word"] == "좋음" and c["best"]["temp_word"] == "따뜻"
+    assert main._compare(t | {"hourly": [{"best": True}]})["single"]
+
