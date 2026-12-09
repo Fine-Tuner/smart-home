@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import tip_row %}
+{% from "macros.html" import tip_groups %}
 {% block title %}오늘 · 우리 집 겨울 가이드{% endblock %}
 {% block tab %}today{% endblock %}
 {% block main %}
@@ -14,9 +14,8 @@
     {% if run and tips %}
       <section class="section today__tips" aria-labelledby="today-tips">
         <h2 id="today-tips" class="section__title">이번 겨울, 이것부터</h2>
-        <ul class="list" role="list">
-          {% for t in tips %}{{ tip_row(t, "/runs/" ~ run.id) }}{% endfor %}
-        </ul>
+        {{ tip_groups(tips, "/runs/" ~ run.id) }}
+        <p class="footnote">우리 집 조건으로 계산한 값이에요. 난방 요금에는 온수·기본료도 들어 있어서 요금은 이보다 적게 바뀌어요.</p>
       </section>
     {% elif run %}
       <a class="promo" href="/runs/{{ run.id }}">
@@ -31,6 +30,6 @@
     {% endif %}
 
     {# when the forecast was fetched: small, at the very end (today.js updates it when the strip arrives) #}
-    <p class="footnote today__forecast" data-forecast>{{ strip.t.fetched ~ " 예보" ~ (" · 업데이트가 늦어지고 있어요" if strip.t.stale else "") if strip.t else "" }}</p>
+    <p class="footnote today__forecast" data-forecast>{{ "날씨·미세먼지 " ~ strip.t.fetched ~ " 업데이트" ~ (" · 업데이트가 늦어지고 있어요" if strip.t.stale else "") if strip.t else "" }}</p>
   </div>
 {% endblock %}

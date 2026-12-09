@@ -326,7 +326,8 @@ def my_home(request: Request):
 def today_page(request: Request):
     """"오늘" tab: today's outside for the last result's complex and era (default location otherwise)."""
     run = _last_run(request)
-    tips = _tips(_heat_ctx(run) | _air_ctx(run)) if run else []
+    # the home's list keeps only clear calls; a trade-off that isn't clear stays on the result page
+    tips = [t for t in _tips(_heat_ctx(run) | _air_ctx(run)) if t.get("home", True)] if run else []
     preview = _preview(request)
     strip = (_strip(run.answers.get("complex", ""), run.answers.get("era", ""), fetch=False, answers=run.answers,
                     preview=preview) if run else _strip(fetch=False, preview=preview))

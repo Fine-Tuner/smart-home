@@ -1837,36 +1837,48 @@
     padding-left: var(--space-3);
   }
 
-  /* "이번 겨울" rows: the action as a small pill after the thing; on = blue, open = green, lower/off = grey */
-  .tip__badge {
-    display: inline-block;
-    margin-left: var(--space-2);
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--glass-hover);
+  /* "이번 겨울" groups: why the rows below are there (saving heat / cleaner air) */
+  .tip-group {
+    margin-bottom: calc(var(--space-3) * -1);
+    padding-inline: var(--space-5);
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
-    vertical-align: middle;
-    white-space: nowrap;
   }
 
-  .tip__badge--on {
-    background: var(--badge-on);
-    color: var(--sky-ink);
+  /* "이번 겨울" rows: the action, then one line per result; ▼ good in green, ▲ the cost in amber */
+
+  /* hanging indent: a wrapped line starts under the words, not under the arrow */
+  .tip__effect {
+    position: relative;
+    margin-top: var(--space-1);
+    padding-left: var(--space-5);
+    font-size: var(--font-size-sm);
   }
 
-  .tip__badge--open {
-    background: var(--badge-open);
-    color: var(--sky-ink);
+  .tip__effect b {
+    font-weight: var(--font-weight-bold);
   }
 
-  .tip__chip {
-    align-self: flex-start;
-    margin-top: var(--space-2);
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--glass-hover);
+  .tip__arrow {
+    position: absolute;
+    left: 0;
+    font-size: var(--font-size-xs);
+  }
+
+  .tip__effect--down .tip__arrow,
+  .tip__effect--down b {
+    color: var(--effect-good);
+  }
+
+  .tip__effect--up .tip__arrow,
+  .tip__effect--up b {
+    color: var(--effect-cost);
+  }
+
+  /* a note under a result, lined up with its words (past the arrow) */
+  .tip__note {
+    padding-left: var(--space-5);
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);
   }

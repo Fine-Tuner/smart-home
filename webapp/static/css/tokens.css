@@ -242,8 +242,8 @@
     --dust-worst: #000;
     --chart-best: rgb(255 210 122 / 18%); /* the 24-hour sheet: the window hour's column */
     --chart-line: 2;
-    --badge-on: var(--dust-good); /* tip badges: 켜기 */
-    --badge-open: var(--dust-ok); /* 열기 */
+    --effect-good: var(--dust-ok); /* "이번 겨울" rows: ▼ what gets better */
+    --effect-cost: var(--temp-warm); /* ▲ what it costs */
     --temp-warm: #ffb36b;
     --temp-cool: #8fb8ff;
     --opacity-dim: 0.7; /* the window card: "now" beside the lit recommended hour */

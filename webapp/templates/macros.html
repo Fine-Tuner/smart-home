@@ -261,16 +261,19 @@
 {%- endmacro %}
 
 {% macro tip_row(t, base="") -%}
-  {#- the thing, the action as a badge (↓ lower · 켜기 on · 끄기 off · 열기 open), one plain outcome, one number -#}
+  {#- an action, then what it does, one line per result: ▼ what amount (green) · ▲ what amount (the cost, amber) -#}
   <li>
     <a class="row row--pixel tip" href="{{ base ~ t.href }}">
       {%- set scene = PIXEL_FOR.get(t.href, "") %}{% if scene %}{{ pixel(scene) }}{% endif %}
       <span class="row__main">
-        <span class="row__title">{{ t.obj or t.title }}{% if t.badge %} <span class="tip__badge tip__badge--{{ t.mode }}">{{ "↓ " if t.mode == "down" }}{{ t.badge }}</span>{% endif %}</span>
-        {%- if t.outcome %}<span class="row__sub">{{ t.outcome }}</span>{% endif %}
-        {%- if t.chip %}<span class="tip__chip">{{ t.chip }}</span>{% endif %}
+        <span class="row__title">{{ t.title }}</span>
+        {%- for e in t.effects or [] %}
+          <span class="tip__effect tip__effect--{{ e.way }}"><span class="tip__arrow" aria-hidden="true">{{ "▼" if e.way == "down" else "▲" }}</span>
+            {%- if e.way == "down" %}{{ e.what }} <b>{{ e.amount }}</b>{{ " 줄어요" if "%" in e.amount }}{% else %}대신 {{ e.what }} <b>{{ e.amount }}</b> 더 써요{% endif %}
+            </span>
+          {%- if e.note %}<span class="tip__note">{{ e.note }}</span>{% endif %}
+        {%- endfor %}
       </span>
-      {%- if t.value %}<span class="row__value row__value--{{ t.tier }}">{{ t.value }}</span>{% endif %}
     </a>
   </li>
 {%- endmacro %}
@@ -354,4 +357,15 @@
   <svg class="icon-px icon-px--{{ tone }}" viewBox="0 0 {{ i.w }} {{ i.h }}" width="{{ i.w }}" height="{{ i.h }}" aria-hidden="true">
     {% if i.line %}<path class="icon-px__line" d="{{ i.line }}" />{% endif %}<path class="icon-px__fill" d="{{ i.fill }}" />{% if i.soft %}<path class="icon-px__fill icon-px__fill--soft" d="{{ i.soft }}" />{% endif %}
   </svg>
+{%- endmacro %}
+
+{# ---- "이번 겨울" rows grouped by why: saving heat first, then cleaner air (which may cost some heat) ---- #}
+{% macro tip_groups(tips, base="") -%}
+  {% for kind, label in (("heat", "난방 아끼기"), ("air", "공기 맑게")) %}
+    {% set rows = tips | selectattr("kind", "eq", kind) | list %}
+    {% if rows %}
+      <p class="tip-group">{{ label }}</p>
+      <ul class="list" role="list">{% for t in rows %}{{ tip_row(t, base) }}{% endfor %}</ul>
+    {% endif %}
+  {% endfor %}
 {%- endmacro %}
