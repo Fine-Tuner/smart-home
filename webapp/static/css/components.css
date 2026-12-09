@@ -1837,15 +1837,6 @@
     padding-left: var(--space-3);
   }
 
-  /* "이번 겨울" groups: why the rows below are there (saving heat / cleaner air) */
-  .tip-group {
-    margin-bottom: calc(var(--space-3) * -1);
-    padding-inline: var(--space-5);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-  }
-
   /* "이번 겨울" rows: the action, then one line per result; ▼ good in green, ▲ the cost in amber */
 
   /* hanging indent: a wrapped line starts under the words, not under the arrow */
