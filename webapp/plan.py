@@ -267,11 +267,23 @@ def _hour(hour: dict | None) -> tuple[float, float, float | None]:
     return 22.0 - t_out, u10, (hour.get("wind_dir") if hour else None)
 
 
+def _why(hour: dict) -> str:
+    """Why that hour (today.advice picks the warmest daytime hour with PM2.5 at or under 35, else the cleanest)."""
+    return "낮 중 가장 따뜻하고 미세먼지가 낮은 때" if hour.get("ok", True) else "미세먼지가 가장 낮은 때"
+
+
+def _wind(u10: float, wd: float | None) -> dict:
+    """The wind in plain words: where from, how strong (calm under 1.5 m/s, where the direction stops mattering)."""
+    strength = "잔잔한" if u10 < CALM else "약한" if u10 < 4 else "보통" if u10 < 8 else "센"
+    return dict(speed=round(u10, 1), dir_ko=compass_ko(wd) if wd is not None else "", strength=strength)
+
+
 def _when(out: dict, hour: dict | None, u10: float, wd: float | None) -> None:
     if hour:
         out["when"] = f"{hour.get('day', '오늘')} {hour['hour']}시"
+        out["why"] = _why(hour)
         if hour.get("wind") is not None:
-            out["wind"] = dict(speed=round(u10, 1), dir_ko=compass_ko(wd) if wd is not None else "")
+            out["wind"] = _wind(u10, wd)
 
 
 def advice_floor(a: dict, fp, hour: dict | None) -> dict:
@@ -319,7 +331,8 @@ def advice_floor(a: dict, fp, hour: dict | None) -> dict:
         out["rows"].append(dict(name=label(best_pair), sub="다른 벽 창 같이 열기", value=_span(best), best=True))
         out["rows"].append(dict(name=by[lead]["label"], sub="한쪽만 열기", value=_span(single), best=False))
         if len(sel) > 2:
-            out["rows"].append(dict(name="고른 창 모두", sub=f"{len(sel)}개, 방문도 열고", value=_span(run(sel)[0]),
+            out["rows"].append(dict(name=" · ".join(by[i]["label"].removesuffix(" 창") for i in sel) + " 창 모두",
+                                    sub="방문도 열고", value=_span(run(sel)[0]),
                                     best=False))
         calm = u10 < CALM
         strong = max(abs(v) for v in q.values()) > 0.15 * vol  # a real through-flow, not a whisper
@@ -383,8 +396,9 @@ def advice_schematic(a: dict, hour: dict | None) -> dict:
     out = dict(when=None, wind=None, empty=not sel, rows=[], pick=[], note="", in_side=None)
     if hour:
         out["when"] = f"{hour.get('day', '오늘')} {hour['hour']}시"
+        out["why"] = _why(hour)
         if hour.get("wind") is not None:
-            out["wind"] = dict(speed=round(u10, 1), dir_ko=compass_ko(wd) if wd is not None else "")
+            out["wind"] = _wind(u10, wd)
     if not sel:
         out["drawing"] = drawing(a, [], None, wd)
         return out
@@ -403,7 +417,8 @@ def advice_schematic(a: dict, hour: dict | None) -> dict:
         single = opt([lead_f])
         out["rows"].append(dict(name=_names([lead_f]), sub="한쪽만 열기", value=_span(single), best=False))
         if len(sel) > 2:
-            out["rows"].append(dict(name="고른 창 모두", sub=f"{len(sel)}개, 방문도 열고", value=_span(opt(sel)), best=False))
+            out["rows"].append(dict(name=f"{_names(sel).removesuffix(' 창')} 창 모두", sub="방문도 열고", value=_span(opt(sel)),
+                                    best=False))
         if calm:
             why = "바람이 약해서 안팎 온도 차로 공기가 바뀌어요."
         elif side_in:
@@ -518,8 +533,12 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
                                   flat=not nx, lo=span[0] + 1, hi=span[1] - 1, q=abs(q), out=outside))
             links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
     # one line: the rooms the open windows barely reach (their doors matter), or that every room changes
-    stale = [r["name"] for r in rooms if r["old"][k5] >= 0.7]
-    summary = (f"{_topic(stale)} 방문을 열어야 공기가 바뀌어요" if stale else "모든 방 공기가 바뀌어요")
+    stale = [r for r in rooms if r["old"][k5] >= 0.7]
+    summary = "모든 방 공기가 바뀌어요"
+    if stale:
+        summary = f"{_topic([r['name'] for r in stale])} 공기가 늦게 바뀌어요"
+        if any(r["shut"] for r in stale):  # only then is the door the lever
+            summary += " · 방문을 열어 두면 빨라져요"
     from . import chevrons
 
     return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links,

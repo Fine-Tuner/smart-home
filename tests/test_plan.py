@@ -120,6 +120,8 @@ def test_plan_page_saves_windows_without_recomputing(tmp_path, monkeypatch):
     # the card reads first; fixing the home's windows is a sheet with its own form ("다시 계산")
     assert 'href="#plan-edit"' in page and 'id="plan-edit"' in page and "다시 계산" in page
     assert "기본 모양으로 그렸어요" in page and "분이면 집 공기가 한 번 바뀌어요" in page and "저장하고 다시 보기" not in page
+    assert "가장 따뜻하고 미세먼지가 낮은 때" in page or "미세먼지가 가장 낮은 때" in page  # why that hour
+    assert "베이" not in page.split('id="plan-edit"')[1].split("</form>")[0]  # plain words in the sheet
     r = client.post(f"/runs/{run_id}/plan", data={"win": ["living", "kitchen"], "facing": "E", "bays": "3",
                                                    "master": ""}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("?tab=trade#plan")

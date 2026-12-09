@@ -236,6 +236,7 @@
 
     /* today map: fine dust grades (PM2.5 ≤35 green, ≤50 orange, ≤75 red, above black; good = no specks) */
     --glow-top: 0.22; /* the 24-hour sheet: the recommended hour, a light column fading down */
+    --old-air: #ffcf5c; /* airflow view: a room still holding old air, warm yellow */
     --dust-good: #5cc4ff;
     --dust-ok: #2fd47a;
     --dust-bad: #ff9a2e;

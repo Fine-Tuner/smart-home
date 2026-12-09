@@ -2351,7 +2351,7 @@
   }
 
   .airflow__old {
-    fill: var(--sun);
+    fill: var(--old-air);
     pointer-events: none;
   }
 
@@ -2375,7 +2375,7 @@
   }
 
   .airflow__win--open .airflow__glass {
-    stroke: var(--sun);
+    stroke: var(--on-sky);
     stroke-dasharray: none;
   }
 
@@ -2441,6 +2441,13 @@
 
   .plan__form {
     padding: 0 var(--space-5) var(--space-6);
+  }
+
+  /* the one button that saves stays in reach at the sheet's bottom */
+  .plan__save {
+    position: sticky;
+    bottom: var(--space-4);
+    box-shadow: var(--shadow-md);
   }
 
   .plan__sheet-title {

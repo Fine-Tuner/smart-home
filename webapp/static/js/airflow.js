@@ -34,7 +34,7 @@ export const initAirflow = (root) => {
     range.value = String(i);
     clock.textContent = `${Math.round(data.times[i])}분 뒤`;
     data.rooms.forEach((r, k) => {
-      overlays[k].setAttribute("fill-opacity", String((r.old[i] * 0.55).toFixed(3)));
+      overlays[k].setAttribute("fill-opacity", String((r.old[i] * 0.85).toFixed(3))); // warm while the air is old
       // a drawn plan shows how much air changed, to 10%; on a stand-in shape the tint alone says it
       if (data.own) pct[k].textContent = `${Math.round((1 - r.old[i]) * 10) * 10}%`;
     });
@@ -65,7 +65,7 @@ export const initAirflow = (root) => {
       overlays.push(
         el(
           "rect",
-          { x: r.x, y: r.y, width: r.w, height: r.h, class: "airflow__old", "fill-opacity": 0.55 },
+          { x: r.x, y: r.y, width: r.w, height: r.h, class: "airflow__old", "fill-opacity": 0.85 },
           g,
         ),
       );
