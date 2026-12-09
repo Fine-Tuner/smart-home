@@ -29,5 +29,8 @@
         <a class="button button--primary promo__button" href="/start">우리 집으로 계산하기</a>
       </section>
     {% endif %}
+
+    {# when the forecast was fetched: small, at the very end (today.js updates it when the strip arrives) #}
+    <p class="footnote today__forecast" data-forecast>{{ strip.t.fetched ~ " 예보" ~ (" · 업데이트가 늦어지고 있어요" if strip.t.stale else "") if strip.t else "" }}</p>
   </div>
 {% endblock %}

@@ -302,7 +302,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     # Weather (today tab only): in place when the forecast is cached, otherwise a same-shape placeholder JS fills.
     monkeypatch.setattr(main.today, "peek", lambda *_: (True, _raw()))
     html = client.get("/today").text
-    assert "data-loading" not in html and "밤 최저" in html and "today__headline" in html
+    assert "data-loading" not in html and "까지 추워져서" in html and "today__headline" in html
     # dot-art slots: the window, the humidifier and the fine dust scene that matches today's reading
     assert 'data-pixel="win"' in html and 'data-pixel="humid"' in html and 'data-pixel="dust-' not in html
     assert "미세먼지 · 앞으로 24시간" not in html  # the 24 hours moved into the window card's sheet
@@ -310,7 +310,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(main.today, "peek", lambda *_: (False, None))
     html = client.get("/today").text
     assert "data-loading" in html and "불러오는 중" in html
-    assert "밤 최저" in client.get("/today/strip", params={"complex": code, "era": "2009"}).text
+    assert "까지 추워져서" in client.get("/today/strip", params={"complex": code, "era": "2009"}).text
     assert client.get("/learn/nothing").status_code == 404
     for _ in range(100):  # the reference run behind the knowledge pages
         if "ppm" in (home := client.get("/").text):  # the reference numbers under the topic rows

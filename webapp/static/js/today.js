@@ -38,6 +38,9 @@ for (const slot of document.querySelectorAll("[data-today][data-loading]")) {
       const details = slot.querySelector("details");
       if (details) details.open = open; // keep it as the reader left it
       delete slot.dataset.loading;
+      const time = slot.querySelector("[data-forecast-time]")?.dataset.forecastTime;
+      const foot = document.querySelector("[data-forecast]");
+      if (time && foot) foot.textContent = time; // the forecast time sits at the page's end
       initPixels(slot);
       loadRegions(slot);
     })
