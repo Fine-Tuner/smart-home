@@ -361,10 +361,12 @@
 
 {# ---- "이번 겨울" rows grouped by why: saving heat first, then cleaner air (which may cost some heat) ---- #}
 {% macro tip_groups(tips, base="") -%}
+  {#- the group names only help when both kinds are there; with one kind the section title says enough -#}
+  {% set both = (tips | map(attribute="kind") | unique | list | length) > 1 %}
   {% for kind, label in (("heat", "난방 아끼기"), ("air", "공기 맑게")) %}
     {% set rows = tips | selectattr("kind", "eq", kind) | list %}
     {% if rows %}
-      <p class="tip-group">{{ label }}</p>
+      {% if both %}<p class="tip-group">{{ label }}</p>{% endif %}
       <ul class="list" role="list">{% for t in rows %}{{ tip_row(t, base) }}{% endfor %}</ul>
     {% endif %}
   {% endfor %}
