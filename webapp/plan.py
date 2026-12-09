@@ -345,6 +345,7 @@ def advice_floor(a: dict, fp, hour: dict | None) -> dict:
         out["headline"] = f"{label(pick)}을 여세요"
     out["pick"] = pick
     out["minutes"] = _span(best)
+    out["open_min"] = max(1, round(best["p95"]))  # the top of the range: long enough in most homes
     out["drawing"] = drawing_floor(a, fp, flows, tuple(pick), wd)
     return out
 
@@ -425,6 +426,7 @@ def advice_schematic(a: dict, hour: dict | None) -> dict:
         out["headline"] = f"{_names(pick)}을 여세요"
     out["pick"] = pick
     out["minutes"] = _span(best)
+    out["open_min"] = max(1, round(best["p95"]))  # the top of the range: long enough in most homes
     out["drawing"] = drawing(a, sel, flows, wd)
     return out
 

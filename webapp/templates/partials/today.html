@@ -1,5 +1,5 @@
 {# Today: the sky's own screen. Place and temperature, one decision with its hours, then the air and the humidity limit. #}
-{% from "macros.html" import pm_chart, pixel %}
+{% from "macros.html" import pm_chart, pixel, plan_mini %}
 <section class="today{% if loading %} today--loading{% endif %}" aria-labelledby="today-title"{% if loading %} aria-busy="true"{% endif %}>
   {% if loading %}
     {# Same shape as the loaded screen, so filling it in moves nothing below it. #}
@@ -23,20 +23,23 @@
 
     <div class="glass">
       <p class="glass__label">창문 열기</p>
+      {% set mins = win.open_min if win and win.open_min else none %}
+      {% set drawn = run and win and win.drawing and not win.empty %}
       <div class="glass__head">
       {% if t.best and t.best.ok %}
-        <h2 id="today-title" class="today__headline">창문은 {{ t.best.day }} {{ t.best.hour }}시에 10분 여세요</h2>
+        <h2 id="today-title" class="today__headline">창문은 {{ t.best.day }} {{ t.best.hour }}시에{% if mins %} 딱 {{ mins }}분만{% else %} 10분{% endif %} 여세요</h2>
       {% elif t.best %}
-        <h2 id="today-title" class="today__headline">오늘은 {{ t.best.hour }}시에 잠깐만 여세요</h2>
+        <h2 id="today-title" class="today__headline">오늘은 {{ t.best.hour }}시에 {{ "딱 " ~ mins ~ "분만" if mins else "잠깐만" }} 여세요</h2>
       {% else %}
         <h2 id="today-title" class="today__headline">시간별 예보가 없어요</h2>
       {% endif %}
-      {{ pixel("win", "wide") }}
-      </div>
-      {% if win and win.headline %}
-        {# which windows, from the home's drawing (webapp/plan.py); the run page has the picture #}
-        <p class="glass__sub today__windows">{{ win.headline }} · 공기가 한 번 바뀌는 데 <span class="today__minutes">{{ win.minutes }}</span>{% if run %} · <a href="/runs/{{ run.id }}?tab=trade#plan">우리 집 창 보기</a>{% endif %}</p>
+      {% if drawn %}
+        {# the home's drawing with the windows to open; it opens the full airflow view on the run page #}
+        <a class="today__plan" href="/runs/{{ run.id }}?tab=trade#plan" aria-label="{{ win.headline }} · 우리 집 바람길 보기">{{ plan_mini(win.drawing, win.pick) }}</a>
+      {% else %}
+        {{ pixel("win", "wide") }}
       {% endif %}
+      </div>
       {% if t.hourly %}
         <ol class="hours" role="list">
           {% for x in t.hourly[:12] %}

@@ -293,3 +293,29 @@
     {%- endfor %}
   </svg>
 {%- endmacro %}
+
+{# ---- today: the home's drawing, small; the windows to open in sun yellow, white dots running from the window the
+   wind comes in to the one it leaves by (one dot = the pixel scenes' dot). Cropped to the home itself. ---- #}
+{% macro plan_mini(d, pick) -%}
+  {% set b = d.box %}
+  {% set picked = d.windows | selectattr("id", "in", pick) | list %}
+  {% set ins = picked | selectattr("arrow") | selectattr("arrow.dir", "eq", "in") | list %}
+  {% set outs = picked | selectattr("arrow") | selectattr("arrow.dir", "eq", "out") | list %}
+  <svg class="plan__svg plan__svg--mini" viewBox="{{ b.x - 5 }} {{ b.y - 5 }} {{ b.w + 10 }} {{ b.h + 10 }}" aria-hidden="true">
+    {% if not d.walls %}<rect class="plan__box" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="1" />{% endif %}
+    {%- for r in d.rooms %}
+      <rect class="plan__room{% if r.kind == 'balcony' %} plan__room--balcony{% endif %}" x="{{ r.x }}" y="{{ r.y }}" width="{{ r.w }}" height="{{ r.h }}" />
+    {%- endfor %}
+    {%- for wl in d.walls or [] %}
+      <line class="plan__wall" x1="{{ wl.x1 }}" y1="{{ wl.y1 }}" x2="{{ wl.x2 }}" y2="{{ wl.y2 }}" stroke-width="1" stroke-linecap="square" />
+    {%- endfor %}
+    {%- if ins and outs %}
+      {% set a, z = ins[0], outs[0] %}
+      <line class="plan__stream" x1="{{ (a.x1 + a.x2) / 2 }}" y1="{{ (a.y1 + a.y2) / 2 }}" x2="{{ (z.x1 + z.x2) / 2 }}" y2="{{ (z.y1 + z.y2) / 2 }}"
+        stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0 6" />
+    {%- endif %}
+    {%- for w in d.windows %}
+      <line class="plan__glass{% if w.id in pick %} plan__glass--pick{% endif %}" x1="{{ w.x1 }}" y1="{{ w.y1 }}" x2="{{ w.x2 }}" y2="{{ w.y2 }}" stroke-width="{{ 3.2 if w.id in pick else 1.4 }}" stroke-linecap="round" />
+    {%- endfor %}
+  </svg>
+{%- endmacro %}

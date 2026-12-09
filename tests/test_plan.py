@@ -53,6 +53,11 @@ def test_advice_picks_a_front_back_pair_and_says_where_the_wind_enters():
     assert best["best"] and int(best["value"].split("–")[0]) < int(single["value"].split("–")[0])
     arrows = {w["id"]: w["arrow"]["dir"] for w in v["drawing"]["windows"] if w["arrow"]}
     assert arrows == {"kitchen": "in", "living": "out"}
+    assert v["open_min"] == int(v["minutes"].removesuffix("분").split("–")[-1])  # today's "딱 N분만": the top of the range
+    from webapp.main import templates  # today's card: the drawing in place of the window scene, dots kitchen → living
+    html = templates.env.from_string('{% from "macros.html" import plan_mini %}{{ plan_mini(d, p) }}').render(
+        d=v["drawing"], p=v["pick"])
+    assert html.count("plan__glass--pick") == 2 and "plan__stream" in html
     calm = plan.advice(a, WINTER | {"wind": 0.8, "wind_dir": 0.0})
     assert calm["in_side"] is None and "온도 차" in calm["note"]
     along = plan.advice(a, WINTER | {"wind": 4.0, "wind_dir": 90.0})

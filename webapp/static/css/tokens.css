@@ -156,6 +156,8 @@
     /* ---- motion ---- */
     --duration-fast: 120ms;
     --duration-normal: 200ms;
+    --duration-stream: 900ms; /* today's plan: dots move one gap per cycle */
+    --stream-gap: -6; /* = the dot spacing in plan_mini (stroke-dasharray 0 6), negative = toward the far end */
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
     /* ---- layout ---- */

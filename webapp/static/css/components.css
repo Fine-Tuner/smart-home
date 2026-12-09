@@ -1952,12 +1952,39 @@
     font-weight: var(--font-weight-bold);
   }
 
-  .today__windows a {
-    color: inherit;
+  /* today's window card: the home's drawing in place of the window scene, a way into the full airflow view */
+  .today__plan {
+    display: block;
+    flex: none;
+    width: 8.5rem;
+    border-radius: var(--radius-sm);
   }
 
-  .today__minutes {
-    white-space: nowrap;
+  .plan__svg--mini {
+    margin-top: 0;
+  }
+
+  .plan__glass--pick {
+    stroke: var(--sun);
+    stroke-dasharray: none;
+  }
+
+  /* the dots move one gap per step, in from the windward window and out the other */
+  .plan__stream {
+    stroke: var(--on-sky);
+    animation: plan-stream var(--duration-stream) linear infinite;
+  }
+
+  @keyframes plan-stream {
+    to {
+      stroke-dashoffset: var(--stream-gap);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plan__stream {
+      animation: none;
+    }
   }
 
   /* ---- plan editor (plan_edit.html, plan_edit.js); SVG units are millimetres, sizes come from the script ---- */
