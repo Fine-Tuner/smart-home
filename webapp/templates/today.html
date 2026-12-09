@@ -12,7 +12,7 @@
     </div>
 
     {% if run and tips %}
-      <section class="section" aria-labelledby="today-tips">
+      <section class="section today__tips" aria-labelledby="today-tips">
         <h2 id="today-tips" class="section__title">이번 겨울, 이것부터</h2>
         <ul class="list" role="list">
           {% for t in tips %}{{ tip_row(t, "/runs/" ~ run.id) }}{% endfor %}

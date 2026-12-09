@@ -320,7 +320,7 @@ def heat_cards(out: dict, answers: dict | None = None) -> dict:
         premise = (top[0] == "windows" and out["home"]["year"] == 1990  # docs/seoul-dh-results.md D2a
                    and c["windows"].get("start") != "balcony")
         tips.append(dict(kind="heat", href=f"#{top[0]}", title="창 교체" if premise else top[1],
-                         detail="겨울 난방 · 원래 창일 때" if premise else "겨울 난방",
+                         detail="겨울 난방 · 원래 창일 때" if premise else "겨울 난방", what="난방",
                          value=f"{n0(top[2]['median'])}%", tier=tier(top[2]["median"])))
     return dict(cards=cards, compare=compare, ranking=rank_rows, vent=vent, n=out["n"], n_low=out["n_low_base"],
                 tips=tips, bill=scope.bill_note(ans),
@@ -362,7 +362,7 @@ def air_cards(res: dict, answers: dict) -> dict:
                 "under": "문을 열면 1,000 아래로 내려가요."}[vo]
         if door != "open" and vc != "under" and qo["median"] < qc["median"]:
             pct = down(qc["median"], qo["median"])
-            tips.append(dict(kind="air", href="#door", title="잘 때 안방 문 열어 두기", detail="아침 안방 CO₂",
+            tips.append(dict(kind="air", href="#door", title="잘 때 안방 문 열어 두기", detail="아침 안방 CO₂", what="CO₂",
                              value=f"{n0(pct)}%", tier=tier(pct)))
         out.append(dict(
             id="door", title="잘 때 안방 문 닫아도 되나요?", answer=ans, rows=rows,
@@ -394,7 +394,7 @@ def air_cards(res: dict, answers: dict) -> dict:
             pct = down(qv0["median"], qv8["median"])
             tips.append(dict(kind="air", href="#vent-tradeoff", title="자는 동안 환기장치 켜기",
                              detail="아침 안방 CO₂" + (f" · 대신 난방 {signed(heat['median'])}%" if heat else ""),
-                             value=f"{n0(pct)}%", tier=tier(pct)))
+                             what="CO₂", value=f"{n0(pct)}%", tier=tier(pct)))
 
     # C. airing
     rows = []
@@ -444,7 +444,7 @@ def air_cards(res: dict, answers: dict) -> dict:
         if len(grill) > 1 and hood != "always":
             pct = down(grill[0]["q"]["median"], grill[1]["q"]["median"])
             tips.append(dict(kind="air", href="#cooking", title="구이·볶음 때 후드 켜기", detail="요리할 때 거실 미세먼지",
-                             value=f"{n0(pct)}%", tier=tier(pct)))
+                             what="미세먼지", value=f"{n0(pct)}%", tier=tier(pct)))
         elif hood == "always" and mins("grill", "hood_window"):
             tips.append(dict(kind="air", href="#cooking", title="요리 뒤 창 10분 열기",
                              detail=f"미세먼지 높은 시간 {mins('grill', 'hood_always')} → "
@@ -518,7 +518,7 @@ def air_cards(res: dict, answers: dict) -> dict:
         else:
             ans = "가습을 하지 않아도 차가운 모서리에 곰팡이나 결로 위험이 있는 표본이 있어요."
         if safe and humid != "no":
-            tips.append(dict(kind="air", href="#humidity", title=f"가습은 {safe[-1]['name']}",
+            tips.append(dict(kind="air", href="#humidity", title="가습기 켜지 않기" if safe[-1]["name"] == "가습 안 함" else f"가습은 {safe[-1]['name']}",
                              detail="넘으면 모서리·창에 물이 맺혀요"))
         if rows[0]["rh_mid"] < 30:
             ans += f" 가습을 안 하면 안방 평균 습도는 약 {rows[0]['rh']}로 건조한 편이에요."

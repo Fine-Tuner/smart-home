@@ -1833,7 +1833,7 @@
   }
 
   .row--pixel {
-    gap: var(--space-3);
+    gap: var(--space-5);
     padding-left: var(--space-3);
   }
 
@@ -1897,6 +1897,21 @@
 
   .today__forecast {
     text-align: center;
+  }
+
+  /* the forecast time sits just above the footer links, not a screen away */
+  :root:has(.today__forecast) .page {
+    padding-bottom: var(--space-3);
+  }
+
+  :root:has(.today__forecast) .site-footer {
+    margin-top: 0;
+    padding-top: var(--space-2);
+  }
+
+  /* this winter's list starts a new part of the page: more room above it than between the cards */
+  .today__tips {
+    margin-top: var(--space-5);
   }
 
   /* humidity: the steam scene beside how high to go tonight */

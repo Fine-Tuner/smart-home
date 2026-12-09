@@ -261,7 +261,7 @@
 {%- endmacro %}
 
 {% macro tip_row(t, base="") -%}
-  {{ row(base ~ t.href, t.title, t.detail, t.value, t.tier, "줄어요" if t.value else "", scene=PIXEL_FOR.get(t.href, "")) }}
+  {{ row(base ~ t.href, t.title, t.detail, t.value, t.tier, ((t.what ~ " ") if t.what else "") ~ "줄어요" if t.value else "", scene=PIXEL_FOR.get(t.href, "")) }}
 {%- endmacro %}
 
 {% macro card_sheet(kind, c) -%}
