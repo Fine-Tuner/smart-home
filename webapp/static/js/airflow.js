@@ -36,7 +36,8 @@ export const initAirflow = (root) => {
     data.rooms.forEach((r, k) => {
       // three steps read at a glance: still old (strong), about half changed (light), changed (none)
       const old = r.old[i];
-      overlays[k].setAttribute("fill-opacity", old >= 0.6 ? "0.85" : old >= 0.25 ? "0.35" : "0");
+      const step = old >= 0.6 ? "still" : old >= 0.25 ? "half" : "done";
+      overlays[k].setAttribute("class", `airflow__old airflow__old--${step}`);
       // a drawn plan shows how much air changed, to 10%; on a stand-in shape the tint alone says it
       if (data.own) pct[k].textContent = `${Math.round((1 - r.old[i]) * 10) * 10}%`;
     });
@@ -67,7 +68,7 @@ export const initAirflow = (root) => {
       overlays.push(
         el(
           "rect",
-          { x: r.x, y: r.y, width: r.w, height: r.h, class: "airflow__old", "fill-opacity": 0.85 },
+          { x: r.x, y: r.y, width: r.w, height: r.h, class: "airflow__old airflow__old--still" },
           g,
         ),
       );
@@ -117,7 +118,7 @@ export const initAirflow = (root) => {
           y1: w.y1,
           x2: w.x2,
           y2: w.y2,
-          class: `plan__wall plan__wall--${w.kind}`,
+          class: "plan__wall", // one wall colour here: core, neighbour and corridor don't matter for airing
           "stroke-width": w.kind === "out" ? 1 : 1.4,
           "stroke-linecap": "square",
         },

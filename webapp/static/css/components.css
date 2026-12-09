@@ -2340,6 +2340,52 @@
     gap: var(--space-3);
   }
 
+  /* the drawing's key: small swatches with words */
+  .airflow__key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .airflow__key span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .airflow__swatch {
+    display: inline-block;
+    width: var(--space-4);
+    height: var(--space-4);
+    border-radius: var(--radius-sm);
+  }
+
+  .airflow__swatch--still {
+    background: var(--old-air);
+  }
+
+  .airflow__swatch--half {
+    background: var(--old-air-half);
+  }
+
+  .airflow__swatch--done {
+    background: var(--glass-hover);
+    box-shadow: var(--shadow-glass-inset);
+  }
+
+  .airflow__swatch--window {
+    height: var(--border-width-strong);
+    background: var(--on-sky);
+  }
+
+  .airflow__chev {
+    color: var(--level-good);
+    font-weight: var(--font-weight-bold);
+  }
+
   /* the slider with its scale: 0분 … end under the track, a tick at the recommended minutes */
   .airflow__track {
     position: relative;
@@ -2391,8 +2437,22 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .airflow__old {
+  /* old air in three solid-ish steps, so each room reads at a glance on any sky */
+  .airflow__old--still {
     fill: var(--old-air);
+    fill-opacity: var(--old-air-strength);
+  }
+
+  .airflow__old--half {
+    fill: var(--old-air-half);
+    fill-opacity: var(--old-air-half-strength);
+  }
+
+  .airflow__old--done {
+    fill-opacity: 0;
+  }
+
+  .airflow__old {
     pointer-events: none;
   }
 

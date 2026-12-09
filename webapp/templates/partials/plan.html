@@ -78,7 +78,16 @@
         </div>
         <span class="airflow__clock" data-af-clock>0분 뒤</span>
       </div>
-      <p class="plan__basis" data-af-hint hidden>꺾쇠는 바람길 · 흰 선은 열린 창 · 진한 노랑은 아직 그대로, 옅은 노랑은 반쯤 바뀐 방<br>그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
+      <div data-af-hint hidden>
+        <p class="airflow__key" aria-label="그림 읽는 법">
+          <span><i class="airflow__swatch airflow__swatch--still"></i>아직 그대로</span>
+          <span><i class="airflow__swatch airflow__swatch--half"></i>반쯤 바뀜</span>
+          <span><i class="airflow__swatch airflow__swatch--done"></i>바뀜</span>
+          <span><b class="airflow__chev" aria-hidden="true">›</b>바람길</span>
+          <span><i class="airflow__swatch airflow__swatch--window"></i>열린 창</span>
+        </p>
+        <p class="plan__basis">그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
+      </div>
       <p class="plan__result" data-af-summary aria-live="polite"></p>
     </div>
 
