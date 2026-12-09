@@ -238,8 +238,7 @@
     --glow-top: 0.22; /* the 24-hour sheet: the recommended hour, a light column fading down */
     --old-air: #ffd27a; /* airflow view: a room still holding old air, warm yellow */
     --old-air-strength: 0.85;
-    --old-air-half: #fff1c4; /* about half changed: pale cream that still reads yellow */
-    --old-air-half-strength: 0.75;
+    --window-open-stroke: 2.8; /* airflow view: an open window, drawing units */
     --dust-good: #5cc4ff;
     --dust-ok: #2fd47a;
     --dust-bad: #ff9a2e;

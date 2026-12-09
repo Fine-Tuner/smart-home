@@ -456,6 +456,7 @@ def advice_schematic(a: dict, hour: dict | None) -> dict:
 
 # ---------------------------------------------------------------- airflow view (room by room, airlab.roomflow)
 SNAPSHOT_MIN = 5.0  # the moment the summary sentence describes
+AIRFLOW_MIN = 30.0  # long enough that the slow rooms' time to 90% changed is usually inside the run
 
 
 def _topic(words: list[str]) -> str:
@@ -495,7 +496,8 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
     volumes, gaps = floorplan.network(fp, shut)
     res = rf.solve(volumes, [rf.Window(i, ops[i]["room"], ops[i]["w"], ops[i]["h"], ops[i]["az"], ops[i]["sr"])
                              for i in open_ids],
-                   [rf.Gap(g["a"], g["b"], g["kind"], g["length"]) for g in gaps], u10, wd, 22.0 - d_t)
+                   [rf.Gap(g["a"], g["b"], g["kind"], g["length"]) for g in gaps], u10, wd, 22.0 - d_t,
+                   minutes=AIRFLOW_MIN)
     d = drawing_floor(a, fp, None, (), wd)
     X, Y = d.pop("to_view")
     room_by = {r["id"]: r for r in d["rooms"]}

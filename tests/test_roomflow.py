@@ -68,7 +68,7 @@ def test_airflow_view_shapes(tmp_path, monkeypatch):
     a = HOME | {"facing": "S", "plan": F.save(F.template("slab84_4bay"))}
     v = plan.airflow_view(a, {"hour": 14, "day": "오늘", "temp": -2.0, "wind": 4.0, "wind_dir": 0.0})
     assert v["own"] and set(v["open"]) == {"w2", "w4"} and v["links"]
-    assert all(len(r["old"]) == len(v["times"]) for r in v["rooms"]) and v["times"][-1] == pytest.approx(15.0)
+    assert all(len(r["old"]) == len(v["times"]) for r in v["rooms"]) and v["times"][-1] == pytest.approx(plan.AIRFLOW_MIN)
     assert v["summary"].endswith(("더 오래 걸려요", "모든 방 공기가 바뀌어요"))  # one plain line, no door advice
     shut = plan.airflow_view(a, None, ["w2", "w4"], {"r2"})
     assert shut["shut"] == ["r2"] and shut["wind"]["guessed"]

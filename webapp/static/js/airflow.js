@@ -29,6 +29,7 @@ export const initAirflow = (root) => {
   let pct = [];
   let started = 0;
   let playing = false;
+  let first = true; // the first load is the recommended windows
 
   const showTime = (i) => {
     range.value = String(i);
@@ -36,7 +37,7 @@ export const initAirflow = (root) => {
     data.rooms.forEach((r, k) => {
       // three steps read at a glance: still old (strong), about half changed (light), changed (none)
       const old = r.old[i];
-      const step = old >= 0.6 ? "still" : old >= 0.25 ? "half" : "done";
+      const step = old >= 0.5 ? "still" : "done"; // yellow = still mostly old air
       overlays[k].setAttribute("class", `airflow__old airflow__old--${step}`);
       // a drawn plan shows how much air changed, to 10%; on a stand-in shape the tint alone says it
       if (data.own) pct[k].textContent = `${Math.round((1 - r.old[i]) * 10) * 10}%`;
@@ -184,7 +185,36 @@ export const initAirflow = (root) => {
       mark.hidden = false;
       if (end - want <= 4) box.querySelector("[data-af-end]").textContent = ""; // no collision at the end
     }
-    summary.textContent = data.summary; // the wind and the stand-in shape are said above the drawing
+    // how long for which rooms: the card's minutes cover the rooms on the wind's way; the rest get their own time
+    const openMin = Number(box.dataset.openMin) || 0;
+    const quick = (r) => r.t90 !== null && r.t90 <= openMin;
+    const names = (rs) =>
+      rs.length <= 3
+        ? rs.map((r) => r.name).join(" · ")
+        : `${rs
+            .slice(0, 3)
+            .map((r) => r.name)
+            .join(" · ")} 등 ${rs.length}곳`;
+    const fast = data.rooms.filter(quick);
+    const slow = data.rooms.filter((r) => !quick(r));
+    if (!slow.length) summary.textContent = "바람길을 따라 모든 방 공기가 바뀌어요";
+    else {
+      const end = data.times[data.times.length - 1];
+      const known = slow.every((r) => r.t90 !== null);
+      const most = Math.max(...slow.map((r) => r.t90 ?? end));
+      const time = known
+        ? `${Math.ceil(most / 5) * 5}분쯤 걸려요`
+        : `${Math.round(end)}분 넘게 걸려요`;
+      const door = slow.some((r) => r.shut) ? " · 방문을 열어 두면 더 빨라요" : "";
+      summary.textContent = `${names(slow)}까지 바꾸려면 ${time}${door}`;
+    }
+    if (first && fast.length && openMin) {
+      // the card's sub line, said for the recommended windows only (taps don't rewrite it)
+      const cover = fast.length <= 3 ? names(fast) : "바람길의 방들";
+      box.closest("[data-plan]").querySelector("[data-af-cover]").textContent =
+        `${openMin}분이면 ${cover} 공기가 바뀌어요`;
+    }
+    first = false;
     showTime(0);
   };
 

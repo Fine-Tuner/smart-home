@@ -2367,15 +2367,6 @@
     background: var(--old-air);
   }
 
-  .airflow__swatch--half {
-    background: var(--old-air-half);
-  }
-
-  .airflow__swatch--done {
-    background: var(--glass-hover);
-    box-shadow: var(--shadow-glass-inset);
-  }
-
   .airflow__swatch--window {
     height: var(--border-width-strong);
     background: var(--on-sky);
@@ -2443,11 +2434,6 @@
     fill-opacity: var(--old-air-strength);
   }
 
-  .airflow__old--half {
-    fill: var(--old-air-half);
-    fill-opacity: var(--old-air-half-strength);
-  }
-
   .airflow__old--done {
     fill-opacity: 0;
   }
@@ -2477,6 +2463,7 @@
 
   .airflow__win--open .airflow__glass {
     stroke: var(--on-sky);
+    stroke-width: var(--window-open-stroke);
     stroke-dasharray: none;
   }
 
