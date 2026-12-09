@@ -1787,6 +1787,11 @@
     gap: var(--space-4);
   }
 
+  /* the window card: the headline sits level with the home's drawing */
+  .glass__head--center {
+    align-items: center;
+  }
+
   /* half-width cards: the scene sits above the number so the number never wraps */
   .glass__head--stack {
     flex-direction: column;

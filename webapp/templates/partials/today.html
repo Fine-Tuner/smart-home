@@ -43,17 +43,15 @@
     {# Same shape as the loaded screen, so filling it in moves nothing below it. #}
     {{ hero(place, pin, "–°", "불러오는 중", "&nbsp;"|safe) }}
     <div class="glass">
-      <p class="glass__label">창문 열기</p>
       <h2 id="today-title" class="today__headline">&nbsp;</h2>
     </div>
   {% elif t %}
     {{ hero(place, pin, t.temp ~ "°", (t.sky.text ~ " · " if t.sky else "") ~ "미세먼지 " ~ t.pm_band, "최고 " ~ t.t_high ~ "° · 최저 " ~ t.t_low ~ "°", flow=flow) }}
 
     <div class="glass">
-      <p class="glass__label">창문 열기</p>
       {% set mins = win.open_min if win and win.open_min else none %}
       {% set drawn = run and win and win.drawing and not win.empty %}
-      <div class="glass__head">
+      <div class="glass__head glass__head--center">
       {% if t.best and t.best.ok %}
         <h2 id="today-title" class="today__headline">창문은 {{ t.best.day }} {{ t.best.hour }}시에{% if mins %} 딱 {{ mins }}분만{% else %} 10분{% endif %} 여세요</h2>
       {% elif t.best %}
