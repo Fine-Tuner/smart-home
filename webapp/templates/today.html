@@ -29,6 +29,6 @@
     {% endif %}
 
     {# when the forecast was fetched: small, at the very end (today.js updates it when the strip arrives) #}
-    <p class="footnote today__forecast" data-forecast>{{ "날씨·미세먼지 " ~ strip.t.fetched ~ " 업데이트" ~ (" · 업데이트가 늦어지고 있어요" if strip.t.stale else "") if strip.t else "" }}</p>
+    <p class="footnote today__forecast" data-forecast>{{ strip.t.fetched ~ " 업데이트" ~ (" · 업데이트가 늦어지고 있어요" if strip.t.stale else "") if strip.t else "" }}</p>
   </div>
 {% endblock %}
