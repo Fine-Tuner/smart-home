@@ -484,12 +484,21 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
     for i, rid in enumerate(res.rooms):
         rooms.append(dict(room_by[rid], door=rid in door_rooms, shut=rid in shut,
                           old=[round(float(c), 3) for c in res.old[:, i]], t90=t90[i]))
-    links = []
+    links, crossings = [], []
     for g, q in zip(gaps, res.q_gap):
         if abs(q) < 30 or g.get("mid") is None:
             continue
         mid = (X(g["mid"][0]), Y(g["mid"][1]))
         path = [centre[g["a"]], mid, centre[g["b"]]]
+        # the chevrons cross this wall at the door, square to it (webapp/chevrons.py)
+        ra = room_by[g["a"]]
+        upright = min(abs(mid[0] - ra["x"]), abs(mid[0] - ra["x"] - ra["w"])) < min(abs(mid[1] - ra["y"]),
+                                                                                  abs(mid[1] - ra["y"] - ra["h"]))
+        a_, b_ = (g["a"], g["b"]) if q > 0 else (g["b"], g["a"])
+        half = 8.0 if g["kind"] == "open" else 3.0  # an opening between open spaces is wide; a door is not
+        along = mid[1] if upright else mid[0]
+        crossings.append(dict(a=a_, b=b_, x=mid[0], y=mid[1], flat=not upright, lo=along - half, hi=along + half,
+                              q=abs(q)))
         links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
     wins = []
     for w in d["windows"]:
@@ -503,6 +512,10 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
         if q is not None and abs(q) >= 30:
             outside = (round(mid[0] + nx * 6, 2), round(mid[1] + ny * 6, 2))
             path = [outside, mid, centre[ops[w["id"]]["room"]]]
+            room = ops[w["id"]]["room"]
+            span = sorted((w["y1"], w["y2"])) if nx else sorted((w["x1"], w["x2"]))
+            crossings.append(dict(a="out" if q > 0 else room, b=room if q > 0 else "out", x=mid[0], y=mid[1],
+                                  flat=not nx, lo=span[0] + 1, hi=span[1] - 1, q=abs(q), out=outside))
             links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
     fresh = [r["name"] for r in rooms if r["old"][k5] <= 0.2]
     stale = [r["name"] for r in rooms if r["old"][k5] >= 0.7]
@@ -512,7 +525,10 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
     if stale:
         parts.append(f"{_topic(stale)} 30%도 안 바뀌어요")
     summary = f"{SNAPSHOT_MIN:g}분 뒤 " + (", ".join(parts) if parts else "모든 방이 조금씩 바뀌어요") + "."
+    from . import chevrons
+
     return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links,
+                chevrons=chevrons.chains(crossings), sprites=chevrons.SPRITES,
                 times=[round(float(x), 2) for x in res.times], summary=summary, own=own,
                 wind=dict(speed=round(u10, 1), dir_ko=compass_ko(wd), guessed=guessed),
                 open=open_ids, shut=sorted(shut))

@@ -240,6 +240,8 @@
     --dust-bad: #ff9a2e;
     --dust-vbad: #ff3b30;
     --dust-worst: #000;
+    --chart-best: rgb(255 210 122 / 18%); /* the 24-hour sheet: the window hour's column */
+    --chart-line: 2;
     --temp-warm: #ffb36b;
     --temp-cool: #8fb8ff;
     --opacity-dim: 0.7; /* the window card: "now" beside the lit recommended hour */

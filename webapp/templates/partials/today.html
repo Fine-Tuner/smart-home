@@ -1,5 +1,5 @@
 {# Today: the sky's own screen. Place and temperature, one decision with its hours, then the air and the humidity limit. #}
-{% from "macros.html" import pm_chart, pixel, plan_mini, icon_px %}
+{% from "macros.html" import hours_chart, pixel, plan_mini, icon_px, sheet %}
 {# The hero: the peninsula on the left with the home as a dot, fading to black on the right where the words sit. #}
 {% macro hero(place, pin, temp, cond, range, title=false, flow=none) -%}
   <div class="today__hero">
@@ -68,7 +68,7 @@
       </div>
       {% if compare %}
         {# why that hour: fine dust and temperature now, beside the recommended hour #}
-        <div class="compare{% if compare.single %} compare--single{% endif %}">
+        <a class="compare{% if compare.single %} compare--single{% endif %}"{% if t.hourly %} href="#next-24h"{% endif %}>
           {% for c in ([compare.best] if compare.single else [compare.now, compare.best]) %}
             <div class="compare__card{% if loop.last %} compare__card--best{% endif %}">
               <p class="compare__title">{{ c.title }}</p>
@@ -76,36 +76,37 @@
               <p class="compare__row">{{ icon_px("temp", c.tone) }}<span class="visually-hidden">기온</span><b class="compare__value">{{ c.temp }}°</b> {{ c.temp_word }}</p>
             </div>
           {% endfor %}
-        </div>
+          {% if t.hourly %}<span class="compare__more">앞으로 24시간</span>{% endif %}
+        </a>
       {% endif %}
     </div>
 
-    {% if t.hourly %}
-      <div class="glass">
-        <p class="glass__label">미세먼지 · 앞으로 24시간</p>
-        {{ pm_chart(t.hourly) }}
-        <p class="chart-legend" aria-hidden="true">
-          <span><i class="level--good"></i>좋음</span><span><i class="level--ok"></i>보통</span><span><i class="level--bad"></i>나쁨</span><span><i class="level--best"></i>창 열기</span>
-        </p>
-      </div>
-    {% endif %}
-
-    <div class="glass-pair">
-      <div class="glass">
-        <p class="glass__label">가습</p>
-        <div class="glass__head glass__head--stack">{{ pixel("humid", "card") }}<p class="glass__value">{{ t.mould[0] }}%</p></div>
-        <p class="glass__sub">까지만 올려요 · 오늘 밤 최저 {{ t.t_low }}°</p>
-      </div>
-      <div class="glass">
-        <p class="glass__label">미세먼지</p>
-        <div class="glass__head glass__head--stack">
-          {{ pixel("dust-" ~ ("good" if t.pm is not none and t.pm <= 15 else "ok" if t.pm is not none and t.pm <= 35 else "bad"), "card") }}
-          <p class="glass__value">{{ t.pm if t.pm is not none else "–" }}</p>
-        </div>
-        <p class="glass__sub">µg/㎥ · 바깥 습도 {{ t.rh }}%</p>
+    {# humidity: how high to go tonight before the cold corners grow mould #}
+    <div class="glass humid">
+      {{ pixel("humid", "card") }}
+      <div class="humid__body">
+        <p class="glass__label humid__label">가습</p>
+        <p class="humid__value"><b class="glass__value">{{ t.mould[0] }}%</b> 까지만</p>
+        <p class="glass__sub">넘으면 모서리에 곰팡이 · 밤 최저 {{ t.t_low }}°</p>
       </div>
     </div>
-    <p class="footnote">{{ t.fetched }} 예보{% if t.stale %} · <strong>업데이트가 늦어지고 있어요</strong>{% endif %} · 가습이 넘으면 차가운 모서리에 곰팡이가 생길 수 있어요</p>
+    <p class="footnote">{{ t.fetched }} 예보{% if t.stale %} · <strong>업데이트가 늦어지고 있어요</strong>{% endif %}</p>
+
+    {% if t.hourly %}
+      {# the 24 hours behind the window card: why that hour, hour by hour #}
+      {% call sheet("next-24h", "앞으로 24시간") %}
+        <div class="hours-sheet">
+          <h2 class="hours-sheet__title">앞으로 24시간</h2>
+          {{ hours_chart(t.hourly) }}
+          <p class="hours-sheet__legend" aria-hidden="true">
+            {%- for k, label in [("good", "좋음"), ("ok", "보통"), ("bad", "나쁨"), ("vbad", "매우나쁨"), ("worst", "최악"), ("best", "창 열기")] %}
+              <span><i class="dust-bar--{{ k }}"></i>{{ label }}</span>
+            {%- endfor %}
+          </p>
+          <p class="hours-sheet__note">미세먼지는 PM2.5(µg/㎥), 점선은 35예요</p>
+        </div>
+      {% endcall %}
+    {% endif %}
   {% else %}
     {{ hero(place, pin, "", "날씨를 불러오지 못했어요", "잠시 뒤 다시 열어 주세요", title=true) }}
   {% endif %}

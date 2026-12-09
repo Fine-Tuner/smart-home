@@ -1759,12 +1759,6 @@
     font-size: var(--font-size-xl);
   }
 
-  .glass-pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-4);
-  }
-
   .glass__value {
     white-space: nowrap;
     font-family: var(--font-family-display);
@@ -1790,13 +1784,6 @@
   /* the window card: the headline sits level with the home's drawing */
   .glass__head--center {
     align-items: center;
-  }
-
-  /* half-width cards: the scene sits above the number so the number never wraps */
-  .glass__head--stack {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
   }
 
   /* ---- pixel motion: looping white dot scenes (static/js/pixel.js); one dot = 3px at every size ---- */
@@ -1893,6 +1880,158 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* the comparison opens the 24-hour sheet */
+  .compare:any-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .compare__more {
+    grid-column: 1 / -1;
+    justify-self: end;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .compare__more::after {
+    content: " ›";
+  }
+
+  /* humidity: the steam scene beside how high to go tonight */
+  .humid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .humid__label {
+    margin-bottom: var(--space-1);
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .humid__value {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  /* the 24-hour sheet: temperature line over fine-dust bars, the window hour as a sun column */
+  .hours-sheet {
+    padding: 0 var(--space-5) var(--space-6);
+  }
+
+  .hours-sheet__title {
+    margin-bottom: var(--space-5);
+    font-size: var(--font-size-xl);
+  }
+
+  .hours-chart {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .hours-chart__best {
+    fill: var(--chart-best);
+  }
+
+  .hours-chart__temp {
+    fill: none;
+    stroke: var(--on-sky);
+    stroke-width: var(--chart-line);
+    stroke-linejoin: round;
+  }
+
+  .hours-chart__dot {
+    fill: var(--on-sky);
+  }
+
+  .hours-chart__dot--best {
+    fill: var(--sun);
+  }
+
+  .hours-chart__value {
+    fill: var(--on-sky);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hours-chart__band,
+  .hours-chart__axis {
+    fill: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .hours-chart__axis--best {
+    fill: var(--sun);
+  }
+
+  .hours-chart__limit {
+    stroke: var(--on-sky-faint);
+    stroke-dasharray: 3 4;
+  }
+
+  .dust-bar--good {
+    background: var(--dust-good);
+    fill: var(--dust-good);
+  }
+
+  .dust-bar--ok {
+    background: var(--dust-ok);
+    fill: var(--dust-ok);
+  }
+
+  .dust-bar--bad {
+    background: var(--dust-bad);
+    fill: var(--dust-bad);
+  }
+
+  .dust-bar--vbad {
+    background: var(--dust-vbad);
+    fill: var(--dust-vbad);
+  }
+
+  .dust-bar--worst {
+    background: var(--dust-worst);
+    box-shadow: var(--shadow-glass-inset);
+    fill: var(--dust-worst);
+    stroke: var(--on-sky-faint);
+  }
+
+  .dust-bar--best {
+    background: var(--sun);
+    fill: var(--sun);
+  }
+
+  .hours-sheet__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .hours-sheet__legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .hours-sheet__legend i {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: var(--radius-sm);
+  }
+
+  .hours-sheet__note {
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
   /* hand-drawn pixel icons (webapp/icons.py): one cell = one CSS pixel */
   .icon-px {
     flex: none;
@@ -1933,64 +2072,6 @@
 
   .icon-px--cool .icon-px__fill {
     fill: var(--temp-cool);
-  }
-
-  .level--good {
-    background: var(--level-good);
-    fill: var(--level-good);
-  }
-
-  .level--ok {
-    background: var(--level-ok);
-    fill: var(--level-ok);
-  }
-
-  .level--bad {
-    background: var(--level-bad);
-    fill: var(--level-bad);
-  }
-
-  .level--best {
-    background: var(--sun);
-    fill: var(--sun);
-  }
-
-  /* hourly bar chart (inline SVG from the pm_chart macro) */
-  .chart {
-    display: block;
-    width: 100%;
-    overflow: visible;
-  }
-
-  .chart__limit {
-    stroke: var(--on-sky-faint);
-    stroke-dasharray: 3 4;
-  }
-
-  .chart__axis {
-    fill: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-  }
-
-  .chart-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-3);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-  }
-
-  .chart-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .chart-legend i {
-    width: var(--space-3);
-    height: var(--space-3);
-    border-radius: var(--radius-sm);
   }
 
   /* ---- the home's drawing and today's windows (partials/plan.html); SVG sizes live in the markup ---- */
@@ -2117,10 +2198,6 @@
     pointer-events: none;
   }
 
-  .airflow__dot {
-    fill: var(--on-sky);
-  }
-
   .airflow__win {
     cursor: pointer;
     outline: none;
@@ -2202,6 +2279,7 @@
 
   /* pixel chevrons along the air's way, lighting up one after another from the window in */
   .plan__chev {
+    fill: var(--level-good);
     opacity: var(--chev-rest);
     shape-rendering: crispedges;
     animation: chev-glow var(--duration-chev) ease-in-out infinite;

@@ -102,6 +102,13 @@ def cold_spot_limit(t_out: float, tdr: float, surface_rh: float, t_in: float = T
     return surface_rh * p_sat(ts) / p_sat(t_in)
 
 
+PM_KEYS = ("good", "ok", "bad", "vbad", "worst")  # the same five grades, as class names (--dust-* colours)
+
+
+def pm_grade(v: float) -> str:
+    return next(k for (limit, _, _), k in zip(PM_BANDS, PM_KEYS) if v <= limit)
+
+
 def pm_band(v: float) -> tuple[str, str]:
     for limit, name, verdict in PM_BANDS:
         if v <= limit:
@@ -169,13 +176,15 @@ def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) 
     good = [h for h in hours if h["ok"]]
     best = max(good, key=lambda h: (h["temp"], -h["pm"])) if good else (min(hours, key=lambda h: h["pm"]) if hours else None)
 
-    # the next 24 hours for the hourly strip and chart (hours without both values are skipped)
+    # the next 24 hours for the sheet behind the window card (hours without both values are skipped)
     hourly = []
     for t in next24:
         k = t.strftime("%Y-%m-%dT%H:%M")
         if temps.get(k) is not None and pms.get(k) is not None:
-            hourly.append(dict(hour=t.hour, temp=round(temps[k]), pm=round(pms[k]), level="good" if pms[k] <= 15 else "ok" if pms[k] <= 35 else "bad",
-                               best=best is not None and t == best["time"]))
+            hourly.append(dict(hour=t.hour, temp=round(temps[k]), temp1=round(temps[k], 1), pm=round(pms[k]),
+                               grade=pm_grade(pms[k]), best=best is not None and t == best["time"]))
+    if hourly and hourly[0]["hour"] == start.hour:  # "지금" in the 24-hour sheet is the reading the card shows
+        hourly[0]["temp1"] = round(cur_t, 1)
     highs = [temps[k] for t in next24 if (k := t.strftime("%Y-%m-%dT%H:%M")) in temps and temps[k] is not None]
 
     band, verdict = pm_band(cur_pm) if cur_pm is not None else ("없음", "mixed")

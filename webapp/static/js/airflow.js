@@ -1,8 +1,8 @@
 // Room-by-room airflow on the home's drawing (partials/plan.html, /runs/{id}/airflow, airlab/roomflow.py).
-// Dots stream along the path the air takes; each room's warm tint is the share of old air still in it, played
+// Pixel chevrons light up along the way the air takes; each room's warm tint is the share of old air still in it, played
 // from the moment the windows open. Tapping a window opens or closes it; tapping a room opens or closes its door.
-// The server solves each combination; this file only draws it. Reduced motion: no moving dots, the time still
-// scrubs.
+// The server solves each combination; this file only draws it. Reduced motion: the chevrons stay still, the
+// time still scrubs.
 
 const NS = "http://www.w3.org/2000/svg";
 const PLAY_MS = 9000;
@@ -15,27 +15,6 @@ const el = (name, attrs, parent) => {
   return node;
 };
 
-const along = (path, f) => {
-  // point at fraction f (0-1) of a polyline's length
-  const segs = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
-  const total = segs.reduce((s, x) => s + x, 0);
-  let d = f * total;
-  for (let i = 0; i < segs.length; i += 1) {
-    if (d <= segs[i] || i === segs.length - 1) {
-      const t = segs[i] ? d / segs[i] : 0;
-      return [
-        path[i][0] + (path[i + 1][0] - path[i][0]) * t,
-        path[i][1] + (path[i + 1][1] - path[i][1]) * t,
-      ];
-    }
-    d -= segs[i];
-  }
-  return path[path.length - 1];
-};
-
-const lengthOf = (path) =>
-  path.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
-
 export const initAirflow = (root) => {
   const box = root.querySelector("[data-airflow]");
   if (!box) return;
@@ -46,7 +25,6 @@ export const initAirflow = (root) => {
   const summary = box.querySelector("[data-af-summary]");
   const state = { open: null, shut: [] };
   let data = null;
-  let dots = [];
   let overlays = [];
   let pct = [];
   let started = 0;
@@ -67,12 +45,6 @@ export const initAirflow = (root) => {
       const f = Math.min(1, (now - started) / PLAY_MS);
       showTime(Math.round(f * (data.times.length - 1)));
       if (f >= 1) playing = false;
-    }
-    for (const d of dots) {
-      d.phase = (d.phase + (still ? 0 : d.speed)) % 1;
-      const [x, y] = along(d.path, d.phase);
-      d.node.setAttribute("cx", x.toFixed(2));
-      d.node.setAttribute("cy", y.toFixed(2));
     }
     requestAnimationFrame(frame);
   };
@@ -181,20 +153,20 @@ export const initAirflow = (root) => {
         g,
       );
     }
-    const layer = el("g", { class: "airflow__dots", "aria-hidden": "true" }, svg);
-    dots = [];
-    for (const link of data.links) {
-      const n = Math.max(1, Math.min(6, Math.round(link.q / 700)));
-      const len = lengthOf(link.path) || 1;
-      const speed = Math.min(0.03, Math.max(0.004, link.q / 9000 / len)); // share of the path per frame
-      for (let k = 0; k < n; k += 1) {
-        dots.push({
-          path: link.path,
-          phase: k / n,
-          speed,
-          node: el("circle", { r: 0.9, class: "airflow__dot" }, layer),
-        });
-      }
+    // pixel chevrons along each way the air takes, lighting up one after another (webapp/chevrons.py)
+    const layer = el("g", { class: "airflow__chevs", "aria-hidden": "true" }, svg);
+    for (const c of data.chevrons) {
+      const node = el(
+        "path",
+        {
+          d: data.sprites[c.sprite],
+          class: "plan__chev",
+          transform: `translate(${c.x} ${c.y}) rotate(${c.rot})`,
+        },
+        layer,
+      );
+      node.style.animationDelay = `${(c.i * 0.12 - 3).toFixed(2)}s`; // in turn along each way
+      node.style.animationDuration = `${c.dur}s`;
     }
     range.max = String(data.times.length - 1);
     const wind = data.wind.guessed

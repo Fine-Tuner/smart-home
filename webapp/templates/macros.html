@@ -275,22 +275,44 @@
   {% endif %}
 {%- endmacro %}
 
-{# ---- today: hourly fine dust as bars; the best hour to open the window in sun yellow, the 35 line dashed ---- #}
-{% macro pm_chart(hourly) -%}
+{# ---- today's sheet: the next 24 hours, temperature as a line over fine dust as bars (one column per hour). The
+   recommended hour is a sun-yellow column through both; now and that hour carry their values. ---- #}
+{% macro hours_chart(hourly) -%}
   {% set n = hourly | length %}
-  {% set w, h, gap = 326, 96, 3 %}
-  {% set bw = (w - gap * (n - 1)) / n %}
-  {% set top = [50, hourly | map(attribute="pm") | max] | max %}
-  {% set clean = hourly | selectattr("pm", "le", 35) | list | length %}
-  <svg class="chart" viewBox="0 0 {{ w }} {{ h + 18 }}" role="img" aria-label="앞으로 {{ n }}시간 미세먼지. 기준 35 이하인 시간이 {{ clean }}시간">
+  {% set w, col = 326, 326 / n %}
+  {% set t_top, t_h, p_top, p_h = 36, 40, 112, 64 %}
+  {% set temps = hourly | map(attribute="temp1") | list %}
+  {% set lo, hi = temps | min, temps | max %}
+  {% set span = [hi - lo, 1] | max %}
+  {% set pm_top = [50, hourly | map(attribute="pm") | max] | max %}
+  {% set best = (hourly | selectattr("best") | list | first) %}
+  {% set bi = hourly.index(best) if best else -1 %}
+  {% set marks = [0] + ([bi] if bi > 0 else []) %}
+  {%- macro anchor(i) %}{{ 'start' if i == 0 else 'end' if i >= n - 2 else 'middle' }}{% endmacro %}
+  {%- macro tx(i) %}{{ '%.1f' % (i * col + col / 2) }}{% endmacro %}
+  {%- macro ty(v) %}{{ '%.1f' % (t_top + (hi - v) / span * t_h) }}{% endmacro %}
+  <svg class="hours-chart" viewBox="0 0 {{ w }} {{ p_top + p_h + 20 }}" role="img"
+    aria-label="앞으로 {{ n }}시간 기온 {{ lo }}–{{ hi }}°, 미세먼지 {{ hourly | map(attribute='pm') | min }}–{{ hourly | map(attribute='pm') | max }}{% if best %}, 창 열기 {{ best.hour }}시{% endif %}">
+    <text class="hours-chart__band" x="0" y="12">기온</text>
+    <text class="hours-chart__band" x="0" y="{{ t_top + t_h + 18 }}">미세먼지</text>
+    {% if best %}<rect class="hours-chart__best" x="{{ '%.1f' % (bi * col) }}" y="{{ t_top - 16 }}" width="{{ '%.1f' % col }}" height="{{ p_top + p_h - t_top + 16 }}" rx="4" />{% endif %}
+    <polyline class="hours-chart__temp" points="{% for x in hourly %}{{ tx(loop.index0) }},{{ ty(x.temp1) }} {% endfor %}" />
+    {%- for i in marks %}
+      <circle class="hours-chart__dot{% if i == bi %} hours-chart__dot--best{% endif %}" cx="{{ tx(i) }}" cy="{{ ty(hourly[i].temp1) }}" r="3" />
+      <text class="hours-chart__value" x="{{ tx(i) }}" y="{{ '%.1f' % (ty(hourly[i].temp1) | float - 7) }}" text-anchor="{{ anchor(i) }}">{{ hourly[i].temp1 }}°</text>
+    {%- endfor %}
+    <line class="hours-chart__limit" x1="0" x2="{{ w }}" y1="{{ '%.1f' % (p_top + p_h - 35 / pm_top * p_h) }}" y2="{{ '%.1f' % (p_top + p_h - 35 / pm_top * p_h) }}" />
     {%- for x in hourly %}
-      {%- set bh = [3, x.pm / top * h] | max %}
-      <rect class="level--{{ 'best' if x.best else x.level }}" x="{{ '%.1f' % (loop.index0 * (bw + gap)) }}" y="{{ '%.1f' % (h - bh) }}" width="{{ '%.1f' % bw }}" height="{{ '%.1f' % bh }}" rx="3" />
+      {%- set bh = [3, x.pm / pm_top * p_h] | max %}
+      <rect class="dust-bar dust-bar--{{ 'best' if x.best else x.grade }}" x="{{ '%.1f' % (loop.index0 * col + 1.5) }}" y="{{ '%.1f' % (p_top + p_h - bh) }}" width="{{ '%.1f' % (col - 3) }}" height="{{ '%.1f' % bh }}" rx="2" />
     {%- endfor %}
-    <line class="chart__limit" x1="0" x2="{{ w }}" y1="{{ '%.1f' % (h - 35 / top * h) }}" y2="{{ '%.1f' % (h - 35 / top * h) }}" />
-    {%- for i in [0, n // 4, n // 2, 3 * n // 4, n - 1] if i < n %}
-      <text class="chart__axis" x="{{ '%.1f' % (i * (bw + gap) + bw / 2) }}" y="{{ h + 14 }}" text-anchor="middle">{{ "지금" if i == 0 else hourly[i].hour ~ "시" }}</text>
+    {%- for i in marks %}
+      <text class="hours-chart__value" x="{{ tx(i) }}" y="{{ '%.1f' % (p_top + p_h - [3, hourly[i].pm / pm_top * p_h] | max - 5) }}" text-anchor="{{ anchor(i) }}">{{ hourly[i].pm }}</text>
     {%- endfor %}
+    {%- for i in range(0, n, 6) if i == 0 or bi < 0 or (i - bi) | abs > 2 %}
+      <text class="hours-chart__axis{% if i == bi %} hours-chart__axis--best{% endif %}" x="{{ tx(i) }}" y="{{ p_top + p_h + 15 }}" text-anchor="{{ anchor(i) }}">{{ "지금" if i == 0 else hourly[i].hour ~ "시" }}</text>
+    {%- endfor %}
+    {% if bi > 0 %}<text class="hours-chart__axis hours-chart__axis--best" x="{{ tx(bi) }}" y="{{ p_top + p_h + 15 }}" text-anchor="{{ anchor(bi) }}">{{ best.hour }}시</text>{% endif %}
   </svg>
 {%- endmacro %}
 
@@ -307,7 +329,7 @@
       <line class="plan__wall" x1="{{ wl.x1 }}" y1="{{ wl.y1 }}" x2="{{ wl.x2 }}" y2="{{ wl.y2 }}" stroke-width="1" stroke-linecap="square" />
     {%- endfor %}
     {%- for c in chevrons(d, pick) %}
-      <path class="plan__chev" d="{{ CHEVRON }}" transform="translate({{ c.x }} {{ c.y }}) rotate({{ c.rot }})" style="fill: {{ c.color }}; animation-delay: {{ c.delay }}s" />
+      <path class="plan__chev" d="{{ CHEVRON[c.sprite] }}" transform="translate({{ c.x }} {{ c.y }}) rotate({{ c.rot }})" style="animation-delay: {{ (c.i * 0.12 - 3) | round(2) }}s" />
     {%- endfor %}
     {%- for w in d.windows %}
       <line class="plan__glass{% if w.id in pick %} plan__glass--pick{% endif %}" x1="{{ w.x1 }}" y1="{{ w.y1 }}" x2="{{ w.x2 }}" y2="{{ w.y2 }}" stroke-width="{{ 3.2 if w.id in pick else 1.4 }}" stroke-linecap="round" />

@@ -70,9 +70,10 @@ def test_today_advice():
     assert t["mould"][0] < t["mould"][1] and t["mould"][0] < t["cond"][0]
     assert t["best"]["ok"] and t["best"]["hour"] in range(13, 16) and t["best"]["day"] == "오늘"  # warm, clean hours
     assert today.advice(_raw(fetched=time.time() - 4 * 3600), (0.25, 0.26), now=now)["stale"]
-    # the hourly strip and chart: the next 24 hours, the best hour marked once, levels by the PM2.5 bands
+    # the 24-hour sheet: the next 24 hours, the best hour marked once, the five PM2.5 grades
     assert len(t["hourly"]) == 24 and [h["hour"] for h in t["hourly"] if h["best"]] == [t["best"]["hour"]]
-    assert {h["level"] for h in t["hourly"]} <= {"good", "ok", "bad"} and t["t_high"] >= t["t_low"]
+    assert {h["grade"] for h in t["hourly"]} <= set(today.PM_KEYS) and t["t_high"] >= t["t_low"]
+    assert [today.pm_grade(v) for v in (15, 16, 50, 75, 76)] == ["good", "ok", "bad", "vbad", "worst"]
 
 
 def test_sky_phase():
@@ -301,14 +302,15 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     # Weather (today tab only): in place when the forecast is cached, otherwise a same-shape placeholder JS fills.
     monkeypatch.setattr(main.today, "peek", lambda *_: (True, _raw()))
     html = client.get("/today").text
-    assert "data-loading" not in html and "오늘 밤 최저" in html and "today__headline" in html
+    assert "data-loading" not in html and "밤 최저" in html and "today__headline" in html
     # dot-art slots: the window, the humidifier and the fine dust scene that matches today's reading
-    assert 'data-pixel="win"' in html and 'data-pixel="humid"' in html and 'data-pixel="dust-bad"' in html
+    assert 'data-pixel="win"' in html and 'data-pixel="humid"' in html and 'data-pixel="dust-' not in html
+    assert "미세먼지 · 앞으로 24시간" not in html  # the 24 hours moved into the window card's sheet
     assert "today__map" in html and "today__pin" in html  # the peninsula with the home's dot
     monkeypatch.setattr(main.today, "peek", lambda *_: (False, None))
     html = client.get("/today").text
     assert "data-loading" in html and "불러오는 중" in html
-    assert "오늘 밤 최저" in client.get("/today/strip", params={"complex": code, "era": "2009"}).text
+    assert "밤 최저" in client.get("/today/strip", params={"complex": code, "era": "2009"}).text
     assert client.get("/learn/nothing").status_code == 404
     for _ in range(100):  # the reference run behind the knowledge pages
         if "ppm" in (home := client.get("/").text):  # the reference numbers under the topic rows
@@ -437,4 +439,14 @@ def test_window_compare_and_icons():
     assert c["best"]["title"] == "내일 15시" and c["best"]["pm_word"] == "좋음" and c["best"]["temp_word"] == "따뜻"
     assert c["now"]["temp"] == "5.0" and c["best"]["temp"] == "6.6"
     assert main._compare(t | {"hourly": [{"best": True}]})["single"]
+
+
+def test_window_card_opens_the_24_hour_sheet():
+    now = dt.datetime(2026, 1, 10, 8, 0, tzinfo=today.KST)
+    t = today.advice(_raw(), (0.26, 0.40), now=now)
+    html = main.templates.env.get_template("partials/today.html").render(
+        t=t, place="테스트", pin=(50, 110), flow=None, compare=main._compare(t), run=None, win=None, loading=False)
+    assert 'href="#next-24h"' in html and 'id="next-24h"' in html and "hours-chart__temp" in html
+    assert html.count("hours-chart__best") == 1 and "dust-bar--best" in html  # the window hour, once
+    assert f">{t['best']['hour']}시<" in html and ">지금<" in html
 

@@ -58,8 +58,13 @@ def test_advice_picks_a_front_back_pair_and_says_where_the_wind_enters():
     from webapp import chevrons
     marks = chevrons.view(v["drawing"], v["pick"])
     assert marks and all(m["rot"] in (0, 90, 180, 270) for m in marks)  # quarter turns keep the pixels square
-    assert chevrons.route({"x1": 80, "y1": 20, "x2": 80, "y2": 30}, {"x1": 30, "y1": 50, "x2": 40, "y2": 50}) == \
-        [(80.0, 25.0), (35.0, 25.0), (35.0, 50.0)]  # side wall to the bottom: one bend
+    # a side window to a bottom one: across, a 45° cut at the turn, then down
+    way = chevrons.octilinear([(80, 25), (35, 25), (35, 50)])
+    assert way == [(80, 25), (39.0, 25.0), (35.0, 29.0), (35, 50)]
+    turn = chevrons.place(way)
+    assert {m["sprite"] for m in turn} == {"straight", "corner"} and {m["rot"] for m in turn} == {180, 90}
+    spacing = [((p["x"] - q["x"]) ** 2 + (p["y"] - q["y"]) ** 2) ** .5 for p, q in zip(turn, turn[1:])]
+    assert max(spacing) < chevrons.GAP + 0.01  # close together, the turn included
     html = templates.env.from_string('{% from "macros.html" import plan_mini %}{{ plan_mini(d, p) }}').render(
         d=v["drawing"], p=v["pick"])
     assert html.count("plan__glass--pick") == 2 and "plan__chev" in html
