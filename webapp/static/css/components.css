@@ -1590,6 +1590,106 @@
     }
   }
 
+  /* fine dust: a soft light of today's grade around the home */
+  .today__map--good {
+    --glow: var(--level-good);
+  }
+
+  .today__map--ok {
+    --glow: var(--level-ok);
+  }
+
+  .today__map--bad {
+    --glow: var(--level-bad);
+  }
+
+  .today__glow-in {
+    stop-color: var(--glow);
+    stop-opacity: var(--glow-strength);
+  }
+
+  .today__glow-out {
+    stop-color: var(--glow);
+    stop-opacity: 0;
+  }
+
+  /* the weather on the map: wind streaks sweep along it, specks of dust ride it, rain and snow fall through it */
+  .flow__gust,
+  .flow__speck,
+  .flow__drop,
+  .flow__flake {
+    opacity: 0;
+    animation: flow var(--dur) linear infinite;
+  }
+
+  .flow__gust {
+    stroke: var(--on-sky);
+    stroke-width: var(--flow-stroke);
+    stroke-linecap: round;
+  }
+
+  .flow__speck {
+    animation-duration: calc(var(--dur) * 1.6);
+  }
+
+  .flow__speck--good {
+    fill: var(--level-good);
+  }
+
+  .flow__speck--ok {
+    fill: var(--on-sky);
+  }
+
+  .flow__speck--bad {
+    fill: var(--level-bad);
+  }
+
+  .flow__drop {
+    stroke: var(--on-sky-muted);
+    stroke-width: var(--flow-stroke);
+    stroke-linecap: round;
+  }
+
+  .flow__flake {
+    fill: var(--on-sky);
+  }
+
+  @keyframes flow {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+
+    20% {
+      opacity: 0.9;
+    }
+
+    80% {
+      opacity: 0.9;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flow__gust,
+    .flow__speck,
+    .flow__drop,
+    .flow__flake {
+      opacity: 0.6;
+      animation: none;
+    }
+  }
+
+  .today__wind {
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   .today__info {
     display: flex;
     grid-column: 2;

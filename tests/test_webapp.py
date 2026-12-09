@@ -412,3 +412,15 @@ def test_korea_map_point():
     x, y = korea.point(37.57, 126.98)  # Seoul: west of centre, a little below the middle
     assert 0.3 * w < x < 0.6 * w and 0.4 * h < y < 0.65 * h and korea.PATH.startswith("M")
 
+
+
+def test_sky_and_map_flow():
+    from webapp import mapflow
+    assert today.sky_now(0, 1) == {"kind": "sun", "text": "맑음"} and today.sky_now(0, 0)["kind"] == "moon"
+    assert today.sky_now(73, 1)["text"] == "눈" and today.sky_now(None, 1) is None
+    f = mapflow.view({"speed": 4.0, "dir": 315.0}, {"kind": "snow", "text": "눈"}, 50)  # from the north-west
+    assert f["dx"] > 0 and f["dy"] > 0 and f["gusts"] and f["level"] == "bad" and f["fall"]["snow"]
+    assert f["caption"] == "북서풍 4.0m/s"
+    calm = mapflow.view({"speed": 0.5, "dir": 90.0}, None, 10)
+    assert not calm["gusts"] and calm["fall"] is None and calm["caption"] == "바람 잔잔" and calm["level"] == "good"
+    assert len(calm["specks"]) < len(f["specks"])  # cleaner air, fewer specks

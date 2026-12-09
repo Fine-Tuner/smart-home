@@ -37,7 +37,7 @@ def _get(url: str, params: dict) -> dict:
 
 def fetch(lat: float, lon: float) -> dict:
     common = {"latitude": round(lat, 3), "longitude": round(lon, 3), "timezone": "Asia/Seoul"}
-    wx = _get(FORECAST, common | {"current": "temperature_2m,relative_humidity_2m", "hourly": "temperature_2m,wind_speed_10m,wind_direction_10m",
+    wx = _get(FORECAST, common | {"current": "temperature_2m,relative_humidity_2m,weather_code,is_day", "hourly": "temperature_2m,wind_speed_10m,wind_direction_10m",
                                   "wind_speed_unit": "ms", "forecast_days": 2})
     aq = _get(AIR, common | {"current": "pm2_5,pm10", "hourly": "pm2_5", "forecast_days": 2})
     return dict(wx=wx, aq=aq, fetched=time.time())
@@ -112,6 +112,31 @@ def sky_phase(now: dt.datetime | None = None) -> str:
     return "dawn" if 6 <= h < 9 else "day" if 9 <= h < 16 else "dusk" if 16 <= h < 19 else "night"
 
 
+# WMO weather codes (Open-Meteo `weather_code`) -> (pixel scene on the map, words beside it)
+def sky_now(code: int | None, is_day: int | None) -> dict | None:
+    """The sky right now for the map's weather icon; None when the forecast has no code (older cache)."""
+    if code is None:
+        return None
+    day = is_day != 0
+    if code == 0:
+        kind, text = ("sun" if day else "moon"), "맑음"
+    elif code in (1, 2):
+        kind, text = ("partly" if day else "moon"), "구름 조금"
+    elif code == 3:
+        kind, text = "cloud", "흐림"
+    elif code in (45, 48):
+        kind, text = "fog", "안개"
+    elif code in (71, 73, 75, 77, 85, 86):
+        kind, text = "snow", "눈"
+    elif code >= 95:
+        kind, text = "storm", "뇌우"
+    elif 51 <= code <= 57:
+        kind, text = "rain", "이슬비"
+    else:
+        kind, text = "rain", "비"
+    return dict(kind=kind, text=text)
+
+
 def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) -> dict:
     """Raw API responses → view model. tdr: (low, high) for the home's era; high TDR = colder corners."""
     now = now or dt.datetime.now(KST)
@@ -155,6 +180,8 @@ def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) 
     return dict(
         temp=round(cur_t), rh=round(cur_rh), t_low=round(t_low), t_high=round(max(highs)) if highs else round(cur_t),
         pm=None if cur_pm is None else round(cur_pm), hourly=hourly,
+        sky=sky_now(wx["current"].get("weather_code"), wx["current"].get("is_day")),
+        wind=dict(speed=winds.get(k0), dir=wdirs.get(k0)) if (k0 := start.strftime("%Y-%m-%dT%H:%M")) in winds else None,
         pm_band=band, pm_verdict=verdict,
         mould=tuple(round(x) for x in mould), cond=tuple(round(x) for x in cond),
         best=None if best is None else dict(hour=best["time"].hour, day="오늘" if best["time"].date() == now.date()

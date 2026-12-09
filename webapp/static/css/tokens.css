@@ -233,6 +233,8 @@
     --blur-glass: blur(22px) saturate(140%);
     --shadow-glass-inset: inset 0 0 0 1px var(--glass-line);
     --z-behind: -1;
+    --glow-strength: 0.7;
+    --flow-stroke: 1.1;
     --z-map: 1; /* today hero: map and words over the fade */
     --hero-map-height: 15rem;
     --map-fade: linear-gradient(

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from . import assets, cards, complexes, floorplan, korea, learn, plan, scope, today
+from . import assets, cards, complexes, floorplan, korea, learn, mapflow, plan, scope, today
 from . import registry as reg
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
@@ -476,7 +476,8 @@ def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dic
     win = None
     if answers and t and t.get("best"):  # which windows to open at the airing hour (webapp/plan.py)
         win = plan.advice(answers, t["best"])
-    return dict(t=t, place=place, pin=korea.point(lat, lon), scope=scope, loading=not known, win=win)
+    flow = mapflow.view(t.get("wind"), t.get("sky"), t.get("pm")) if t else None
+    return dict(t=t, place=place, pin=korea.point(lat, lon), flow=flow, scope=scope, loading=not known, win=win)
 
 
 @app.get("/today/strip", response_class=HTMLResponse)
