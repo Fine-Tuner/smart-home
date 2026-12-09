@@ -191,6 +191,16 @@ export const initAirflow = (root) => {
       node.style.animationDuration = `${c.dur}s`;
     }
     range.max = String(data.times.length - 1);
+    // the scale under the track: its end, and a mark at the minutes the card recommends
+    const end = data.times[data.times.length - 1];
+    box.querySelector("[data-af-end]").textContent = `${Math.round(end)}분`;
+    const mark = box.querySelector("[data-af-mark]");
+    const want = Number(box.dataset.openMin);
+    if (want > 0 && want <= end) {
+      mark.style.left = `${(want / end) * 100}%`;
+      mark.textContent = `${want}분`;
+      mark.hidden = false;
+    }
     summary.textContent = data.summary; // the wind and the stand-in shape are said above the drawing
     showTime(0);
   };

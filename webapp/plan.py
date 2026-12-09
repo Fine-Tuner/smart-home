@@ -339,10 +339,13 @@ def advice_floor(a: dict, fp, hour: dict | None) -> dict:
         if not calm and wd is not None and strong:
             flows = {i: ("in" if q[i] > 0 else "out") for i in best_pair}
             entry = next(i for i in best_pair if q[i] > 0)
+            leave = next(i for i in best_pair if q[i] <= 0)
             out["note"] = f"바람은 {by[entry]['label']}으로 들어와요."
+            out["through"] = f"{by[entry]['label']}으로 들어와 {by[leave]['label']}으로 나가요"
             out["in_side"] = by[entry]["side"]
         elif calm:
             out["note"] = "바람이 약해서 안팎 온도 차로 공기가 바뀌어요."
+            out["through"] = "바람이 약해 안팎 온도 차로 바뀌어요"
         elif wd is not None:
             out["note"] = "바람이 두 창 사이로 잘 통하지 않는 방향이에요."
         rooms = {fp.room(by[i]["room"]).kind for i in best_pair}
@@ -419,6 +422,11 @@ def advice_schematic(a: dict, hour: dict | None) -> dict:
         if len(sel) > 2:
             out["rows"].append(dict(name=f"{_names(sel).removesuffix(' 창')} 창 모두", sub="방문도 열고", value=_span(opt(sel)),
                                     best=False))
+        if side_in:
+            a_in, a_out = (lead_f, lead_b) if side_in == "front" else (lead_b, lead_f)
+            out["through"] = f"{WINDOW_LABEL[a_in]}으로 들어와 {WINDOW_LABEL[a_out]}으로 나가요"
+        elif calm:
+            out["through"] = "바람이 약해 안팎 온도 차로 바뀌어요"
         if calm:
             why = "바람이 약해서 안팎 온도 차로 공기가 바뀌어요."
         elif side_in:

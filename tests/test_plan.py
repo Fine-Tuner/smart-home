@@ -53,6 +53,7 @@ def test_advice_picks_a_front_back_pair_and_says_where_the_wind_enters():
     assert best["best"] and int(best["value"].split("–")[0]) < int(single["value"].split("–")[0])
     arrows = {w["id"]: w["arrow"]["dir"] for w in v["drawing"]["windows"] if w["arrow"]}
     assert arrows == {"kitchen": "in", "living": "out"}
+    assert v["through"] == "주방 창으로 들어와 거실 창으로 나가요"  # the wind line tells the indoor way
     assert v["open_min"] == int(v["minutes"].removesuffix("분").split("–")[-1])  # today's "딱 N분만": the top of the range
     from webapp.main import templates  # today's card: the drawing in place of the window scene, dots kitchen → living
     from webapp import chevrons

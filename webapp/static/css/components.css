@@ -2340,8 +2340,49 @@
     gap: var(--space-3);
   }
 
-  .airflow__time {
+  /* the slider with its scale: 0분 … end under the track, a tick at the recommended minutes */
+  .airflow__track {
+    position: relative;
     flex: 1;
+    padding-bottom: var(--space-5);
+  }
+
+  .airflow__time {
+    width: 100%;
+  }
+
+  .airflow__scale {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .airflow__mark {
+    position: absolute;
+    bottom: 0;
+    color: var(--on-sky);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    transform: translateX(-50%);
+  }
+
+  .airflow__mark::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: var(--border-width);
+    height: var(--space-3);
+    background: var(--on-sky);
+  }
+
+  .airflow__mark[hidden] {
+    display: none;
   }
 
   .airflow__clock {

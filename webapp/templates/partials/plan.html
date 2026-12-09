@@ -15,13 +15,13 @@
       {% if v.when %}<p class="glass__sub">{{ v.when }} · {{ v.why }}</p>{% endif %}
       <p class="glass__sub">{{ v.open_min }}분 열면 집 공기 한 번 분량이 바뀌어요</p>
       <p class="plan__basis">
-        {%- if v.wind and v.wind.dir_ko %}{{ v.wind.dir_ko }}쪽에서 {{ v.wind.strength }} 바람({{ v.wind.speed }}m/s)
+        {%- if v.wind and v.wind.dir_ko %}{{ v.wind.dir_ko }}쪽에서 {{ v.wind.strength }} 바람({{ v.wind.speed }}m/s){% if v.through %} · {{ v.through }}{% endif %}
         {%- else %}바람 방향을 몰라 앞쪽 바람으로 계산했어요{% endif %}</p>
     {% endif %}
     {% if not plan.cand.floor %}<p class="plan__basis">기본 모양으로 그렸어요 · 우리 집과 다를 수 있어요</p>{% endif %}
 
     {# airflow.js swaps this drawing for the room-by-room airflow view (/runs/{id}/airflow); without JS it stays #}
-    <div class="airflow" data-airflow data-run="{{ run.id }}" data-own="{{ 'yes' if plan.cand.floor else '' }}">
+    <div class="airflow" data-airflow data-run="{{ run.id }}" data-own="{{ 'yes' if plan.cand.floor else '' }}" data-open-min="{{ v.open_min or '' }}">
       <div data-af-fallback>
       <svg class="plan__svg" viewBox="{{ d.view }}" role="group" aria-label="계산에 쓴 우리 집 모양과 창문">
         {% if not d.walls %}<rect class="plan__box" x="{{ d.box.x }}" y="{{ d.box.y }}" width="{{ d.box.w }}" height="{{ d.box.h }}" rx="1" />{% endif %}
@@ -67,7 +67,12 @@
         <button class="airflow__play" type="button" data-af-play aria-label="처음부터 다시 재생">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
         </button>
-        <input class="airflow__time" type="range" min="0" max="30" step="1" value="0" data-af-time aria-label="창을 연 뒤 지난 시간" />
+        <div class="airflow__track">
+          <input class="airflow__time" type="range" min="0" max="30" step="1" value="0" data-af-time aria-label="창을 연 뒤 지난 시간" />
+          {# the scale: 0 and the end below the track, and a mark at the recommended minutes (airflow.js places it) #}
+          <span class="airflow__scale" aria-hidden="true"><span>0분</span><span data-af-end></span></span>
+          <span class="airflow__mark" data-af-mark hidden aria-hidden="true"></span>
+        </div>
         <span class="airflow__clock" data-af-clock>0분 뒤</span>
       </div>
       <p class="plan__basis" data-af-hint hidden>꺾쇠는 바람길 · 흰 선은 열린 창 · 노란 방은 아직 옛 공기<br>그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
