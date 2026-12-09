@@ -123,7 +123,7 @@
     --font-size-2xl: 1.75rem; /* lead 28px */
     --font-size-3xl: 2.5rem; /* display-lg 40px */
     --font-size-4xl: 2.125rem; /* large title 34px (between 2xl and 3xl, named for its role) */
-    --font-size-hero: 6rem; /* the temperature on the today screen (96px) */
+    --font-size-hero: 4.5rem; /* the temperature on the today screen, beside the map (72px) */
 
     /* Apple's ladder is 300 / 400 / 600: no 500, headlines at 600 not 700 */
     --font-weight-light: 200;
@@ -157,6 +157,7 @@
     --duration-fast: 120ms;
     --duration-normal: 200ms;
     --duration-stream: 900ms; /* today's plan: dots move one gap per cycle */
+    --duration-pulse: 2.4s; /* today's map: the ring around the home's dot */
     --stream-gap: -6; /* = the dot spacing in plan_mini (stroke-dasharray 0 6), negative = toward the far end */
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
@@ -232,6 +233,14 @@
     --blur-glass: blur(22px) saturate(140%);
     --shadow-glass-inset: inset 0 0 0 1px var(--glass-line);
     --z-behind: -1;
+    --z-map: 1; /* today hero: map and words over the fade */
+    --hero-map-height: 15rem;
+    --map-fade: linear-gradient(
+      to right,
+      rgb(0 0 0 / 0%) 15%,
+      rgb(0 0 0 / 55%) 55%,
+      rgb(0 0 0 / 85%)
+    );
     --level-good: #9fe3ff;
     --level-ok: rgb(255 255 255 / 55%);
     --level-bad: #ffb4a8;

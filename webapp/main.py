@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from . import assets, cards, complexes, floorplan, learn, plan, scope, today
+from . import assets, cards, complexes, floorplan, korea, learn, plan, scope, today
 from . import registry as reg
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
@@ -62,7 +62,7 @@ templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky=today.sky_phase,
                              EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)",
-                             heating_of=scope.heating_from_kapt)
+                             heating_of=scope.heating_from_kapt, korea=korea)
 engine = Engine()
 def _point(code: str):
     c = complexes.get(code)
@@ -476,7 +476,7 @@ def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dic
     win = None
     if answers and t and t.get("best"):  # which windows to open at the airing hour (webapp/plan.py)
         win = plan.advice(answers, t["best"])
-    return dict(t=t, place=place, scope=scope, loading=not known, win=win)
+    return dict(t=t, place=place, pin=korea.point(lat, lon), scope=scope, loading=not known, win=win)
 
 
 @app.get("/today/strip", response_class=HTMLResponse)

@@ -304,6 +304,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert "data-loading" not in html and "오늘 밤 최저" in html and "today__headline" in html
     # dot-art slots: the window, the humidifier and the fine dust scene that matches today's reading
     assert 'data-pixel="win"' in html and 'data-pixel="humid"' in html and 'data-pixel="dust-bad"' in html
+    assert "today__map" in html and "today__pin" in html  # the peninsula with the home's dot
     monkeypatch.setattr(main.today, "peek", lambda *_: (False, None))
     html = client.get("/today").text
     assert "data-loading" in html and "불러오는 중" in html
@@ -403,3 +404,11 @@ def test_part_cache_key_carries_the_engine_tag():
     a = parse(HOME)
     assert key_of(a, HEAT_KEYS, ENGINE_TAG) != key_of(a, HEAT_KEYS)
     assert key_of(a, HEAT_KEYS, ENGINE_TAG) == key_of(dict(a), HEAT_KEYS, ENGINE_TAG)
+
+
+def test_korea_map_point():
+    from webapp import korea
+    w, h = (float(v) for v in korea.VIEW.split()[2:])
+    x, y = korea.point(37.57, 126.98)  # Seoul: west of centre, a little below the middle
+    assert 0.3 * w < x < 0.6 * w and 0.4 * h < y < 0.65 * h and korea.PATH.startswith("M")
+

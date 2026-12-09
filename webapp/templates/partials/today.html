@@ -1,25 +1,31 @@
 {# Today: the sky's own screen. Place and temperature, one decision with its hours, then the air and the humidity limit. #}
 {% from "macros.html" import pm_chart, pixel, plan_mini %}
+{# The hero: the peninsula on the left with the home as a dot, fading to black on the right where the words sit. #}
+{% macro hero(place, pin, temp, cond, range, title=false) -%}
+  <div class="today__hero">
+    <svg class="today__map" viewBox="{{ korea.VIEW }}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+      <path class="today__land" d="{{ korea.PATH }}" />
+      <circle class="today__pulse" cx="{{ pin[0] }}" cy="{{ pin[1] }}" r="3" />
+      <circle class="today__pin" cx="{{ pin[0] }}" cy="{{ pin[1] }}" r="3" />
+    </svg>
+    <div class="today__info">
+      <p class="today__place">{{ place }}</p>
+      {% if title %}<h2 id="today-title" class="today__cond">{{ cond }}</h2>{% else %}<p class="today__temp">{{ temp }}</p>
+      <p class="today__cond">{{ cond }}</p>{% endif %}
+      <p class="today__range">{{ range }}</p>
+    </div>
+  </div>
+{%- endmacro %}
 <section class="today{% if loading %} today--loading{% endif %}" aria-labelledby="today-title"{% if loading %} aria-busy="true"{% endif %}>
   {% if loading %}
     {# Same shape as the loaded screen, so filling it in moves nothing below it. #}
-    <div class="today__hero">
-      <p class="today__place">{{ place }}</p>
-      <p class="today__temp">–°</p>
-      <p class="today__cond">불러오는 중</p>
-      <p class="today__range">&nbsp;</p>
-    </div>
+    {{ hero(place, pin, "–°", "불러오는 중", "&nbsp;"|safe) }}
     <div class="glass">
       <p class="glass__label">창문 열기</p>
       <h2 id="today-title" class="today__headline">&nbsp;</h2>
     </div>
   {% elif t %}
-    <div class="today__hero">
-      <p class="today__place">{{ place }}</p>
-      <p class="today__temp">{{ t.temp }}°</p>
-      <p class="today__cond">미세먼지 {{ t.pm_band }}</p>
-      <p class="today__range">최고 {{ t.t_high }}° · 최저 {{ t.t_low }}°</p>
-    </div>
+    {{ hero(place, pin, t.temp ~ "°", "미세먼지 " ~ t.pm_band, "최고 " ~ t.t_high ~ "° · 최저 " ~ t.t_low ~ "°") }}
 
     <div class="glass">
       <p class="glass__label">창문 열기</p>
@@ -80,10 +86,6 @@
     </div>
     <p class="footnote">{{ t.fetched }} 예보{% if t.stale %} · <strong>업데이트가 늦어지고 있어요</strong>{% endif %} · 가습이 넘으면 차가운 모서리에 곰팡이가 생길 수 있어요</p>
   {% else %}
-    <div class="today__hero">
-      <p class="today__place">{{ place }}</p>
-      <h2 id="today-title" class="today__cond">날씨를 불러오지 못했어요</h2>
-      <p class="today__range">잠시 뒤 다시 열어 주세요</p>
-    </div>
+    {{ hero(place, pin, "", "날씨를 불러오지 못했어요", "잠시 뒤 다시 열어 주세요", title=true) }}
   {% endif %}
 </section>

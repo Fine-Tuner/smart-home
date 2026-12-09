@@ -1528,21 +1528,84 @@
     gap: var(--space-4);
   }
 
+  /* the hero: the peninsula on the left with the home as a dot, fading to black toward the words on the right */
   .today__hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    min-height: var(--hero-map-height);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    isolation: isolate;
+  }
+
+  .today__hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-behind);
+    background: var(--map-fade);
+  }
+
+  .today__map {
+    position: absolute;
+    inset-block: var(--space-4);
+    inset-inline-start: var(--space-4);
+    z-index: var(--z-map);
+    height: calc(100% - 2 * var(--space-4));
+  }
+
+  .today__land {
+    fill: var(--on-sky-faint);
+  }
+
+  .today__pin {
+    fill: var(--sun);
+  }
+
+  .today__pulse {
+    fill: none;
+    stroke: var(--sun);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: map-pulse var(--duration-pulse) ease-out infinite;
+  }
+
+  @keyframes map-pulse {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(4);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .today__pulse {
+      animation: none;
+      opacity: 0;
+    }
+  }
+
+  .today__info {
     display: flex;
+    grid-column: 2;
     flex-direction: column;
-    align-items: center;
-    padding-block: var(--space-4) var(--space-6);
-    text-align: center;
+    justify-content: center;
+    padding: var(--space-5) var(--space-5) var(--space-5) var(--space-2);
+    z-index: var(--z-map);
   }
 
   .today__place {
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-bold);
   }
 
   .today__temp {
-    margin-block: var(--space-2);
+    margin-block: var(--space-1);
     font-family: var(--font-family-display);
     font-size: var(--font-size-hero);
     font-weight: var(--font-weight-light);
