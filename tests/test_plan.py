@@ -117,6 +117,9 @@ def test_plan_page_saves_windows_without_recomputing(tmp_path, monkeypatch):
     run_id = r.headers["location"].rsplit("/", 1)[1]
     page = client.get(f"/runs/{run_id}", params={"tab": "trade"}).text
     assert "data-plan" in page and "data-loading" not in page and "같이 여세요" in page
+    # the card reads first; fixing the home's windows is a sheet with its own form ("다시 계산")
+    assert 'href="#plan-edit"' in page and 'id="plan-edit"' in page and "다시 계산" in page
+    assert "기본 모양으로 그렸어요" in page and "분이면 집 공기가 한 번 바뀌어요" in page and "저장하고 다시 보기" not in page
     r = client.post(f"/runs/{run_id}/plan", data={"win": ["living", "kitchen"], "facing": "E", "bays": "3",
                                                    "master": ""}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("?tab=trade#plan")
@@ -131,7 +134,7 @@ def test_plan_page_saves_windows_without_recomputing(tmp_path, monkeypatch):
     # no forecast cached yet: the drawing still renders (any wind direction) and JS swaps in the forecast version
     monkeypatch.setattr(main.today, "peek", lambda *_: (False, None))
     waiting = client.get(f"/runs/{new_id}", params={"tab": "trade"}).text
-    assert "data-loading" in waiting and "방향 모름" in waiting
+    assert "data-loading" in waiting and "바람 방향을 몰라" in waiting
     monkeypatch.setattr(main.today, "peek", lambda *_: (True, _raw()))
     # today names the windows and links to the drawing
     client.get(f"/runs/{new_id}")

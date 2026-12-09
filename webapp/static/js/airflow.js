@@ -32,10 +32,11 @@ export const initAirflow = (root) => {
 
   const showTime = (i) => {
     range.value = String(i);
-    clock.textContent = `${Math.round(data.times[i])}분`;
+    clock.textContent = `${Math.round(data.times[i])}분 뒤`;
     data.rooms.forEach((r, k) => {
       overlays[k].setAttribute("fill-opacity", String((r.old[i] * 0.55).toFixed(3)));
-      pct[k].textContent = `${Math.round((1 - r.old[i]) * 100)}%`;
+      // a drawn plan shows how much air changed, to 10%; on a stand-in shape the tint alone says it
+      if (data.own) pct[k].textContent = `${Math.round((1 - r.old[i]) * 10) * 10}%`;
     });
   };
 
@@ -169,10 +170,7 @@ export const initAirflow = (root) => {
       node.style.animationDuration = `${c.dur}s`;
     }
     range.max = String(data.times.length - 1);
-    const wind = data.wind.guessed
-      ? `바람 방향 모름 · ${data.wind.speed}m/s로 그렸어요`
-      : `바람 ${data.wind.dir_ko} ${data.wind.speed}m/s`;
-    summary.textContent = `${data.summary} (${wind}${data.own ? "" : " · 기본 모양 기준"})`;
+    summary.textContent = data.summary; // the wind and the stand-in shape are said above the drawing
     showTime(0);
   };
 

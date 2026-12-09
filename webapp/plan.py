@@ -517,14 +517,9 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
             crossings.append(dict(a="out" if q > 0 else room, b=room if q > 0 else "out", x=mid[0], y=mid[1],
                                   flat=not nx, lo=span[0] + 1, hi=span[1] - 1, q=abs(q), out=outside))
             links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
-    fresh = [r["name"] for r in rooms if r["old"][k5] <= 0.2]
+    # one line: the rooms the open windows barely reach (their doors matter), or that every room changes
     stale = [r["name"] for r in rooms if r["old"][k5] >= 0.7]
-    parts = []
-    if fresh:
-        parts.append(f"{_topic(fresh)} 공기가 80% 넘게 바뀌어요")
-    if stale:
-        parts.append(f"{_topic(stale)} 30%도 안 바뀌어요")
-    summary = f"{SNAPSHOT_MIN:g}분 뒤 " + (", ".join(parts) if parts else "모든 방이 조금씩 바뀌어요") + "."
+    summary = (f"{_topic(stale)} 방문을 열어야 공기가 바뀌어요" if stale else "모든 방 공기가 바뀌어요")
     from . import chevrons
 
     return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links,

@@ -2345,7 +2345,7 @@
   }
 
   .airflow__clock {
-    min-width: 2.5rem;
+    min-width: 3.5rem;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
@@ -2383,27 +2383,89 @@
     stroke: var(--glass-line);
   }
 
+  /* other ways, quiet: a tiny label, then one line each */
+  .plan__label {
+    margin-top: var(--space-5);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+  }
+
   .plan__rows {
-    margin-top: var(--space-2);
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
   }
 
   .plan__row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: var(--space-4);
-    padding: var(--space-3) 0;
+    padding: var(--space-2) 0;
+    font-size: var(--font-size-sm);
   }
 
   .plan__minutes {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    font-weight: var(--font-weight-bold);
   }
 
-  .plan__row--best .plan__minutes {
-    color: var(--sun);
-    font-size: var(--font-size-lg);
+  /* what the picture rests on (the wind, a stand-in shape): small and muted, never buried */
+  .plan__basis {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .plan__result {
+    margin-top: var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  /* fixing the home's windows opens a sheet; on the card it is one quiet row */
+  .plan__edit {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-border);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .plan__chevron {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xl);
+  }
+
+  .plan__form {
+    padding: 0 var(--space-5) var(--space-6);
+  }
+
+  .plan__sheet-title {
+    font-size: var(--font-size-xl);
+  }
+
+  /* replay: a round play button */
+  .airflow__play {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--space-7);
+    height: var(--space-7);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--glass-hover);
+    color: var(--on-sky);
+    cursor: pointer;
+  }
+
+  .airflow__play svg {
+    width: var(--space-5);
+    height: var(--space-5);
+    fill: currentcolor;
   }
 
   .field__options--compact {
