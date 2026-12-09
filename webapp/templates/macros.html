@@ -261,7 +261,18 @@
 {%- endmacro %}
 
 {% macro tip_row(t, base="") -%}
-  {{ row(base ~ t.href, t.title, t.detail, t.value, t.tier, ((t.what ~ " ") if t.what else "") ~ "줄어요" if t.value else "", scene=PIXEL_FOR.get(t.href, "")) }}
+  {#- the thing, the action as a badge (↓ lower · 켜기 on · 끄기 off · 열기 open), one plain outcome, one number -#}
+  <li>
+    <a class="row row--pixel tip" href="{{ base ~ t.href }}">
+      {%- set scene = PIXEL_FOR.get(t.href, "") %}{% if scene %}{{ pixel(scene) }}{% endif %}
+      <span class="row__main">
+        <span class="row__title">{{ t.obj or t.title }}{% if t.badge %} <span class="tip__badge tip__badge--{{ t.mode }}">{{ "↓ " if t.mode == "down" }}{{ t.badge }}</span>{% endif %}</span>
+        {%- if t.outcome %}<span class="row__sub">{{ t.outcome }}</span>{% endif %}
+        {%- if t.chip %}<span class="tip__chip">{{ t.chip }}</span>{% endif %}
+      </span>
+      {%- if t.value %}<span class="row__value row__value--{{ t.tier }}">{{ t.value }}</span>{% endif %}
+    </a>
+  </li>
 {%- endmacro %}
 
 {% macro card_sheet(kind, c) -%}

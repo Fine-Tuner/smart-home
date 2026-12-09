@@ -1837,6 +1837,40 @@
     padding-left: var(--space-3);
   }
 
+  /* "이번 겨울" rows: the action as a small pill after the thing; on = blue, open = green, lower/off = grey */
+  .tip__badge {
+    display: inline-block;
+    margin-left: var(--space-2);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--glass-hover);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .tip__badge--on {
+    background: var(--badge-on);
+    color: var(--sky-ink);
+  }
+
+  .tip__badge--open {
+    background: var(--badge-open);
+    color: var(--sky-ink);
+  }
+
+  .tip__chip {
+    align-self: flex-start;
+    margin-top: var(--space-2);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--glass-hover);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
   /* the window card: now beside the recommended hour; the recommended card is lit, now is dimmed */
   .compare {
     display: grid;
