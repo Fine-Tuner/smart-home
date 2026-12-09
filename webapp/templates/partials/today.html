@@ -53,9 +53,9 @@
       {% set drawn = run and win and win.drawing and not win.empty %}
       <div class="glass__head glass__head--center">
       {% if t.best and t.best.ok %}
-        <h2 id="today-title" class="today__headline">창문은 {{ t.best.day }} {{ t.best.hour }}시에{% if mins %} 딱 {{ mins }}분만{% else %} 10분{% endif %} 여세요</h2>
+        <h2 id="today-title" class="today__headline">창문은 {{ t.best.day }} {{ t.best.hour }}시에<br>{% if mins %}딱 {{ mins }}분만{% else %}10분{% endif %} 여세요</h2>
       {% elif t.best %}
-        <h2 id="today-title" class="today__headline">오늘은 {{ t.best.hour }}시에 {{ "딱 " ~ mins ~ "분만" if mins else "잠깐만" }} 여세요</h2>
+        <h2 id="today-title" class="today__headline">오늘은 {{ t.best.hour }}시에<br>{{ "딱 " ~ mins ~ "분만" if mins else "잠깐만" }} 여세요</h2>
       {% else %}
         <h2 id="today-title" class="today__headline">시간별 예보가 없어요</h2>
       {% endif %}

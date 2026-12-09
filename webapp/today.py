@@ -181,12 +181,12 @@ def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) 
     band, verdict = pm_band(cur_pm) if cur_pm is not None else ("없음", "mixed")
     fetched = dt.datetime.fromtimestamp(raw["fetched"], KST)
     return dict(
-        temp=round(cur_t), rh=round(cur_rh), t_low=round(t_low), t_high=round(max(highs)) if highs else round(cur_t),
+        temp=round(cur_t), temp1=round(cur_t, 1), rh=round(cur_rh), t_low=round(t_low), t_high=round(max(highs)) if highs else round(cur_t),
         pm=None if cur_pm is None else round(cur_pm), hourly=hourly,
         sky=sky_now(wx["current"].get("weather_code"), wx["current"].get("is_day")),
         pm_band=band, pm_verdict=verdict,
         mould=tuple(round(x) for x in mould), cond=tuple(round(x) for x in cond),
         best=None if best is None else dict(hour=best["time"].hour, day="오늘" if best["time"].date() == now.date()
-                                            else "내일", temp=round(best["temp"]), pm=round(best["pm"]),
+                                            else "내일", temp=round(best["temp"]), temp1=round(best["temp"], 1), pm=round(best["pm"]),
                                             ok=best["ok"], wind=best["wind"], wind_dir=best["wind_dir"]),
         fetched=f"{fetched:%H:%M}", stale=time.time() - raw["fetched"] > STALE_S)

@@ -476,15 +476,17 @@ def _compare(t: dict | None) -> dict | None:
         return None
     b = t["best"]
 
-    def side(title: str, pm, temp: int, other: int) -> dict:
+    def side(title: str, pm, temp: float, other: float) -> dict:
         word = "따뜻" if temp > other else "쌀쌀" if temp < other else ""
         return dict(title=title, pm="–" if pm is None else pm, grade=mapflow.grade(pm)[0],
-                    pm_word="" if pm is None else today.pm_band(pm)[0], temp=temp, temp_word=word,
+                    pm_word="" if pm is None else today.pm_band(pm)[0], temp=f"{temp:.1f}", temp_word=word,
                     tone="warm" if temp >= other else "cool")
 
     now_is_best = bool(t["hourly"]) and t["hourly"][0]["best"]
-    return dict(single=now_is_best, now=side("지금 열면", t.get("pm"), t["temp"], b["temp"]),
-                best=side("지금" if now_is_best else f"{b['day']} {b['hour']}시", b["pm"], b["temp"], t["temp"]))
+    # one decimal: the hour is picked on unrounded temperatures, so 5.4° beside 5.8° shows why
+    now_t, best_t = t.get("temp1", t["temp"]), b.get("temp1", b["temp"])
+    return dict(single=now_is_best, now=side("지금 열면", t.get("pm"), now_t, best_t),
+                best=side("지금" if now_is_best else f"{b['day']} {b['hour']}시", b["pm"], best_t, now_t))
 
 
 def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dict | None = None,

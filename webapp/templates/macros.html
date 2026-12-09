@@ -324,6 +324,6 @@
 {% macro icon_px(name, tone) -%}
   {% set i = ICONS[name] %}
   <svg class="icon-px icon-px--{{ tone }}" viewBox="0 0 {{ i.w }} {{ i.h }}" width="{{ i.w }}" height="{{ i.h }}" aria-hidden="true">
-    <path class="icon-px__line" d="{{ i.line }}" /><path class="icon-px__fill" d="{{ i.fill }}" />
+    {% if i.line %}<path class="icon-px__line" d="{{ i.line }}" />{% endif %}<path class="icon-px__fill" d="{{ i.fill }}" />{% if i.soft %}<path class="icon-px__fill icon-px__fill--soft" d="{{ i.soft }}" />{% endif %}
   </svg>
 {%- endmacro %}

@@ -1903,6 +1903,10 @@
     fill: var(--on-sky);
   }
 
+  .icon-px__fill--soft {
+    opacity: var(--opacity-dim);
+  }
+
   .icon-px--good .icon-px__fill {
     fill: var(--dust-good);
   }
