@@ -13,7 +13,7 @@
     {% else %}
       <h2 id="plan-title" class="plan__headline">{{ v.headline }}</h2>
       {% if v.when %}<p class="glass__sub">{{ v.when }} · {{ v.why }}</p>{% endif %}
-      <p class="glass__sub">{{ v.open_min }}분이면 집 공기가 한 번 바뀌어요</p>
+      <p class="glass__sub">{{ v.open_min }}분 열면 집 공기 한 번 분량이 바뀌어요</p>
       <p class="plan__basis">
         {%- if v.wind and v.wind.dir_ko %}{{ v.wind.dir_ko }}쪽에서 {{ v.wind.strength }} 바람({{ v.wind.speed }}m/s)
         {%- else %}바람 방향을 몰라 앞쪽 바람으로 계산했어요{% endif %}</p>
@@ -70,7 +70,7 @@
         <input class="airflow__time" type="range" min="0" max="30" step="1" value="0" data-af-time aria-label="창을 연 뒤 지난 시간" />
         <span class="airflow__clock" data-af-clock>0분 뒤</span>
       </div>
-      <p class="plan__basis" data-af-hint hidden>꺾쇠는 바람이 지나는 길 · 노란 방은 아직 옛 공기<br>그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
+      <p class="plan__basis" data-af-hint hidden>꺾쇠는 바람길 · 흰 선은 열린 창 · 노란 방은 아직 옛 공기<br>그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
       <p class="plan__result" data-af-summary aria-live="polite"></p>
     </div>
 
@@ -121,16 +121,19 @@
                     {% if o.note %}<span class="choice__note">{{ o.note }}</span>{% endif %}
                   </label>
                 {% endfor %}
-                <label class="choice choice--compact choice--unknown">
+                <label class="choice choice--compact">
                   <input class="choice__input" type="radio" name="{{ q.key }}" value=""{% if not plan.answers.get(q.key, "") %} checked{% endif %} />
-                  <span class="choice__label">모름 · {{ q.default_text }}</span>
+                  <span class="choice__label">모름 · {{ q.default_text | euro }} 계산</span>
                 </label>
               </div>
             </fieldset>
           {% endfor %}
         </div>
       </section>
-      <button class="button button--primary plan__save" type="submit" data-plan-save>다시 계산</button>
+      <div class="plan__save">
+        <p class="plan__basis">다시 계산하면 고른 내용이 저장돼요</p>
+        <button class="button button--primary" type="submit" data-plan-save>다시 계산</button>
+      </div>
     </form>
   {% endcall %}
 </section>

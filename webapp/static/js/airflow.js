@@ -154,6 +154,27 @@ export const initAirflow = (root) => {
         g,
       );
     }
+    // a small compass in the corner, so "동쪽에서 바람" can be found on the drawing
+    if (data.compass) {
+      const c = data.compass;
+      const g = el("g", { class: "plan__compass", "aria-hidden": "true" }, svg);
+      el("circle", { cx: c.cx, cy: c.cy, r: 5, fill: "none", "stroke-width": 0.4 }, g);
+      el(
+        "line",
+        { x1: c.cx, y1: c.cy, x2: c.nx, y2: c.ny, "stroke-width": 0.8, "stroke-linecap": "round" },
+        g,
+      );
+      el(
+        "text",
+        {
+          x: c.cx + (c.nx - c.cx) * 1.6,
+          y: c.cy + (c.ny - c.cy) * 1.6 + 1,
+          "text-anchor": "middle",
+          "font-size": 2.6,
+        },
+        g,
+      ).textContent = "N";
+    }
     // pixel chevrons along each way the air takes, lighting up one after another (webapp/chevrons.py)
     const layer = el("g", { class: "airflow__chevs", "aria-hidden": "true" }, svg);
     for (const c of data.chevrons) {

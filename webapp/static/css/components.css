@@ -2443,11 +2443,30 @@
     padding: 0 var(--space-5) var(--space-6);
   }
 
-  /* the one button that saves stays in reach at the sheet's bottom */
+  /* the one button that saves stays in reach at the sheet's bottom, with what it does above it */
   .plan__save {
     position: sticky;
-    bottom: var(--space-4);
-    box-shadow: var(--shadow-md);
+    bottom: 0;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) 0 var(--space-4);
+    background: linear-gradient(transparent, var(--sheet) 30%);
+    text-align: center;
+  }
+
+  /* in the sheet a choice reads as chosen at a glance: brighter, a white edge and a check */
+  .plan__form .choice:has(.choice__input:checked) {
+    border-color: var(--on-sky);
+    background: var(--glass-strong);
+  }
+
+  .plan__form .choice:has(.choice__input:checked)::after {
+    content: "✓";
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-3);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
   }
 
   .plan__sheet-title {

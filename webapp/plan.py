@@ -534,14 +534,14 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
             links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
     # one line: the rooms the open windows barely reach (their doors matter), or that every room changes
     stale = [r for r in rooms if r["old"][k5] >= 0.7]
-    summary = "모든 방 공기가 바뀌어요"
+    summary = "바람길을 따라 모든 방 공기가 바뀌어요"
     if stale:
-        summary = f"{_topic([r['name'] for r in stale])} 공기가 늦게 바뀌어요"
+        summary = f"다만 {_topic([r['name'] for r in stale])} 바람길에서 멀어 더 오래 걸려요"
         if any(r["shut"] for r in stale):  # only then is the door the lever
             summary += " · 방문을 열어 두면 빨라져요"
     from . import chevrons
 
-    return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links,
+    return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links, compass=d["compass"],
                 chevrons=chevrons.chains(crossings), sprites=chevrons.SPRITES,
                 times=[round(float(x), 2) for x in res.times], summary=summary, own=own,
                 wind=dict(speed=round(u10, 1), dir_ko=compass_ko(wd), guessed=guessed),

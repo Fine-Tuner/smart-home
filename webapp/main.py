@@ -64,6 +64,16 @@ templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)",
                              heating_of=scope.heating_from_kapt, korea=korea,
                              ICONS=icons.ICONS, chevrons=chevrons.view, CHEVRON=chevrons.SPRITES)
+def _euro(text: str) -> str:
+    """text + 으로/로 (Korean particle by the last syllable before any closing bracket; ㄹ takes 로)."""
+    last = text.rstrip(")」]").strip()[-1:] or "x"
+    if "가" <= last <= "힣":
+        jong = (ord(last) - 0xAC00) % 28
+        return text + ("로" if jong in (0, 8) else "으로")
+    return text + "로"
+
+
+templates.env.filters["euro"] = _euro
 engine = Engine()
 def _point(code: str):
     c = complexes.get(code)
