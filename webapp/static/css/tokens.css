@@ -156,9 +156,9 @@
     /* ---- motion ---- */
     --duration-fast: 120ms;
     --duration-normal: 200ms;
-    --duration-stream: 900ms; /* today's plan: dots move one gap per cycle */
+    --duration-chev: 1.5s; /* today's plan: one chevron after another lights up */
+    --chev-rest: 0.2;
     --duration-pulse: 2.4s; /* today's map: the ring around the home's dot */
-    --stream-gap: -6; /* = the dot spacing in plan_mini (stroke-dasharray 0 6), negative = toward the far end */
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
     /* ---- layout ---- */

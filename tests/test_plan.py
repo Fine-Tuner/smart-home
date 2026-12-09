@@ -55,9 +55,14 @@ def test_advice_picks_a_front_back_pair_and_says_where_the_wind_enters():
     assert arrows == {"kitchen": "in", "living": "out"}
     assert v["open_min"] == int(v["minutes"].removesuffix("분").split("–")[-1])  # today's "딱 N분만": the top of the range
     from webapp.main import templates  # today's card: the drawing in place of the window scene, dots kitchen → living
+    from webapp import chevrons
+    marks = chevrons.view(v["drawing"], v["pick"])
+    assert marks and all(m["rot"] in (0, 90, 180, 270) for m in marks)  # quarter turns keep the pixels square
+    assert chevrons.route({"x1": 80, "y1": 20, "x2": 80, "y2": 30}, {"x1": 30, "y1": 50, "x2": 40, "y2": 50}) == \
+        [(80.0, 25.0), (35.0, 25.0), (35.0, 50.0)]  # side wall to the bottom: one bend
     html = templates.env.from_string('{% from "macros.html" import plan_mini %}{{ plan_mini(d, p) }}').render(
         d=v["drawing"], p=v["pick"])
-    assert html.count("plan__glass--pick") == 2 and "plan__stream" in html
+    assert html.count("plan__glass--pick") == 2 and "plan__chev" in html
     calm = plan.advice(a, WINTER | {"wind": 0.8, "wind_dir": 0.0})
     assert calm["in_side"] is None and "온도 차" in calm["note"]
     along = plan.advice(a, WINTER | {"wind": 4.0, "wind_dir": 90.0})

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
 
-from . import assets, cards, complexes, floorplan, icons, korea, learn, mapflow, plan, scope, today
+from . import assets, cards, chevrons, complexes, floorplan, icons, korea, learn, mapflow, plan, scope, today
 from . import registry as reg
 from .engine import Engine, InputError, form_values, parse, unanswered_priority
 from .questions import (
@@ -63,7 +63,7 @@ templates.env.globals.update(asset=assets.url, import_map=assets.import_map, sky
                              EVIDENCE=cards.EVIDENCE, VERDICT=cards.VERDICT, GRADE_TEXT=GRADE_TEXT,
                              SOURCE=complexes.SOURCE, BASIS="2024–25년 겨울 서울 강서 날씨(Open-Meteo 기록)",
                              heating_of=scope.heating_from_kapt, korea=korea,
-                             ICONS=icons.ICONS)
+                             ICONS=icons.ICONS, chevrons=chevrons.view, CHEVRON=chevrons.PATH)
 engine = Engine()
 def _point(code: str):
     c = complexes.get(code)

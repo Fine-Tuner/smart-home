@@ -2200,20 +2200,22 @@
     stroke-dasharray: none;
   }
 
-  /* the dots move one gap per step, in from the windward window and out the other */
-  .plan__stream {
-    stroke: var(--on-sky);
-    animation: plan-stream var(--duration-stream) linear infinite;
+  /* pixel chevrons along the air's way, lighting up one after another from the window in */
+  .plan__chev {
+    opacity: var(--chev-rest);
+    shape-rendering: crispedges;
+    animation: chev-glow var(--duration-chev) ease-in-out infinite;
   }
 
-  @keyframes plan-stream {
-    to {
-      stroke-dashoffset: var(--stream-gap);
+  @keyframes chev-glow {
+    40% {
+      opacity: 1;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .plan__stream {
+    .plan__chev {
+      opacity: var(--opacity-dim);
       animation: none;
     }
   }
