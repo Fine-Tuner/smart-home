@@ -8,6 +8,8 @@ for (const slot of document.querySelectorAll("[data-today][data-loading]")) {
   if (slot.dataset.era) params.set("era", slot.dataset.era);
   if (slot.dataset.run) params.set("run", slot.dataset.run);
   if ("compact" in slot.dataset) params.set("compact", "1");
+  const page = new URLSearchParams(location.search);
+  for (const key of ["pm", "wx"]) if (page.get(key)) params.set(key, page.get(key)); // design previews
   fetch(`/today/strip?${params}`)
     .then((response) => (response.ok ? response.text() : ""))
     .then((html) => {

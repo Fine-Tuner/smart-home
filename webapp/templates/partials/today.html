@@ -3,31 +3,29 @@
 {# The hero: the peninsula on the left with the home as a dot, fading to black on the right where the words sit. #}
 {% macro hero(place, pin, temp, cond, range, title=false, flow=none) -%}
   <div class="today__hero">
-    <svg class="today__map{% if flow %} today__map--{{ flow.level }}{% endif %}" viewBox="{{ korea.VIEW }}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+    <svg class="today__map" viewBox="{{ korea.VIEW }}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
       <defs>
-        <clipPath id="map-clip"><rect x="-16" y="-6" width="{{ korea.VIEW.split()[2]|float + 40 }}" height="{{ korea.VIEW.split()[3]|float + 12 }}" /></clipPath>
-        <radialGradient id="map-glow"><stop class="today__glow-in" offset="0" /><stop class="today__glow-out" offset="1" /></radialGradient>
+        <clipPath id="map-clip"><rect x="-16" y="-6" width="{{ korea.VIEW.split()[2]|float + 16 }}" height="{{ korea.VIEW.split()[3]|float + 12 }}" /></clipPath>
       </defs>
       <path class="today__land" d="{{ korea.PATH }}" />
       {% if flow %}
-        {# fine dust: a soft light of today's grade around the home, and specks the wind carries #}
-        <circle class="today__glow" cx="{{ pin[0] }}" cy="{{ pin[1] }}" r="28" fill="url(#map-glow)" />
-        <g class="flow" clip-path="url(#map-clip)" style="--dx: {{ flow.dx }}px; --dy: {{ flow.dy }}px; --dur: {{ flow.dur }}s">
-          {%- for g in flow.gusts %}
-            <line class="flow__gust" x1="{{ g.x }}" y1="{{ g.y }}" x2="{{ g.x2 }}" y2="{{ g.y2 }}" style="animation-delay: {{ g.delay }}s" />
+        {# fine dust: small specks around the home, colour and number by today's grade (none when good) #}
+        {%- for p in flow.specks %}
+          <rect class="dust dust--{{ flow.level }}" x="{{ p.x }}" y="{{ p.y }}" width="2" height="2"
+            style="animation-delay: {{ p.delay }}s; animation-duration: {{ p.dur }}s; --bx: {{ p.bx }}px; --by: {{ p.by }}px" />
+        {%- endfor %}
+        {# weather: pixel clouds when overcast, rain lines or big snow dots falling across the map #}
+        <g class="weather" clip-path="url(#map-clip)">
+          {%- for c in flow.clouds %}
+            <g class="weather__cloud" style="animation-delay: {{ c.delay }}s">
+              {%- for q in c.cells %}<rect class="weather__puff{% if q.soft %} weather__puff--soft{% endif %}" x="{{ q.x }}" y="{{ q.y }}" width="{{ flow.px }}" height="{{ flow.px }}" />{% endfor %}
+            </g>
           {%- endfor %}
-          {%- for p in flow.specks %}
-            <rect class="flow__speck flow__speck--{{ flow.level }}" x="{{ p.x }}" y="{{ p.y }}" width="1.6" height="1.6" style="animation-delay: {{ p.delay }}s" />
+          {%- for d in flow.drops %}
+            {% if flow.fall == "snow" %}<rect class="weather__flake" x="{{ d.x }}" y="{{ d.y }}" width="3.6" height="3.6" style="animation-duration: {{ d.dur }}s; animation-delay: {{ d.delay }}s" />
+            {% else %}<line class="weather__drop" x1="{{ d.x }}" y1="{{ d.y }}" x2="{{ d.x }}" y2="{{ d.y + 5 }}" style="animation-duration: {{ d.dur }}s; animation-delay: {{ d.delay }}s" />{% endif %}
           {%- endfor %}
         </g>
-        {% if flow.fall %}
-          <g class="flow flow--{{ 'snow' if flow.fall.snow else 'rain' }}" clip-path="url(#map-clip)" style="--dx: {{ flow.fall.dx }}px; --dy: {{ flow.fall.dy }}px; --dur: {{ flow.fall.dur }}s">
-            {%- for d in flow.fall.drops %}
-              {% if flow.fall.snow %}<rect class="flow__flake" x="{{ d.x }}" y="{{ d.y }}" width="1.6" height="1.6" style="animation-delay: {{ d.delay }}s" />
-              {% else %}<line class="flow__drop" x1="{{ d.x }}" y1="{{ d.y }}" x2="{{ d.x + flow.fall.dx / 10 }}" y2="{{ d.y + 3 }}" style="animation-delay: {{ d.delay }}s" />{% endif %}
-            {%- endfor %}
-          </g>
-        {% endif %}
       {% endif %}
       <circle class="today__pulse" cx="{{ pin[0] }}" cy="{{ pin[1] }}" r="3" />
       <circle class="today__pin" cx="{{ pin[0] }}" cy="{{ pin[1] }}" r="3" />
@@ -37,7 +35,6 @@
       {% if title %}<h2 id="today-title" class="today__cond">{{ cond }}</h2>{% else %}<p class="today__temp">{{ temp }}</p>
       <p class="today__cond">{{ cond }}</p>{% endif %}
       <p class="today__range">{{ range }}</p>
-      {% if flow %}<p class="today__wind">{{ flow.caption }}</p>{% endif %}
     </div>
   </div>
 {%- endmacro %}

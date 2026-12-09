@@ -25,7 +25,10 @@ AIR = "https://air-quality-api.open-meteo.com/v1/air-quality"
 TTL_S = 30 * 60
 STALE_S = 90 * 60
 T_IN = 22.0  # indoor air for the cold-spot limit (the "보통" comfort band)
-PM_BANDS = ((15, "좋음", "under"), (35, "보통", "under"), (75, "나쁨", "over"), (math.inf, "매우 나쁨", "over"))
+# PM2.5 grades on the today screen: the official four (15 / 35 / 75) with 나쁨 split at 50 and 최악 above 75,
+# as consumer air apps do, so the map's dust colours have five steps (webapp/mapflow.py)
+PM_BANDS = ((15, "좋음", "under"), (35, "보통", "under"), (50, "나쁨", "over"), (75, "매우나쁨", "over"),
+            (math.inf, "최악", "over"))
 AIRING_HOURS = range(9, 22)
 
 
@@ -181,7 +184,6 @@ def advice(raw: dict, tdr: tuple[float, float], now: dt.datetime | None = None) 
         temp=round(cur_t), rh=round(cur_rh), t_low=round(t_low), t_high=round(max(highs)) if highs else round(cur_t),
         pm=None if cur_pm is None else round(cur_pm), hourly=hourly,
         sky=sky_now(wx["current"].get("weather_code"), wx["current"].get("is_day")),
-        wind=dict(speed=winds.get(k0), dir=wdirs.get(k0)) if (k0 := start.strftime("%Y-%m-%dT%H:%M")) in winds else None,
         pm_band=band, pm_verdict=verdict,
         mould=tuple(round(x) for x in mould), cond=tuple(round(x) for x in cond),
         best=None if best is None else dict(hour=best["time"].hour, day="오늘" if best["time"].date() == now.date()

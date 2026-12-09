@@ -1590,104 +1590,114 @@
     }
   }
 
-  /* fine dust: a soft light of today's grade around the home */
-  .today__map--good {
-    --glow: var(--level-good);
+  /* fine dust on the map: small specks around the home, bobbing in place; colour by today's grade */
+  .dust {
+    animation: dust-bob ease-in-out infinite alternate;
   }
 
-  .today__map--ok {
-    --glow: var(--level-ok);
+  .dust--ok {
+    fill: var(--dust-ok);
   }
 
-  .today__map--bad {
-    --glow: var(--level-bad);
+  .dust--bad {
+    fill: var(--dust-bad);
   }
 
-  .today__glow-in {
-    stop-color: var(--glow);
-    stop-opacity: var(--glow-strength);
+  .dust--vbad {
+    fill: var(--dust-vbad);
   }
 
-  .today__glow-out {
-    stop-color: var(--glow);
-    stop-opacity: 0;
+  .dust--worst {
+    fill: var(--dust-worst);
   }
 
-  /* the weather on the map: wind streaks sweep along it, specks of dust ride it, rain and snow fall through it */
-  .flow__gust,
-  .flow__speck,
-  .flow__drop,
-  .flow__flake {
-    opacity: 0;
-    animation: flow var(--dur) linear infinite;
-  }
-
-  .flow__gust {
-    stroke: var(--on-sky);
-    stroke-width: var(--flow-stroke);
-    stroke-linecap: round;
-  }
-
-  .flow__speck {
-    animation-duration: calc(var(--dur) * 1.6);
-  }
-
-  .flow__speck--good {
-    fill: var(--level-good);
-  }
-
-  .flow__speck--ok {
-    fill: var(--on-sky);
-  }
-
-  .flow__speck--bad {
-    fill: var(--level-bad);
-  }
-
-  .flow__drop {
-    stroke: var(--on-sky-muted);
-    stroke-width: var(--flow-stroke);
-    stroke-linecap: round;
-  }
-
-  .flow__flake {
-    fill: var(--on-sky);
-  }
-
-  @keyframes flow {
+  @keyframes dust-bob {
     0% {
-      opacity: 0;
+      opacity: 0.85;
       transform: translate(0, 0);
     }
 
-    20% {
-      opacity: 0.9;
+    50% {
+      opacity: 1;
     }
 
-    80% {
+    100% {
       opacity: 0.9;
+      transform: translate(var(--bx), var(--by));
+    }
+  }
+
+  /* weather on the map: pixel clouds sway a step at a time; rain lines and snow dots fall */
+  .weather__cloud {
+    shape-rendering: crispedges;
+    animation: cloud-sway var(--duration-cloud) steps(12) infinite alternate;
+  }
+
+  .weather__puff {
+    fill: var(--cloud);
+  }
+
+  .weather__puff--soft {
+    fill: var(--cloud-shade);
+  }
+
+  @keyframes cloud-sway {
+    0% {
+      transform: translateX(var(--cloud-sway-from));
+    }
+
+    100% {
+      transform: translateX(var(--cloud-sway-to));
+    }
+  }
+
+  .weather__drop,
+  .weather__flake {
+    opacity: 0;
+    animation: weather-fall linear infinite;
+  }
+
+  .weather__drop {
+    stroke: var(--on-sky);
+    stroke-width: var(--rain-stroke);
+    stroke-linecap: round;
+  }
+
+  .weather__flake {
+    fill: var(--on-sky);
+  }
+
+  @keyframes weather-fall {
+    0% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+
+    15% {
+      opacity: 0.85;
+    }
+
+    85% {
+      opacity: 0.85;
     }
 
     100% {
       opacity: 0;
-      transform: translate(var(--dx), var(--dy));
+      transform: translateY(var(--fall-distance));
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .flow__gust,
-    .flow__speck,
-    .flow__drop,
-    .flow__flake {
+    .dust,
+    .weather__cloud {
+      animation: none;
+    }
+
+    .weather__drop,
+    .weather__flake {
       opacity: 0.6;
       animation: none;
     }
-  }
-
-  .today__wind {
-    margin-top: var(--space-1);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
   }
 
   .today__info {

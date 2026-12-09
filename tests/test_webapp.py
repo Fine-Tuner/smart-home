@@ -418,9 +418,11 @@ def test_sky_and_map_flow():
     from webapp import mapflow
     assert today.sky_now(0, 1) == {"kind": "sun", "text": "맑음"} and today.sky_now(0, 0)["kind"] == "moon"
     assert today.sky_now(73, 1)["text"] == "눈" and today.sky_now(None, 1) is None
-    f = mapflow.view({"speed": 4.0, "dir": 315.0}, {"kind": "snow", "text": "눈"}, 50)  # from the north-west
-    assert f["dx"] > 0 and f["dy"] > 0 and f["gusts"] and f["level"] == "bad" and f["fall"]["snow"]
-    assert f["caption"] == "북서풍 4.0m/s"
-    calm = mapflow.view({"speed": 0.5, "dir": 90.0}, None, 10)
-    assert not calm["gusts"] and calm["fall"] is None and calm["caption"] == "바람 잔잔" and calm["level"] == "good"
-    assert len(calm["specks"]) < len(f["specks"])  # cleaner air, fewer specks
+    assert [mapflow.grade(v)[0] for v in (10, 30, 45, 60, 90)] == ["good", "ok", "bad", "vbad", "worst"]
+    assert [today.pm_band(v)[0] for v in (10, 30, 45, 60, 90)] == ["좋음", "보통", "나쁨", "매우나쁨", "최악"]
+    clean = mapflow.view((50, 110), {"kind": "sun", "text": "맑음"}, 10)
+    assert not clean["specks"] and not clean["clouds"] and not clean["drops"]  # good air, clear sky: just the dot
+    counts = [len(mapflow.view((50, 110), None, v)["specks"]) for v in (30, 45, 60, 90)]
+    assert counts == sorted(counts) and len(set(counts)) == 4  # every grade its own number of specks
+    assert mapflow.view((50, 110), {"kind": "cloud", "text": "흐림"}, 30)["clouds"]
+    assert mapflow.view((50, 110), {"kind": "snow", "text": "눈"}, 30)["fall"] == "snow"

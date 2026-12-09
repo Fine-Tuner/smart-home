@@ -326,8 +326,9 @@ def today_page(request: Request):
     """"오늘" tab: today's outside for the last result's complex and era (default location otherwise)."""
     run = _last_run(request)
     tips = _tips(_heat_ctx(run) | _air_ctx(run)) if run else []
-    strip = (_strip(run.answers.get("complex", ""), run.answers.get("era", ""), fetch=False, answers=run.answers)
-             if run else _strip(fetch=False))
+    preview = _preview(request)
+    strip = (_strip(run.answers.get("complex", ""), run.answers.get("era", ""), fetch=False, answers=run.answers,
+                    preview=preview) if run else _strip(fetch=False, preview=preview))
     return _page(request, "today.html", run=run, tips=tips, strip=strip)
 
 
@@ -455,7 +456,21 @@ def run_status(run_id: str):
     return JSONResponse(st)
 
 
-def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dict | None = None) -> dict:
+PREVIEW_SKY = {"clear": 0, "cloud": 3, "rain": 61, "snow": 73}
+
+
+def _preview(request: Request) -> dict:
+    """?pm=60&wx=snow: show the today map in another air grade or weather (design review, like ?sky=)."""
+    q, out = request.query_params, {}
+    if q.get("pm", "").isdigit():
+        out["pm"] = int(q["pm"])
+    if q.get("wx") in PREVIEW_SKY:
+        out["sky"] = today.sky_now(PREVIEW_SKY[q["wx"]], 1)
+    return out
+
+
+def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dict | None = None,
+           preview: dict | None = None) -> dict:
     """Context for partials/today.html. A picked complex sets the location; the era sets the cold-corner range.
     fetch=False (whole pages) never waits on the forecast service: without a cached forecast it returns
     loading=True, a placeholder of the same size that today.js fills in."""
@@ -473,11 +488,16 @@ def _strip(complex: str = "", era: str = "", *, fetch: bool = True, answers: dic
     else:
         known, raw = today.peek(lat, lon)
     t = today.advice(raw, tdr) if raw else None
+    if t and preview:
+        t = t | preview
+        if "pm" in preview:
+            t["pm_band"] = today.pm_band(preview["pm"])[0]
     win = None
     if answers and t and t.get("best"):  # which windows to open at the airing hour (webapp/plan.py)
         win = plan.advice(answers, t["best"])
-    flow = mapflow.view(t.get("wind"), t.get("sky"), t.get("pm")) if t else None
-    return dict(t=t, place=place, pin=korea.point(lat, lon), flow=flow, scope=scope, loading=not known, win=win)
+    pin = korea.point(lat, lon)
+    flow = mapflow.view(pin, t.get("sky"), t.get("pm")) if t else None
+    return dict(t=t, place=place, pin=pin, flow=flow, scope=scope, loading=not known, win=win)
 
 
 @app.get("/today/strip", response_class=HTMLResponse)
@@ -485,7 +505,7 @@ def today_strip(request: Request, complex: str = "", era: str = "", compact: boo
     """Live fragment for a page that had no cached forecast when it was rendered."""
     r = engine.get(run) if run else None
     return _page(request, "partials/today.html", compact=compact, run=r,
-                 **_strip(complex, era, answers=r.answers if r else None))
+                 **_strip(complex, era, answers=r.answers if r else None, preview=_preview(request)))
 
 
 # ---------------------------------------------------------------- installable app (PWA)
