@@ -71,7 +71,7 @@ def test_airflow_view_shapes(tmp_path, monkeypatch):
     assert all(len(r["old"]) == len(v["times"]) for r in v["rooms"]) and v["times"][-1] == pytest.approx(15.0)
     assert v["summary"].endswith(("더 오래 걸려요", "모든 방 공기가 바뀌어요"))  # one plain line, no door advice
     shut = plan.airflow_view(a, None, ["w2", "w4"], {"r2"})
-    assert shut["shut"] == ["r2"] and shut["wind"]["guessed"] and v["compass"]
+    assert shut["shut"] == ["r2"] and shut["wind"]["guessed"]
     if "r2" in {r["id"] for r in shut["rooms"] if r["old"][10] >= 0.7}:
         assert "방문을 열어 두면 빨라져요" in shut["summary"]  # the door is the lever only when it is shut
     assert plan._topic(["드레스"]) == "드레스는" and plan._topic(["거실", "욕실"]) == "거실 · 욕실은"

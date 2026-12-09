@@ -34,7 +34,9 @@ export const initAirflow = (root) => {
     range.value = String(i);
     clock.textContent = `${Math.round(data.times[i])}분 뒤`;
     data.rooms.forEach((r, k) => {
-      overlays[k].setAttribute("fill-opacity", String((r.old[i] * 0.85).toFixed(3))); // warm while the air is old
+      // three steps read at a glance: still old (strong), about half changed (light), changed (none)
+      const old = r.old[i];
+      overlays[k].setAttribute("fill-opacity", old >= 0.6 ? "0.85" : old >= 0.25 ? "0.35" : "0");
       // a drawn plan shows how much air changed, to 10%; on a stand-in shape the tint alone says it
       if (data.own) pct[k].textContent = `${Math.round((1 - r.old[i]) * 10) * 10}%`;
     });
@@ -154,27 +156,6 @@ export const initAirflow = (root) => {
         g,
       );
     }
-    // a small compass in the corner, so "동쪽에서 바람" can be found on the drawing
-    if (data.compass) {
-      const c = data.compass;
-      const g = el("g", { class: "plan__compass", "aria-hidden": "true" }, svg);
-      el("circle", { cx: c.cx, cy: c.cy, r: 5, fill: "none", "stroke-width": 0.4 }, g);
-      el(
-        "line",
-        { x1: c.cx, y1: c.cy, x2: c.nx, y2: c.ny, "stroke-width": 0.8, "stroke-linecap": "round" },
-        g,
-      );
-      el(
-        "text",
-        {
-          x: c.cx + (c.nx - c.cx) * 1.6,
-          y: c.cy + (c.ny - c.cy) * 1.6 + 1,
-          "text-anchor": "middle",
-          "font-size": 2.6,
-        },
-        g,
-      ).textContent = "N";
-    }
     // pixel chevrons along each way the air takes, lighting up one after another (webapp/chevrons.py)
     const layer = el("g", { class: "airflow__chevs", "aria-hidden": "true" }, svg);
     for (const c of data.chevrons) {
@@ -200,6 +181,7 @@ export const initAirflow = (root) => {
       mark.style.left = `${(want / end) * 100}%`;
       mark.textContent = `${want}분`;
       mark.hidden = false;
+      if (end - want <= 4) box.querySelector("[data-af-end]").textContent = ""; // no collision at the end
     }
     summary.textContent = data.summary; // the wind and the stand-in shape are said above the drawing
     showTime(0);

@@ -15,7 +15,10 @@
       {% if v.when %}<p class="glass__sub">{{ v.when }} · {{ v.why }}</p>{% endif %}
       <p class="glass__sub">{{ v.open_min }}분 열면 집 공기 한 번 분량이 바뀌어요</p>
       <p class="plan__basis">
-        {%- if v.wind and v.wind.dir_ko %}{{ v.wind.dir_ko }}쪽에서 {{ v.wind.strength }} 바람({{ v.wind.speed }}m/s){% if v.through %} · {{ v.through }}{% endif %}
+        {%- if v.wind and v.wind.dir_ko %}
+          {%- if v.through and v.wind.strength != "잔잔한" %}{{ v.wind.strength }} 바람({{ v.wind.speed }}m/s)이 {{ v.through }}
+          {%- elif v.through %}{{ v.through }}
+          {%- else %}{{ v.wind.strength }} 바람({{ v.wind.speed }}m/s){% endif %}
         {%- else %}바람 방향을 몰라 앞쪽 바람으로 계산했어요{% endif %}</p>
     {% endif %}
     {% if not plan.cand.floor %}<p class="plan__basis">기본 모양으로 그렸어요 · 우리 집과 다를 수 있어요</p>{% endif %}
@@ -75,7 +78,7 @@
         </div>
         <span class="airflow__clock" data-af-clock>0분 뒤</span>
       </div>
-      <p class="plan__basis" data-af-hint hidden>꺾쇠는 바람길 · 흰 선은 열린 창 · 노란 방은 아직 옛 공기<br>그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
+      <p class="plan__basis" data-af-hint hidden>꺾쇠는 바람길 · 흰 선은 열린 창 · 진한 노랑은 아직 그대로, 옅은 노랑은 반쯤 바뀐 방<br>그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
       <p class="plan__result" data-af-summary aria-live="polite"></p>
     </div>
 

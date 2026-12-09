@@ -549,7 +549,7 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
             summary += " · 방문을 열어 두면 빨라져요"
     from . import chevrons
 
-    return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links, compass=d["compass"],
+    return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links,
                 chevrons=chevrons.chains(crossings), sprites=chevrons.SPRITES,
                 times=[round(float(x), 2) for x in res.times], summary=summary, own=own,
                 wind=dict(speed=round(u10, 1), dir_ko=compass_ko(wd), guessed=guessed),
