@@ -252,8 +252,8 @@
     --dust-vbad: #ff3b30;
     --dust-worst: #000;
     --chart-line: 2;
-    --effect-good: var(--dust-ok); /* "이번 겨울" rows: ▼ what gets better */
-    --effect-cost: var(--temp-warm); /* ▲ what it costs */
+    --effect-good: var(--dust-ok); /* "이번 겨울" rows: ▲ what the household gains */
+    --effect-cost: var(--temp-warm); /* ▼ what it costs */
     --temp-warm: #ffb36b;
     --temp-cool: #8fb8ff;
     --opacity-dim: 0.7; /* the window card: "now" beside the lit recommended hour */

@@ -262,15 +262,15 @@
 {%- endmacro %}
 
 {% macro tip_row(t, base="") -%}
-  {#- an action, then what it does, one line per result: ▼ what amount (green) · ▲ what amount (the cost, amber) -#}
+  {#- an action, then what it does, one line per result: ▲ what the household gets (green) · ▼ what it costs (amber) -#}
   <li>
     <a class="row row--pixel tip" href="{{ base ~ t.href }}">
       {%- set scene = PIXEL_FOR.get(t.href, "") %}{% if scene %}{{ pixel(scene) }}{% endif %}
       <span class="row__main">
         <span class="row__title">{{ t.title }}</span>
         {%- for e in t.effects or [] %}
-          <span class="tip__effect tip__effect--{{ e.way }}"><span class="tip__arrow" aria-hidden="true">{{ "▼" if e.way == "down" else "▲" }}</span>
-            {%- if e.way == "down" %}{{ e.what }} <b>{{ e.amount }}</b>{{ " 줄어요" if "%" in e.amount }}{% else %}대신 {{ e.what }} <b>{{ e.amount }}</b> 더 써요{% endif %}
+          <span class="tip__effect tip__effect--{{ e.way }}"><span class="tip__arrow" aria-hidden="true">{{ "▲" if e.way == "gain" else "▼" }}</span>
+            <span class="visually-hidden">{{ "좋은 점" if e.way == "gain" else "대가" }}: </span>{{ e.what }} <b>{{ e.amount }}</b>{{ "" if e.tail.startswith("으로") else " " }}{{ e.tail }}
             </span>
           {%- if e.note %}<span class="tip__note">{{ e.note }}</span>{% endif %}
         {%- endfor %}

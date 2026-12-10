@@ -58,10 +58,14 @@ def verdict(q: dict, limit: float) -> dict:
     return dict(key=v, mod=mod, label=label, desc=desc)
 
 
-def effect(way: str, what: str, amount: str, note: str = "") -> dict:
-    """One result of a "이번 겨울" row, read as a sentence: ▼ "what amount 줄어요" (good) or ▲ "대신 what amount
-    더 써요" (the cost), with an optional note."""
-    return dict(way=way, what=what, amount=amount, note=note)
+def gain(what: str, amount: str, tail: str, note: str = "") -> dict:
+    """What the household gets (▲, green), read as a sentence: what <amount> tail."""
+    return dict(way="gain", what=what, amount=amount, tail=tail, note=note)
+
+
+def cost(what: str, amount: str) -> dict:
+    """What it costs them (▼, amber): 대신 what <amount> 더 써요."""
+    return dict(way="cost", what=f"대신 {what}", amount=amount, tail="더 써요", note="")
 
 
 def co2_note(before: dict, after: dict, verb: str) -> str:
@@ -80,10 +84,10 @@ def airing_effects(m: dict) -> list[dict]:
                         m.get("heat_vs_no_airing_airing_1x10"))
     out = []
     if ok(none) and ok(once):
-        out.append(effect("down", "거실이 답답한 시간이 안 열 때보다",
-                          f"{n0(none['median'])}분 → {n0(once['median'])}분"))
+        out.append(gain("거실이 답답한 시간이 하루",
+                        f"{n0(none['median'])}분 → {n0(once['median'])}분", "으로 줄어요"))
     if ok(heat):
-        out.append(effect("up", "겨울 난방 에너지", f"{n0(abs(change(heat)['median']))}%"))
+        out.append(cost("겨울 난방 에너지", f"{n0(abs(change(heat)['median']))}%"))
     return out
 
 
@@ -349,7 +353,7 @@ def heat_cards(out: dict, answers: dict | None = None) -> dict:
         premise = (top[0] == "windows" and out["home"]["year"] == 1990  # docs/seoul-dh-results.md D2a
                    and c["windows"].get("start") != "balcony")
         tips.append(dict(kind="heat", href=f"#{top[0]}", title="창 교체" if premise else top[1], tier=tier(top[2]["median"]),
-                         effects=[effect("down", "이번 겨울 난방 에너지가 지금보다", f"{n0(top[2]['median'])}%")]))
+                         effects=[gain("이번 겨울 난방 에너지를 지금보다", f"{n0(top[2]['median'])}%", "아껴요")]))
     return dict(cards=cards, compare=compare, ranking=rank_rows, vent=vent, n=out["n"], n_low=out["n_low_base"],
                 tips=tips, bill=scope.bill_note(ans),
                 control=_control_view(ans))  # no total kWh/m2: out of range in the Magok check, % only (model-spec-v1 §6)
@@ -391,7 +395,7 @@ def air_cards(res: dict, answers: dict) -> dict:
         if door != "open" and vc != "under" and qo["median"] < qc["median"]:
             pct = down(qc["median"], qo["median"])
             tips.append(dict(kind="air", href="#door", title="잘 때 안방 문 열어 두기", tier=tier(pct),
-                             effects=[effect("down", "아침 안방 CO₂가 닫을 때보다", f"{n0(pct)}%", co2_note(qc, qo, "열"))]))
+                             effects=[gain("아침 안방 CO₂가 닫을 때보다", f"{n0(pct)}%", "줄어 덜 답답해요", co2_note(qc, qo, "열"))]))
         out.append(dict(
             id="door", title="잘 때 안방 문 닫아도 되나요?", answer=ans, rows=rows,
             note=f"환기장치는 지금 습관({VENT_TEXT[vent]}) 그대로예요. 환기장치를 켜고 끈 비교는 '환기' 탭에 있어요.",
@@ -418,16 +422,16 @@ def air_cards(res: dict, answers: dict) -> dict:
             note="아침 안방 CO₂(지금 문 습관 기준)",
             name="자는 동안 환기장치 켜기",
             sub=f"공기는 좋아지고 난방은 {signed(heat['median'])}%" if heat else "아침 안방 CO₂",
-            effects=[effect("down", "아침 안방 CO₂가 안 켤 때보다", f"{n0(down(qv0['median'], qv8['median']))}%")]
-            + ([effect("up", "겨울 난방 에너지", f"{n0(abs(heat['median']))}%")] if heat else [])))
+            effects=[gain("아침 안방 CO₂가 안 켤 때보다", f"{n0(down(qv0['median'], qv8['median']))}%", "줄어 덜 답답해요")]
+            + ([cost("겨울 난방 에너지", f"{n0(abs(heat['median']))}%")] if heat else [])))
         if vent in ("never", "short", "") and verdict(qv0, CO2_LIMIT)["key"] != "under" and qv8["median"] < qv0["median"]:
             pct = down(qv0["median"], qv8["median"])
             # a cost in heat: only a clear case (over the line now, under it after) earns a place on the home
             clear = verdict(qv0, CO2_LIMIT)["key"] == "over" and verdict(qv8, CO2_LIMIT)["key"] == "under"
             tips.append(dict(kind="air", href="#vent-tradeoff", title="잘 때 환기장치(전열교환기) 켜기", tier=tier(pct),
                              home=clear or not heat,
-                             effects=[effect("down", "아침 안방 CO₂가 안 켤 때보다", f"{n0(pct)}%", co2_note(qv0, qv8, "켜"))]
-                             + ([effect("up", "겨울 난방 에너지", f"{n0(abs(heat['median']))}%")] if heat else [])))
+                             effects=[gain("아침 안방 CO₂가 안 켤 때보다", f"{n0(pct)}%", "줄어 덜 답답해요", co2_note(qv0, qv8, "켜"))]
+                             + ([cost("겨울 난방 에너지", f"{n0(abs(heat['median']))}%")] if heat else [])))
 
     # C. airing
     rows = []
@@ -478,11 +482,11 @@ def air_cards(res: dict, answers: dict) -> dict:
         if len(grill) > 1 and hood != "always":
             pct = down(grill[0]["q"]["median"], grill[1]["q"]["median"])
             tips.append(dict(kind="air", href="#cooking", title="구이·볶음 때 후드 켜기", tier=tier(pct),
-                             effects=[effect("down", "요리할 때 거실 미세먼지가 안 켤 때보다", f"{n0(pct)}%")]))
+                             effects=[gain("요리할 때 거실 미세먼지가 안 켤 때보다", f"{n0(pct)}%", "줄어요")]))
         elif hood == "always" and mins("grill", "hood_window"):
             tips.append(dict(kind="air", href="#cooking", title="요리 뒤 창 10분 열기",
-                             effects=[effect("down", "미세먼지 높은 시간",
-                                             f"{mins('grill', 'hood_always')} → {mins('grill', 'hood_window')}")]))
+                             effects=[gain("거실 미세먼지가 높은 시간이",
+                                           f"{mins('grill', 'hood_always')} → {mins('grill', 'hood_window')}", "으로 줄어요")]))
         boil = m.get("pm_peak_boil_hood_never")
         out.append(dict(
             id="cooking", title="요리할 때 후드와 창문", answer=ans, groups=groups,

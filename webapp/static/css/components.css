@@ -1830,7 +1830,7 @@
     padding-left: var(--space-3);
   }
 
-  /* "이번 겨울" rows: the action, then one line per result; ▼ good in green, ▲ the cost in amber */
+  /* "이번 겨울" rows: the action, then one line per result; ▲ what you gain in green, ▼ what it costs in amber */
 
   /* hanging indent: a wrapped line starts under the words, not under the arrow */
   .tip__effect {
@@ -1850,13 +1850,13 @@
     font-size: var(--font-size-xs);
   }
 
-  .tip__effect--down .tip__arrow,
-  .tip__effect--down b {
+  .tip__effect--gain .tip__arrow,
+  .tip__effect--gain b {
     color: var(--effect-good);
   }
 
-  .tip__effect--up .tip__arrow,
-  .tip__effect--up b {
+  .tip__effect--cost .tip__arrow,
+  .tip__effect--cost b {
     color: var(--effect-cost);
   }
 
@@ -2285,11 +2285,6 @@
     stroke: var(--color-air);
   }
 
-  /* over the coloured rooms the chevrons are white, so they read on every step */
-  .airflow__chevs .plan__chev {
-    fill: var(--on-sky);
-  }
-
   /* room names over the chevrons: a halo in the sky colour keeps them legible */
   .airflow__labels text {
     paint-order: stroke;
@@ -2684,6 +2679,11 @@
     opacity: var(--chev-rest);
     shape-rendering: crispedges;
     animation: chev-glow var(--duration-chev) ease-in-out infinite;
+  }
+
+  /* over the coloured rooms the chevrons are white, so they read on every step */
+  .airflow__chevs .plan__chev {
+    fill: var(--on-sky);
   }
 
   @keyframes chev-glow {
