@@ -29,7 +29,6 @@ export const initAirflow = (root) => {
   let pct = [];
   let started = 0;
   let playing = false;
-  let first = true; // the first load is the recommended windows
 
   const showTime = (i) => {
     range.value = String(i);
@@ -193,7 +192,8 @@ export const initAirflow = (root) => {
         : `${names.slice(0, 3).join(" · ")} 등 ${names.length}곳`;
     if (openMin) {
       const slow = data.slow_at_open || [];
-      if (!slow.length) summary.textContent = `${openMin}분이면 모든 방 공기가 반 넘게 바뀌어요`;
+      if (!slow.length)
+        summary.textContent = `${openMin}분이면 모든 방에서 옛 공기가 절반 아래로 줄어요`;
       else {
         const topic =
           list(slow) +
@@ -203,17 +203,10 @@ export const initAirflow = (root) => {
             : "는");
         let text = `${openMin}분 뒤에도 ${topic} 아직 옛 공기예요`;
         if (data.slow_shut) text += " · 방문을 열어 두면 빨라져요";
-        if (data.clear_min) text += ` · ${data.clear_min}분쯤이면 다 바뀌어요`;
+        if (data.clear_min) text += ` · ${data.clear_min}분쯤 열면 이 방들도 바뀌어요`;
         summary.textContent = text;
       }
-      const fast = data.fast_at_open || [];
-      if (first && fast.length) {
-        const cover = fast.length <= 3 ? fast.join(" · ") : "바람길의 방들";
-        box.closest("[data-plan]").querySelector("[data-af-cover]").textContent =
-          `${openMin}분이면 ${cover} 공기가 바뀌어요`;
-      }
     } else summary.textContent = data.summary;
-    first = false;
     showTime(0);
   };
 
