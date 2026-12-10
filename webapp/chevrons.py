@@ -187,7 +187,7 @@ def chains(crossings: list[dict]) -> list[dict]:
             for c, d in zip(order, order[1:]):
                 if c["flat"] == d["flat"]:
                     k = "x" if d["flat"] else "y"
-                    d[k] = min(max(c[k], d["lo"]), d["hi"])
+                    d[k] = min(max(c[k], d["lo"]), d["hi"])  # a window's lo == hi: it stays at its middle
                     if "out" in d:  # the point outside a window moves with it
                         d["out"] = (d[k], d["out"][1]) if k == "x" else (d["out"][0], d[k])
         pts = [tuple(cs[0]["out"])]

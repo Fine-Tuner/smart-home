@@ -11,16 +11,11 @@
     {% if v.empty %}
       <h2 id="plan-title" class="plan__headline">열 수 있는 창을 골라 주세요</h2>
     {% else %}
-      <h2 id="plan-title" class="plan__headline">{{ v.headline | replace("같이 여세요", "같이 " ~ v.open_min ~ "분 여세요") if v.open_min else v.headline }}</h2>
-      {% if v.when %}<p class="glass__sub">{{ v.when }} · {{ v.why }}</p>{% endif %}
-      <p class="plan__basis">
-        {%- if v.wind and v.wind.dir_ko %}
-          {%- if v.through and v.wind.strength != "잔잔한" %}{{ v.wind.strength }} 바람({{ v.wind.speed }}m/s)이 {{ v.through }}
-          {%- elif v.through %}{{ v.through }}
-          {%- else %}{{ v.wind.strength }} 바람({{ v.wind.speed }}m/s){% endif %}
-        {%- else %}바람 방향을 몰라 앞쪽 바람으로 계산했어요{% endif %}</p>
+      {# like the today card: when and how long, then which windows and why, one line each #}
+      <h2 id="plan-title" class="plan__headline">
+        {%- if v.when %}{{ v.when }}에<br>{% endif %}{{ v.headline | replace("을 같이 여세요", "을 같이") | replace("을 여세요", "을") }} {{ v.open_min ~ "분" if v.open_min }} 여세요</h2>
+      {% if v.why %}<p class="glass__sub">{{ v.why }}예요</p>{% endif %}
     {% endif %}
-    {% if not plan.cand.floor %}<p class="plan__basis">기본 모양으로 그렸어요 · 우리 집과 다를 수 있어요</p>{% endif %}
 
     {# airflow.js swaps this drawing for the room-by-room airflow view (/runs/{id}/airflow); without JS it stays #}
     <div class="airflow" data-airflow data-run="{{ run.id }}" data-own="{{ 'yes' if plan.cand.floor else '' }}" data-open-min="{{ v.open_min or '' }}">
@@ -79,11 +74,10 @@
       </div>
       <div data-af-hint hidden>
         <p class="airflow__key" aria-label="그림 읽는 법">
-          <span><i class="airflow__swatch airflow__swatch--still"></i>아직 옛 공기</span>
+          <span><span class="airflow__steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>바뀐 공기 0→100%</span>
           <span><b class="airflow__chev" aria-hidden="true">›</b>바람길</span>
           <span><i class="airflow__swatch airflow__swatch--window"></i>열린 창</span>
         </p>
-        <p class="plan__basis">그림에서 창이나 방을 눌러 보는 건 저장되지 않아요</p>
       </div>
       <p class="plan__result" data-af-summary aria-live="polite"></p>
     </div>
@@ -93,13 +87,16 @@
       <p class="plan__label">다른 방법</p>
       <ul class="plan__rows" role="list">
         {% for r in others %}
-          <li class="plan__row"><span>{{ r.name }} <span class="muted">· {{ r.sub }}</span></span><span class="plan__minutes">{{ r.value }}</span></li>
+          <li class="plan__row">
+            <span class="row__main"><span class="row__title">{{ r.name }}</span><span class="row__sub">{{ r.sub }}</span></span>
+            <span class="plan__minutes">{{ r.value }}</span>
+          </li>
         {% endfor %}
       </ul>
     {% endif %}
 
     <a class="plan__edit" href="#plan-edit">
-      <span class="row__main"><span class="row__title">우리 집 창 설정</span><span class="row__sub">열 수 있는 창 {{ plan.cand.selected | length }}개{{ " · 직접 그린 평면" if plan.cand.floor }}</span></span>
+      <span class="row__main"><span class="row__title">우리 집 창 설정</span><span class="row__sub">{{ "직접 그린 평면" if plan.cand.floor else "기본 모양으로 계산 중" }} · 열 수 있는 창 {{ plan.cand.selected | length }}개</span></span>
       <span class="plan__chevron" aria-hidden="true">›</span>
     </a>
   </div>

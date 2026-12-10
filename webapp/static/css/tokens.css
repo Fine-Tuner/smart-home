@@ -237,8 +237,14 @@
     /* today map: fine dust grades (PM2.5 ≤35 green, ≤50 orange, ≤75 red, above black; good = no specks) */
     --label-halo: 0.8; /* drawing units: room names over the airflow chevrons */
     --glow-top: 0.22; /* the 24-hour sheet: the recommended hour, a light column fading down */
-    --old-air: #ffd27a; /* airflow view: a room still holding old air, warm yellow */
-    --old-air-strength: 0.85;
+
+    /* airflow view: share of a room's air changed, warm (old) → blue (fresh), like the fine-dust steps */
+    --mix-0: #ff9a6b;
+    --mix-1: #ffc46b;
+    --mix-2: #e9d98a;
+    --mix-3: #8fd0c8;
+    --mix-4: #5cb8ff;
+    --mix-strength: 0.62;
     --window-open-stroke: 2.8; /* airflow view: an open window, drawing units */
     --dust-good: #5cc4ff;
     --dust-ok: #2fd47a;

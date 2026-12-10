@@ -34,12 +34,11 @@ export const initAirflow = (root) => {
     range.value = String(i);
     clock.textContent = `연 지 ${Math.round(data.times[i])}분`;
     data.rooms.forEach((r, k) => {
-      // three steps read at a glance: still old (strong), about half changed (light), changed (none)
-      const old = r.old[i];
-      const step = old >= 0.5 ? "still" : "done"; // yellow = still mostly old air
-      overlays[k].setAttribute("class", `airflow__old airflow__old--${step}`);
-      // a drawn plan shows how much air changed, to 10%; on a stand-in shape the tint alone says it
-      if (data.own) pct[k].textContent = `${Math.round((1 - r.old[i]) * 10) * 10}%`;
+      // how much of the room's air has changed, in five colour steps like the fine-dust grades, and the %
+      const changed = 1 - r.old[i];
+      const step = Math.min(4, Math.floor(changed * 5));
+      overlays[k].setAttribute("class", `airflow__old airflow__old--s${step}`);
+      pct[k].textContent = `${Math.round(changed * 10) * 10}%`;
     });
   };
 
@@ -68,7 +67,7 @@ export const initAirflow = (root) => {
       overlays.push(
         el(
           "rect",
-          { x: r.x, y: r.y, width: r.w, height: r.h, class: "airflow__old airflow__old--still" },
+          { x: r.x, y: r.y, width: r.w, height: r.h, class: "airflow__old airflow__old--s0" },
           g,
         ),
       );
@@ -195,8 +194,7 @@ export const initAirflow = (root) => {
         : `${names.slice(0, 3).join(" · ")} 등 ${names.length}곳`;
     if (openMin) {
       const slow = data.slow_at_open || [];
-      if (!slow.length)
-        summary.textContent = `${openMin}분 열면 노란 방이 모두 사라져요 · 그때 닫으면 돼요`;
+      if (!slow.length) summary.textContent = `${openMin}분 열면 모든 방 공기가 절반 넘게 바뀌어요`;
       else {
         const topic =
           list(slow) +
@@ -204,7 +202,7 @@ export const initAirflow = (root) => {
           (slow[slow.length - 1].charCodeAt(0) - 0xac00) % 28
             ? "은"
             : "는");
-        let text = `${openMin}분 뒤에도 ${topic} 아직 옛 공기예요`;
+        let text = `${openMin}분 뒤에도 ${topic} 절반이 안 바뀌어요`;
         if (data.slow_shut) text += " · 방문을 열어 두면 빨라져요";
         if (data.clear_min) text += ` · ${data.clear_min}분쯤 열면 이 방들도 바뀌어요`;
         summary.textContent = text;

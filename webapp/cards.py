@@ -74,6 +74,19 @@ def co2_note(before: dict, after: dict, verb: str) -> str:
     return f"{now}, {then}"
 
 
+def airing_effects(m: dict) -> list[dict]:
+    """Opening once a day for 10 minutes against not opening: how long the living room is stuffy, and the heat."""
+    none, once, heat = (m.get("living_min_over_1000_airing_none"), m.get("living_min_over_1000_airing_1x10"),
+                        m.get("heat_vs_no_airing_airing_1x10"))
+    out = []
+    if ok(none) and ok(once):
+        out.append(effect("down", "거실이 답답한 시간이 안 열 때보다",
+                          f"{n0(none['median'])}분 → {n0(once['median'])}분"))
+    if ok(heat):
+        out.append(effect("up", "겨울 난방 에너지", f"{n0(abs(change(heat)['median']))}%"))
+    return out
+
+
 def tier(pct: float) -> str:
     """How loud a saving is on screen: 40%+ stands out, under 10% stays quiet."""
     return "hi" if pct >= 40 else "mid" if pct >= 10 else "lo"
@@ -403,8 +416,10 @@ def air_cards(res: dict, answers: dict) -> dict:
             if heat else None,
             rows=[_co2_bar(qv0, "끔", top, vent == "never"), _co2_bar(qv8, "밤 8시간 켬", top, vent == "long")],
             note="아침 안방 CO₂(지금 문 습관 기준)",
-            name="자는 동안 환기장치",
-            sub=f"공기는 좋아지고 난방은 {signed(heat['median'])}%" if heat else "아침 안방 CO₂"))
+            name="자는 동안 환기장치 켜기",
+            sub=f"공기는 좋아지고 난방은 {signed(heat['median'])}%" if heat else "아침 안방 CO₂",
+            effects=[effect("down", "아침 안방 CO₂가 안 켤 때보다", f"{n0(down(qv0['median'], qv8['median']))}%")]
+            + ([effect("up", "겨울 난방 에너지", f"{n0(abs(heat['median']))}%")] if heat else [])))
         if vent in ("never", "short", "") and verdict(qv0, CO2_LIMIT)["key"] != "under" and qv8["median"] < qv0["median"]:
             pct = down(qv0["median"], qv8["median"])
             # a cost in heat: only a clear case (over the line now, under it after) earns a place on the home
@@ -430,7 +445,8 @@ def air_cards(res: dict, answers: dict) -> dict:
             table=rows, note="거실 CO₂가 1,000ppm을 넘는 시간(하루), 난방 변화는 창을 안 여는 경우 대비",
             extra=("30분씩 여는 경우는 표에 따로 없어요. 우리 집 다른 카드에는 지금 습관(30분)이 들어가 있어요."
                    if airing.endswith("x30") else ""),
-            name="하루 창 열기", sub="10분씩 열 때 공기와 난방"))
+            name="하루 한 번 10분 창 열기", sub="10분씩 열 때 공기와 난방",
+            effects=airing_effects(m)))
 
     # D. cooking and the hood. The window after cooking does not change the peak, only how long it stays high,
     # so it is a note on the "hood on" row rather than another bar. Boiling stays in the details.

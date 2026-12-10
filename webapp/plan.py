@@ -269,7 +269,7 @@ def _hour(hour: dict | None) -> tuple[float, float, float | None]:
 
 def _why(hour: dict) -> str:
     """Why that hour (today.advice picks the warmest daytime hour with PM2.5 at or under 35, else the cleanest)."""
-    return "낮 중 가장 따뜻하고 미세먼지가 낮은 때" if hour.get("ok", True) else "미세먼지가 가장 낮은 때"
+    return "낮 중 가장 따뜻하고 미세먼지가 낮은 때" if hour.get("ok", True) else "오늘 미세먼지가 가장 낮은 때"
 
 
 def _wind(u10: float, wd: float | None) -> dict:
@@ -542,7 +542,8 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
             room = ops[w["id"]]["room"]
             span = sorted((w["y1"], w["y2"])) if nx else sorted((w["x1"], w["x2"]))
             crossings.append(dict(a="out" if q > 0 else room, b=room if q > 0 else "out", x=mid[0], y=mid[1],
-                                  flat=not nx, lo=span[0] + 1, hi=span[1] - 1, q=abs(q), out=outside))
+                                  flat=not nx, lo=(span[0] + span[1]) / 2, hi=(span[0] + span[1]) / 2, q=abs(q),
+                                  out=outside))  # the way goes through the window's middle
             links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
     # one line: the rooms the open windows barely reach (their doors matter), or that every room changes
     # the rooms people live in (not the hall, not an unheated balcony), at the minutes the card recommends,

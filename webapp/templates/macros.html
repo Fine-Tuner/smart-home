@@ -207,7 +207,7 @@
 
 {# which dot scene goes with which "this winter, start here" action (the tip's card anchor) #}
 {% set PIXEL_FOR = {"#setpoint": "thermo", "#day-away": "thermo", "#close-room": "thermo", "#away-days": "thermo",
-                    "#windows": "win", "#door": "door", "#vent-tradeoff": "vent", "#cooking": "hood",
+                    "#windows": "win", "#door": "door", "#vent-tradeoff": "vent", "#airing-tradeoff": "win", "#cooking": "hood",
                     "#humidity": "humid"} %}
 
 {% macro row(href, name, sub="", value="", tier="mid", caption="", verdict=none, muted=false, scene="") -%}
@@ -257,6 +257,7 @@
   {% if kind == "heat" and c.applicable is defined and not c.applicable %}{{ row("", c.name, c.na or "해당 없어요", muted=true) }}
   {% elif kind == "heat" %}{{ row("#" ~ c.id, c.name, c.sub, c.value, c.tier, "줄어요") }}
   {% elif kind == "compare" %}{{ row("#" ~ c.id, c.name, c.sub, c.value) }}
+  {% elif kind == "tradeoff" and c.effects %}{{ tip_row(dict(href="#" ~ c.id, title=c.name, effects=c.effects)) }}
   {% else %}{{ my_verdict(c) }}{% endif %}
 {%- endmacro %}
 
