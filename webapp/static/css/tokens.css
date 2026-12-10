@@ -235,6 +235,7 @@
     --z-behind: -1;
 
     /* today map: fine dust grades (PM2.5 ≤35 green, ≤50 orange, ≤75 red, above black; good = no specks) */
+    --label-halo: 0.8; /* drawing units: room names over the airflow chevrons */
     --glow-top: 0.22; /* the 24-hour sheet: the recommended hour, a light column fading down */
     --old-air: #ffd27a; /* airflow view: a room still holding old air, warm yellow */
     --old-air-strength: 0.85;

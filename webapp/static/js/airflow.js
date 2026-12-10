@@ -47,8 +47,8 @@ export const initAirflow = (root) => {
     if (!svg.isConnected) return; // the card was swapped for a newer one
     if (playing) {
       const f = Math.min(1, (now - started) / PLAY_MS);
-      showTime(Math.round(f * (data.times.length - 1)));
-      if (f >= 1) playing = false;
+      showTime(Math.round(f * stopAt()));
+      if (f >= 1) playing = false; // rests on the recommended minutes, the state the card promises
     }
     requestAnimationFrame(frame);
   };
@@ -172,6 +172,9 @@ export const initAirflow = (root) => {
       node.style.animationDelay = `${(c.i * 0.12 - 3).toFixed(2)}s`; // in turn along each way
       node.style.animationDuration = `${c.dur}s`;
     }
+    // room names and shares stay readable above the chevrons
+    const labels = el("g", { class: "airflow__labels", "aria-hidden": "true" }, svg);
+    for (const t of svg.querySelectorAll(".airflow__room text")) labels.append(t);
     range.max = String(data.times.length - 1);
     // the scale under the track: its end, and a mark at the minutes the card recommends
     const end = data.times[data.times.length - 1];
@@ -193,7 +196,7 @@ export const initAirflow = (root) => {
     if (openMin) {
       const slow = data.slow_at_open || [];
       if (!slow.length)
-        summary.textContent = `${openMin}분이면 모든 방에서 옛 공기가 절반 아래로 줄어요`;
+        summary.textContent = `${openMin}분 열면 노란 방이 모두 사라져요 · 그때 닫으면 돼요`;
       else {
         const topic =
           list(slow) +
@@ -210,10 +213,19 @@ export const initAirflow = (root) => {
     showTime(0);
   };
 
+  // the index of the minutes the card recommends (or the end without one)
+  const stopAt = () => {
+    const want = Number(box.dataset.openMin) || 0;
+    const last = data.times.length - 1;
+    if (!want) return last;
+    const i = data.times.findIndex((m) => m >= want);
+    return i < 0 ? last : i;
+  };
+
   const play = () => {
     started = performance.now();
     playing = !still;
-    if (still) showTime(Math.min(data.times.length - 1, 10)); // 5 minutes
+    if (still) showTime(stopAt());
   };
 
   const load = async () => {

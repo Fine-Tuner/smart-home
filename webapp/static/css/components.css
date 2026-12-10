@@ -2285,6 +2285,14 @@
     stroke: var(--color-air);
   }
 
+  /* room names over the chevrons: a halo in the sky colour keeps them legible */
+  .airflow__labels text {
+    paint-order: stroke;
+    stroke: var(--sheet);
+    stroke-width: var(--label-halo);
+    stroke-linejoin: round;
+  }
+
   .plan__name,
   .plan__side,
   .plan__compass text {
