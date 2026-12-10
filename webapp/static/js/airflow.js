@@ -32,7 +32,7 @@ export const initAirflow = (root) => {
 
   const showTime = (i) => {
     range.value = String(i);
-    clock.textContent = `${Math.round(data.times[i])}분 뒤`;
+    clock.textContent = `연 지 ${Math.round(data.times[i])}분`;
     data.rooms.forEach((r, k) => {
       // three steps read at a glance: still old (strong), about half changed (light), changed (none)
       const old = r.old[i];

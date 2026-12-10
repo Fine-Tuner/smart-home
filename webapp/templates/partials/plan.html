@@ -99,15 +99,15 @@
     {% endif %}
 
     <a class="plan__edit" href="#plan-edit">
-      <span class="row__main"><span class="row__title">우리 집 창 고치기</span><span class="row__sub">열 수 있는 창 {{ plan.cand.selected | length }}개{{ " · 직접 그린 평면" if plan.cand.floor }}</span></span>
+      <span class="row__main"><span class="row__title">우리 집 창 설정</span><span class="row__sub">열 수 있는 창 {{ plan.cand.selected | length }}개{{ " · 직접 그린 평면" if plan.cand.floor }}</span></span>
       <span class="plan__chevron" aria-hidden="true">›</span>
     </a>
   </div>
 
   {# fixing the home: outside the glass card, so the fixed sheet is not trapped by its backdrop filter #}
-  {% call sheet("plan-edit", "우리 집 창 고치기") %}
+  {% call sheet("plan-edit", "우리 집 창 설정") %}
     <form class="stack plan__form" method="post" action="/runs/{{ run.id }}/plan" data-plan-form>
-      <h2 class="plan__sheet-title">우리 집 창 고치기</h2>
+      <h2 class="plan__sheet-title">우리 집 창 설정</h2>
         <fieldset class="plan__pick">
         <legend class="plan__legend">열 수 있는 창 <span class="muted small">추천은 이 창들 안에서 골라요</span></legend>
         <div class="field__options field__options--compact">
