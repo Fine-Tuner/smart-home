@@ -422,14 +422,15 @@ async def save_floorplan(request: Request, run_id: str):
 
 
 @app.get("/runs/{run_id}/airflow")
-def airflow(run_id: str, open: str | None = None, shut: str = ""):  # noqa: A002 - the query parameter's name
+def airflow(run_id: str, open: str | None = None, shut: str = "", at: float | None = None):  # noqa: A002 - the query parameter's name
     """Room-by-room airflow for the windows in `open` and the rooms in `shut` (door closed), as JSON for airflow.js.
-    Without `open`, the recommended windows. Uses the cached forecast only (never waits on the network)."""
+    Without `open`, the recommended windows; `at`: the minutes the card recommends, for the rooms still old then.
+    Uses the cached forecast only (never waits on the network)."""
     run = _run_or_404(run_id)
     _, t = _forecast(run.answers.get("complex", ""), fetch=False)
     best = t["best"] if t and t.get("best") else None
     ids = None if open is None else [x for x in open.split(",") if x]
-    return JSONResponse(plan.airflow_view(run.answers, best, ids, {x for x in shut.split(",") if x}))
+    return JSONResponse(plan.airflow_view(run.answers, best, ids, {x for x in shut.split(",") if x}, at=at))
 
 
 @app.post("/runs/{run_id}/plan")

@@ -70,6 +70,11 @@ def test_airflow_view_shapes(tmp_path, monkeypatch):
     assert v["own"] and set(v["open"]) == {"w2", "w4"} and v["links"]
     assert all(len(r["old"]) == len(v["times"]) for r in v["rooms"]) and v["times"][-1] == pytest.approx(plan.AIRFLOW_MIN)
     assert v["summary"].endswith(("더 오래 걸려요", "모든 방 공기가 바뀌어요"))  # one plain line, no door advice
+    at = plan.airflow_view(a, {"hour": 14, "day": "오늘", "temp": -2.0, "wind": 4.0, "wind_dir": 0.0}, at=12)
+    names = {r["name"] for r in at["rooms"] if r["kind"] not in ("entry", "balcony")}
+    assert set(at["slow_at_open"]) | set(at["fast_at_open"]) == names  # every lived-in room, by the 0.5 rule
+    assert "현관·복도" not in at["slow_at_open"] + at["fast_at_open"]
+    assert at["clear_min"] is None or at["clear_min"] % 5 == 0
     shut = plan.airflow_view(a, None, ["w2", "w4"], {"r2"})
     assert shut["shut"] == ["r2"] and shut["wind"]["guessed"]
     if "r2" in {r["id"] for r in shut["rooms"] if r["old"][10] >= 0.7}:

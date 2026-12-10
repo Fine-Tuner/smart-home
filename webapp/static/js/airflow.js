@@ -185,35 +185,34 @@ export const initAirflow = (root) => {
       mark.hidden = false;
       if (end - want <= 4) box.querySelector("[data-af-end]").textContent = ""; // no collision at the end
     }
-    // how long for which rooms: the card's minutes cover the rooms on the wind's way; the rest get their own time
+    // the same rule as the yellow (old air at or above half), at the minutes the card recommends (webapp/plan.py)
     const openMin = Number(box.dataset.openMin) || 0;
-    const quick = (r) => r.t90 !== null && r.t90 <= openMin;
-    const names = (rs) =>
-      rs.length <= 3
-        ? rs.map((r) => r.name).join(" · ")
-        : `${rs
-            .slice(0, 3)
-            .map((r) => r.name)
-            .join(" · ")} 등 ${rs.length}곳`;
-    const fast = data.rooms.filter(quick);
-    const slow = data.rooms.filter((r) => !quick(r));
-    if (!slow.length) summary.textContent = "바람길을 따라 모든 방 공기가 바뀌어요";
-    else {
-      const end = data.times[data.times.length - 1];
-      const known = slow.every((r) => r.t90 !== null);
-      const most = Math.max(...slow.map((r) => r.t90 ?? end));
-      const time = known
-        ? `${Math.ceil(most / 5) * 5}분쯤 걸려요`
-        : `${Math.round(end)}분 넘게 걸려요`;
-      const door = slow.some((r) => r.shut) ? " · 방문을 열어 두면 더 빨라요" : "";
-      summary.textContent = `${names(slow)}까지 바꾸려면 ${time}${door}`;
-    }
-    if (first && fast.length && openMin) {
-      // the card's sub line, said for the recommended windows only (taps don't rewrite it)
-      const cover = fast.length <= 3 ? names(fast) : "바람길의 방들";
-      box.closest("[data-plan]").querySelector("[data-af-cover]").textContent =
-        `${openMin}분이면 ${cover} 공기가 바뀌어요`;
-    }
+    const list = (names) =>
+      names.length <= 3
+        ? names.join(" · ")
+        : `${names.slice(0, 3).join(" · ")} 등 ${names.length}곳`;
+    if (openMin) {
+      const slow = data.slow_at_open || [];
+      if (!slow.length) summary.textContent = `${openMin}분이면 모든 방 공기가 반 넘게 바뀌어요`;
+      else {
+        const topic =
+          list(slow) +
+          (/[가-힣]$/.test(slow[slow.length - 1]) &&
+          (slow[slow.length - 1].charCodeAt(0) - 0xac00) % 28
+            ? "은"
+            : "는");
+        let text = `${openMin}분 뒤에도 ${topic} 아직 옛 공기예요`;
+        if (data.slow_shut) text += " · 방문을 열어 두면 빨라져요";
+        if (data.clear_min) text += ` · ${data.clear_min}분쯤이면 다 바뀌어요`;
+        summary.textContent = text;
+      }
+      const fast = data.fast_at_open || [];
+      if (first && fast.length) {
+        const cover = fast.length <= 3 ? fast.join(" · ") : "바람길의 방들";
+        box.closest("[data-plan]").querySelector("[data-af-cover]").textContent =
+          `${openMin}분이면 ${cover} 공기가 바뀌어요`;
+      }
+    } else summary.textContent = data.summary;
     first = false;
     showTime(0);
   };
@@ -228,6 +227,7 @@ export const initAirflow = (root) => {
     const qs = new URLSearchParams();
     if (state.open) qs.set("open", state.open.join(","));
     if (state.shut.length) qs.set("shut", state.shut.join(","));
+    if (box.dataset.openMin) qs.set("at", box.dataset.openMin);
     let response;
     try {
       response = await fetch(`/runs/${box.dataset.run}/airflow?${qs}`);

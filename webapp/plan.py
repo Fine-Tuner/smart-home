@@ -467,7 +467,8 @@ def _topic(words: list[str]) -> str:
     return text + ("은" if batchim else "는")
 
 
-def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, shut: set[str] | None = None) -> dict:
+def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, shut: set[str] | None = None,
+                 at: float | None = None) -> dict:
     """Room-by-room airflow for one set of open windows and closed doors, as drawing coordinates, old-air shares
     over time and particle paths. Without a drawn plan the closest starting shape stands in."""
     from airlab import roomflow as rf
@@ -505,10 +506,11 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
     door_rooms = {g["door"] for g in gaps if g.get("door")}
     k5 = int(np.argmin(np.abs(res.times - SNAPSHOT_MIN)))
     t90 = rf.time_to(res.old, res.times, 0.1)
+    t50 = rf.time_to(res.old, res.times, 0.5)  # the yellow on the drawing: still mostly old air
     rooms = []
     for i, rid in enumerate(res.rooms):
         rooms.append(dict(room_by[rid], door=rid in door_rooms, shut=rid in shut,
-                          old=[round(float(c), 3) for c in res.old[:, i]], t90=t90[i]))
+                          old=[round(float(c), 3) for c in res.old[:, i]], t90=t90[i], t50=t50[i]))
     links, crossings = [], []
     for g, q in zip(gaps, res.q_gap):
         if abs(q) < 30 or g.get("mid") is None:
@@ -543,6 +545,15 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
                                   flat=not nx, lo=span[0] + 1, hi=span[1] - 1, q=abs(q), out=outside))
             links.append(dict(path=path if q > 0 else path[::-1], q=round(abs(q))))
     # one line: the rooms the open windows barely reach (their doors matter), or that every room changes
+    # the rooms people live in (not the hall, not an unheated balcony), at the minutes the card recommends,
+    # by the drawing's own rule: yellow = old air at or above half
+    lived = [r for r in rooms if r["kind"] not in ("entry", "balcony")]
+    ka = int(np.argmin(np.abs(res.times - at))) if at else None
+    slow_at = [r["name"] for r in lived if ka is not None and r["old"][ka] >= 0.5]
+    fast_at = [r["name"] for r in lived if ka is not None and r["old"][ka] < 0.5]
+    slow_shut = any(r["shut"] for r in lived if r["name"] in slow_at)
+    clear = [r["t50"] for r in lived]
+    clear_min = None if any(c is None for c in clear) else int(math.ceil(max(clear, default=0) / 5) * 5)
     stale = [r for r in rooms if r["old"][k5] >= 0.7]
     summary = "바람길을 따라 모든 방 공기가 바뀌어요"
     if stale:
@@ -554,5 +565,6 @@ def airflow_view(a: dict, hour: dict | None, open_ids: list[str] | None = None, 
     return dict(view=d["view"], walls=d["walls"], rooms=rooms, windows=wins, links=links,
                 chevrons=chevrons.chains(crossings), sprites=chevrons.SPRITES,
                 times=[round(float(x), 2) for x in res.times], summary=summary, own=own,
+                at=at, slow_at_open=slow_at, fast_at_open=fast_at, slow_shut=slow_shut, clear_min=clear_min,
                 wind=dict(speed=round(u10, 1), dir_ko=compass_ko(wd), guessed=guessed),
                 open=open_ids, shut=sorted(shut))
