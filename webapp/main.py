@@ -221,7 +221,8 @@ def _run_or_404(run_id: str):
 
 PROFILE = {
     "extended": {"yes": "발코니 확장", "no": "발코니 비확장", UNKNOWN: "발코니: 모름(연식으로 추정)"},
-    "window_replaced": {"yes": "창 교체함", "no": "원래 창", UNKNOWN: "창 교체: 모름"},
+    "window_replaced": {"full": "창 전부 교체", "balcony": "발코니 창만 교체", "yes": "창 교체함", "no": "원래 창",
+                        UNKNOWN: "창 교체: 모름"},
 }
 
 

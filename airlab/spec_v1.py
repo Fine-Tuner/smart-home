@@ -163,7 +163,8 @@ class Home:
     bays: int = 4  # rooms on the living-room side + 1 (§2)
     master_m2: float | None = None  # master bedroom area (§2)
     infil: str = "v1"  # "v1" per-era constant in the matrix | "const" the same through AirIn | "v11" stack + wind (§4)
-    # windows (§10): "v1" = v1.0 (window_replaced swaps the outer window only) | "original" | "full" | "balcony" | "unknown"
+    # windows (§10): "v1" = v1.0 (window_replaced swaps the outer window only) | "original" | "full" | "balcony" |
+    # "unknown" | "replaced" (the v1.0 answer "바꿨음": full or balcony-only in the survey's proportion)
     window_state: str = "v1"
     floors: int | None = None  # above-ground floors; None = REF_FLOORS
     floor: int | None = None  # this unit's floor; None = from position
@@ -252,11 +253,14 @@ WINDOW_STATES = ("original", "full", "balcony")
 def _windows_v11(rng, home: Home, r: dict, d: dict) -> dict:
     """v1.1 §10.2 window states on top of an original-window draw. Two extra draws always (replacement U and a
     uniform for the "unknown" mix), after every v1.0 draw, so v1.0 values are untouched and states are paired."""
-    if home.window_state not in WINDOW_STATES + ("unknown",):
+    if home.window_state not in WINDOW_STATES + ("unknown", "replaced"):
         raise ValueError(f"window_state {home.window_state!r}")
     u = _u(rng, r["u_win_replaced"])
     x = float(rng.random())
     state = home.window_state
+    if state == "replaced":  # the survey's replaced households: full / (full + balcony-only), by plan, any era key
+        _, full, part = WINDOW_UNKNOWN[1990][59 if home.area < 72 else 84]
+        state = "full" if x < full / (full + part) else "balcony"
     if state == "unknown":
         p = WINDOW_UNKNOWN.get(home.year)
         state = "original" if p is None else WINDOW_STATES[min(2, int(np.searchsorted(

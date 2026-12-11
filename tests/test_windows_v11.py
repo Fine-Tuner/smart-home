@@ -126,3 +126,14 @@ class CardCompute(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LegacyReplaced(unittest.TestCase):
+    def test_replaced_mixes_full_and_balcony(self):
+        for area, plan in ((84.0, 84), (59.0, 59)):
+            _, full, part = s.WINDOW_UNKNOWN[1990][plan]
+            rng = np.random.default_rng(9)
+            home = s.Home(area, 2003, "mid", extended=False, window_state="replaced")
+            states = [s.draw_building(rng, home)["win_state"] for _ in range(3000)]
+            self.assertEqual(states.count("original"), 0)
+            self.assertAlmostEqual(states.count("full") / 3000, full / (full + part), delta=0.03)
