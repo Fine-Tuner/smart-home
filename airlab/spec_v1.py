@@ -163,6 +163,9 @@ class Home:
     bays: int = 4  # rooms on the living-room side + 1 (§2)
     master_m2: float | None = None  # master bedroom area (§2)
     infil: str = "v1"  # "v1" per-era constant in the matrix | "const" the same through AirIn | "v11" stack + wind (§4)
+    # windows (§10): "v1" = v1.0 (window_replaced swaps the outer window only) | "original" | "full" | "balcony" |
+    # "unknown" | "replaced" (the v1.0 answer "바꿨음": full or balcony-only in the survey's proportion)
+    window_state: str = "v1"
     floors: int | None = None  # above-ground floors; None = REF_FLOORS
     floor: int | None = None  # this unit's floor; None = from position
     story_h: float = 2.8  # m
@@ -171,7 +174,8 @@ class Home:
     end_side_az: float | None = None  # end unit's side facade azimuth; None = front + 90
 
 
-V11_FIELDS = ("front_az", "bays", "master_m2", "infil", "floors", "floor", "story_h", "kind", "shape", "end_side_az")
+V11_FIELDS = ("front_az", "bays", "master_m2", "infil", "floors", "floor", "story_h", "kind", "shape", "end_side_az",
+              "window_state")
 REF_FLOORS = 20  # reference runs without a building: a 20-floor slab (assumption, model spec v1.1 §7.1 runs)
 
 
@@ -224,9 +228,10 @@ def draw_building(rng, home: Home) -> dict:
     r = era_ranges(home.year)
     w, wi, roof, low, side, win, win_ind = r["legal"]
     ab, fld = _u(rng, r["wall_asbuilt"]), _u(rng, r["wall_field"])
+    v1_replaced = home.window_replaced and home.window_state == "v1"
     d = dict(u_wall_dir=w * ab * fld, u_wall_ind=wi * ab * fld, u_side=side * ab * fld,
              u_roof=roof * _u(rng, r["roof_asbuilt"]), u_low=low * _u(rng, r["low_asbuilt"]),
-             u_win_dir=_u(rng, r["u_win_replaced"] if home.window_replaced else r["u_win_dir"]),
+             u_win_dir=_u(rng, r["u_win_replaced"] if v1_replaced else r["u_win_dir"]),
              u_win_ind=_u(rng, r["u_win_ind"]), tb_ua=_u(rng, r["tb_ua"]), t_ground=_u(rng, r["t_ground"]),
              infiltration=_u(rng, r["infiltration"]), r_hs_mult=_u(rng, r["r_hs_mult"]),
              u_low_ground=_u(rng, r["u_low_ground"]), indirect=_u(rng, r["indirect"]),
@@ -234,6 +239,39 @@ def draw_building(rng, home: Home) -> dict:
              party_mult=_u(rng, r["party_mult"]), closed_leak=_u(rng, r["closed_leak"]),
              u_door=_u(rng, r["u_door"]), mech_eff=_u(rng, r["mech_eff_ach"]) if r["mech_installed"] else 0.0,
              shgc_glass=_u(rng, r["glass"]) * _u(rng, r["incidence"]) * _u(rng, r["frame"]) * _u(rng, r["screen"]))
+    if home.window_state != "v1":
+        d = _windows_v11(rng, home, r, d)
+    return d
+
+
+# v1.1 §10.2: "모름" for the 1990 key = the KICT 2002 survey (<표 2-2>, 분양 평형대, shares of all households)
+# as (original, full, balcony-only); 59 m2 plan <- 21-28평 (49/53/268 of 370), 84 m2 plan <- 29-31평 (30/129/201 of 360)
+WINDOW_UNKNOWN = {1990: {59: (49 / 370, 53 / 370, 268 / 370), 84: (30 / 360, 129 / 360, 201 / 360)}}
+WINDOW_STATES = ("original", "full", "balcony")
+
+
+def _windows_v11(rng, home: Home, r: dict, d: dict) -> dict:
+    """v1.1 §10.2 window states on top of an original-window draw. Two extra draws always (replacement U and a
+    uniform for the "unknown" mix), after every v1.0 draw, so v1.0 values are untouched and states are paired."""
+    if home.window_state not in WINDOW_STATES + ("unknown", "replaced"):
+        raise ValueError(f"window_state {home.window_state!r}")
+    u = _u(rng, r["u_win_replaced"])
+    x = float(rng.random())
+    state = home.window_state
+    if state == "replaced":  # the survey's replaced households: full / (full + balcony-only), by plan, any era key
+        _, full, part = WINDOW_UNKNOWN[1990][59 if home.area < 72 else 84]
+        state = "full" if x < full / (full + part) else "balcony"
+    if state == "unknown":
+        p = WINDOW_UNKNOWN.get(home.year)
+        state = "original" if p is None else WINDOW_STATES[min(2, int(np.searchsorted(
+            np.cumsum(p[59 if home.area < 72 else 84]), x, side="right")))]  # plan as rc.envelope_for
+    if state == "balcony" and home.extended:
+        state = "full"  # no balcony left: the front window is the outer window
+    d = dict(d, u_win_new=u, win_state=state, u_win_dir0=d["u_win_dir"], u_win_ind0=d["u_win_ind"])
+    if state in ("full", "balcony") and not home.extended:
+        d["u_win_ind"] = min(d["u_win_ind"], u)  # balcony-side unit window (the card's approximation, §10.2)
+    if state == "full":
+        d["u_win_dir"] = u
     return d
 
 

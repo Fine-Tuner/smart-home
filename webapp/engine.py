@@ -31,6 +31,10 @@ PLAN_RUN_KEYS = ("facing", "bays", "master", "windows", "plan")  # the drawing a
 SCOPE_KEYS = ("heating", "control", "area_m2", "shape")  # cards and fit notes only (webapp/scope.py); not engine inputs
 RUN_KEYS = AIR_KEYS + ("built", "complex") + PLAN_RUN_KEYS + SCOPE_KEYS  # the run id also keeps what the page shows
 VENT_USE = {"never": 0.0, "short": 2 / 24, "long": 8 / 24}  # middle of 1-3 h; "8 h or more" as answers_v1
+# window answer -> spec_v1.Home.window_state (model-spec-v1.1 §10, switched on alone over v1.0 on 2026-12-11)
+WINDOW_STATE = {"no": "original", "full": "full", "balcony": "balcony", "yes": "replaced", UNKNOWN: "unknown"}
+# part results are cached by answers; the tag makes results from an older engine recompute
+ENGINE_TAG = "v1.0+v1.1§10"
 
 
 class InputError(ValueError):
@@ -110,7 +114,7 @@ def to_engine(a: dict[str, str]):
     extended = _tri(a["extended"])
     home = s.Home(area=float(a["area"]), year=year, position=a["position"],
                   extended=year >= 2009 if extended is None else extended,
-                  end_unit=a["end_unit"] == "yes", window_replaced=bool(_tri(a["window_replaced"])))
+                  end_unit=a["end_unit"] == "yes", window_state=WINDOW_STATE[a["window_replaced"]])
     hh = s.Household(comfort=a["comfort"] or None, closed_rooms=_int(a["closed_rooms"]), mode=a["mode"] or None,
                      vent_use=VENT_USE.get(a["vent"]), people=_int(a["people"]), curtain=_tri(a["curtain"]))
     airing = None
@@ -123,8 +127,9 @@ def to_engine(a: dict[str, str]):
     return home, hh, habits
 
 
-def key_of(a: dict[str, str], keys: tuple[str, ...]) -> str:
-    raw = json.dumps({k: a.get(k, "") for k in keys}, sort_keys=True)
+def key_of(a: dict[str, str], keys: tuple[str, ...], tag: str = "") -> str:
+    d = {k: a.get(k, "") for k in keys} | ({"_engine": tag} if tag else {})
+    raw = json.dumps(d, sort_keys=True)
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
@@ -196,7 +201,8 @@ class Engine:
             run = self._runs.get(run_id)
             if run and "error" not in (run.heat.state, run.air.state):
                 return run
-            run = Run(run_id, answers, Part(key_of(answers, HEAT_KEYS)), Part(key_of(answers, AIR_KEYS)))
+            run = Run(run_id, answers, Part(key_of(answers, HEAT_KEYS, ENGINE_TAG)),
+                      Part(key_of(answers, AIR_KEYS, ENGINE_TAG)))
             self._runs[run_id] = run
         for kind in ("heat", "air"):
             part: Part = getattr(run, kind)

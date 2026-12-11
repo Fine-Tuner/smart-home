@@ -262,16 +262,29 @@ def heat_cards(out: dict, answers: dict | None = None) -> dict:
     wd = c["windows"]
     if wd["applicable"] and ok(wd["effect"]):
         e = saving(wd["effect"])
+        # 1990 era key (approved 1987.7-2000.12): the Seoul district-heating check found the model makes these homes
+        # use 2.0x newer ones vs 1.32x measured (docs/seoul-dh-results.md D2a) -> state the original-window premise
+        rest = wd.get("start") == "balcony"  # model-spec-v1.1 §10.2: balcony windows already done -> the rest
+        orig = out["home"]["year"] == 1990 and not rest
+        details = ["바깥에 닿는 창의 열관류율을 교체 창 범위(1.3–2.7)로 바꿨습니다.",
+                   "발코니를 확장하지 않은 집은 안쪽 창도 같이 바꾼 것으로 근사했습니다."]
+        if rest:
+            details[0] = "발코니 창은 이미 바꾼 것으로 두고, 나머지 바깥 창의 열관류율을 교체 창 범위(1.3–2.7)로 바꿨습니다."
+        if orig:
+            details.append("서울 지역난방 411단지의 2025년 1–2월 난방 요금으로 보면 1990년대 단지는 새 단지의 약 1.5배를 "
+                           "썼습니다. 모델은 원래 창이면 2배로 봅니다. 이 %는 원래 창을 기준으로 한 값이라, 이미 창을 바꾼 "
+                           "집에는 맞지 않습니다.")
         cards.append(dict(
             id="windows", title="샷시(창) 바꾸면 얼마나 줄어요?",
-            answer=f"창을 요즘 복층 창으로 바꾸면 약 {n0(e['median'])}% 줄어요.",
-            stat=dict(value=n0(e["median"]), unit="% 감소", range=f"범위 {span(e, unit='%')}", note="겨울 전체"),
+            answer=("나머지 창도 요즘" if rest else "창이 원래 창일 때, 요즘" if orig else "창을 요즘")
+                   + f" 복층 창으로 바꾸면 약 {n0(e['median'])}% 줄어요.",
+            stat=dict(value=n0(e["median"]), unit="% 감소", range=f"범위 {span(e, unit='%')}",
+                      note="원래 창일 때 · 겨울 전체" if orig else "겨울 전체"),
             bars=[bar(e, 0, nice_ceil(e["p95"]), label="창 교체", unit="%")], chips=evidence_chips(wd["evidence"]),
-            details=["바깥에 닿는 창의 열관류율을 교체 창 범위(1.3–2.7)로 바꿨습니다.",
-                     "발코니를 확장하지 않은 집은 안쪽 창도 같이 바꾼 것으로 근사했습니다."],
+            details=details,
             caveat="비용 회수 기간은 요금 환산이 아직 없어 말할 수 없어요.",
-            **short("창(샷시) 바꾸기", "겨울 난방", e["median"])))
-        ranking.append(("windows", "창 교체", e))
+            **short("창(샷시) 바꾸기", "겨울 난방 · 원래 창일 때" if orig else "겨울 난방", e["median"])))
+        ranking.append(("windows", "나머지 창 교체" if rest else "창 교체(원래 창일 때)" if orig else "창 교체", e))
     else:
         cards.append(dict(id="windows", title="샷시(창) 바꾸면 얼마나 줄어요?", applicable=False,
                           reason=wd.get("reason", "계산할 수 없어요"), **short("창(샷시) 바꾸기", "해당 없음")))
@@ -304,7 +317,10 @@ def heat_cards(out: dict, answers: dict | None = None) -> dict:
     tips = []
     top = next(((a_, nm, q) for a_, nm, q in ranking if a_ != "ventilation"), None)  # the ventilator is a trade-off
     if top:
-        tips.append(dict(kind="heat", href=f"#{top[0]}", title=top[1], detail="겨울 난방",
+        premise = (top[0] == "windows" and out["home"]["year"] == 1990  # docs/seoul-dh-results.md D2a
+                   and c["windows"].get("start") != "balcony")
+        tips.append(dict(kind="heat", href=f"#{top[0]}", title="창 교체" if premise else top[1],
+                         detail="겨울 난방 · 원래 창일 때" if premise else "겨울 난방",
                          value=f"{n0(top[2]['median'])}%", tier=tier(top[2]["median"])))
     return dict(cards=cards, compare=compare, ranking=rank_rows, vent=vent, n=out["n"], n_low=out["n_low_base"],
                 tips=tips, bill=scope.bill_note(ans),

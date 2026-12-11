@@ -149,6 +149,24 @@ def test_heat_cards_from_reference_output():
         assert next(r for r in vm["ranking"] if r["anchor"] == "setpoint")["value"] == f"{cards.n0(building)}%"
 
 
+@pytest.mark.skipif(not (ART / "answer-cards-v1.json").exists(), reason="run airlab.answers_v1 first")
+def test_window_card_states_original_window_premise_for_1990_era_only():
+    # docs/seoul-dh-results.md D2a: 1990 era key only; 2003 (D2b in range) keeps the plain wording
+    old = next(o for o in json.loads((ART / "answer-cards-v1.json").read_text()) if o["home"]["year"] == 1990)
+    for year, premise in ((1990, True), (2003, False)):
+        out = old | {"home": old["home"] | {"year": year}}
+        vm = cards.heat_cards(out)
+        win = next(c for c in vm["cards"] if c["id"] == "windows")
+        assert win["answer"].startswith("창이 원래 창일 때") is premise
+        rank = next(r for r in vm["ranking"] if r["anchor"] == "windows")
+        assert ("원래 창일 때" in rank["name"]) is premise
+        tip = vm["tips"][0]
+        if tip["href"] == "#windows":
+            assert ("원래 창일 때" in tip["detail"]) is premise
+        assert ("원래 창일 때" in win["stat"]["note"]) is premise
+        assert any("1.5배" in d for d in win["details"]) is premise
+
+
 @pytest.mark.skipif(not (ART / "iaq-v0.json").exists(), reason="run airlab.iaq_v0 first")
 def test_air_cards_from_reference_output():
     run = json.loads((ART / "iaq-v0.json").read_text())["runs"][0]
@@ -365,3 +383,23 @@ def test_app_shell_and_pwa():
     assert sw.headers["cache-control"] == "no-cache" and sw.headers["content-type"].startswith("text/javascript")
     assert '"/offline"' in sw.text and main.assets.url("css/components.css") in sw.text
 
+
+
+def test_window_answer_maps_to_v11_window_state():
+    # model-spec-v1.1 §10 switched on alone: four choices on screen, the v1.0 "바꿨음" still accepted from saved answers
+    q = next(q for q in QUESTIONS if q.key == "window_replaced")
+    assert [o.value for o in q.options] == ["full", "balcony", "no"]
+    old = HOME | {"built": "1995"}
+    want = {"full": "full", "balcony": "balcony", "no": "original", "yes": "replaced", "": "unknown"}
+    for answer, state in want.items():
+        home, _, _ = to_engine(parse(old | ({"window_replaced": answer} if answer else {})))
+        assert home.window_state == state and home.window_replaced is False
+    with pytest.raises(InputError):
+        parse(old | {"window_replaced": "half"})
+
+
+def test_part_cache_key_carries_the_engine_tag():
+    from webapp.engine import ENGINE_TAG
+    a = parse(HOME)
+    assert key_of(a, HEAT_KEYS, ENGINE_TAG) != key_of(a, HEAT_KEYS)
+    assert key_of(a, HEAT_KEYS, ENGINE_TAG) == key_of(dict(a), HEAT_KEYS, ENGINE_TAG)

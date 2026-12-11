@@ -36,6 +36,7 @@ class Question:
     unknown_label: str = "모름 · 건너뛰기"
     widget: str = "choices"  # "choices" | "select" | "year"
     applies: dict = field(default_factory=dict)  # shown only when another answer matches, e.g. {"position": (...)}
+    legacy: tuple[str, ...] = ()  # values no longer offered but still accepted from saved answers
 
     @property
     def essential(self) -> bool:
@@ -44,7 +45,7 @@ class Question:
 
     @property
     def values(self) -> set[str]:
-        vals = {o.value for o in self.options}
+        vals = {o.value for o in self.options} | set(self.legacy)
         return vals if self.required else vals | {UNKNOWN}
 
 
@@ -96,9 +97,14 @@ QUESTIONS: tuple[Question, ...] = (
     ),
     Question(
         "window_replaced", "home", "창(샷시)을 바꿨나요?",
-        (Option("yes", "바꿨음", "PVC 복층 등"), Option("no", "원래 창")),
-        default_text="원래 창(연식 범위)", grade="A",
-        hint="2003년 이전 승인 단지에서만 결과가 달라집니다. 20년 넘은 단지는 90%가 창을 바꿨습니다.",
+        (Option("full", "전부 바꿨음", "방·거실·발코니 창 모두"), Option("balcony", "발코니 창만 바꿨음", "거실 발코니 샷시"),
+         Option("no", "원래 창")),
+        # model-spec-v1.1 §10.2 (switched on alone, 2026-12-11): "모름" for 1987.7-2000.12 approvals = the 2002
+        # KIER/KICT survey mix by size (about 10 % original); "yes" = the v1.0 answer "바꿨음" (survey mix of full/balcony)
+        default_text="1987–2000년 승인은 조사 비율로 섞음(원래 창 약 10%), 그 뒤는 원래 창", grade="C",
+        hint="2008년 7월 이전 승인 단지에서만 결과가 달라집니다. 20년 넘은 단지는 약 90%가 창의 일부나 전부를 "
+             "바꿨습니다(전부는 약 3분의 1).",
+        legacy=("yes",),
     ),
     Question(
         "heating", "home", "난방 방식은요?",
