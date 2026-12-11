@@ -353,7 +353,9 @@ def heat_cards(out: dict, answers: dict | None = None) -> dict:
         premise = (top[0] == "windows" and out["home"]["year"] == 1990  # docs/seoul-dh-results.md D2a
                    and c["windows"].get("start") != "balcony")
         tips.append(dict(kind="heat", href=f"#{top[0]}", title="창 교체" if premise else top[1], tier=tier(top[2]["median"]),
-                         effects=[gain("이번 겨울 난방 에너지를 지금보다", f"{n0(top[2]['median'])}%", "아껴요")]))
+                         detail="겨울 난방 · 원래 창일 때" if premise else "겨울 난방",  # the row shows it as the note below
+                         effects=[gain("이번 겨울 난방 에너지를 지금보다", f"{n0(top[2]['median'])}%", "아껴요",
+                                       "지금 창이 원래 창일 때의 값이에요" if premise else "")]))
     return dict(cards=cards, compare=compare, ranking=rank_rows, vent=vent, n=out["n"], n_low=out["n_low_base"],
                 tips=tips, bill=scope.bill_note(ans),
                 control=_control_view(ans))  # no total kWh/m2: out of range in the Magok check, % only (model-spec-v1 §6)
