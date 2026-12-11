@@ -2438,6 +2438,7 @@
   .airflow__mark {
     position: absolute;
     bottom: 0;
+    white-space: nowrap; /* near the track's end it must not wrap into a column */
     color: var(--on-sky);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
