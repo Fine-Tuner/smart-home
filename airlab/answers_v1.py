@@ -70,6 +70,14 @@ def _compute(home, hh, n, seed, w) -> dict:
             b["u_win_ind"] = min(b["u_win_ind"], u)
         return b
 
+    v11 = home.window_state != "v1"  # model-spec-v1.1 §10: the card runs to "full" from the household's own state
+
+    def full(b):
+        return window(dict(b, u_win_ind=b["u_win_ind0"]), b["u_win_new"])
+
+    def original(b):
+        return dict(b, u_win_dir=b["u_win_dir0"], u_win_ind=b["u_win_ind0"])
+
     variants = {
         "base": lambda b, h, i: (b, h),
         "minus1": lambda b, h, i: (b, {**h, "t_set": h["t_set"] - 1.0}),
@@ -78,8 +86,10 @@ def _compute(home, hh, n, seed, w) -> dict:
         "close_room": lambda b, h, i: (b, {**h, "closed": min(h["closed"] + 1, 2)}),
         "vent_off": lambda b, h, i: (b, {**h, "vent": 0.0}),
         "vent_regular": lambda b, h, i: (b, {**h, "vent": VENT_REGULAR}),
-        "window": lambda b, h, i: (window(b, win_new[i]), h),
+        "window": (lambda b, h, i: (full(b), h)) if v11 else (lambda b, h, i: (window(b, win_new[i]), h)),
     }
+    if v11 and home.window_state == "unknown":  # the card's premise is "창이 원래 창일 때": start from original
+        variants["window_from"] = lambda b, h, i: (original(b), h)
     rows, tsets = [], []
     for f in variants.values():
         for i, (b, h) in enumerate(zip(bld, user)):
@@ -153,7 +163,18 @@ def _compute(home, hh, n, seed, w) -> dict:
         cards["ventilation"] = dict(applicable=False, reason="2006년 이전 승인 단지라 세대 환기장치 의무가 없었다")
 
     # 6. windows
-    if np.median([b["u_win_dir"] for b in bld]) > np.median(win_new) + 0.2 and not home.window_replaced:
+    if v11:  # model-spec-v1.1 §10.2: from the household's state ("모름" -> original, the card's premise) to "full"
+        r_era = s.era_ranges(home.year)
+        start = home.window_state
+        open_ = start in ("original", "unknown") or (start == "balcony" and not home.extended)
+        if r_era["u_win_replaced"] != r_era["u_win_dir"] and open_:
+            frm = tot.get("window_from", base)
+            eff = tot["window"] / np.where(keep, frm, np.nan) - 1
+            cards["windows"] = dict(evidence=LABEL["model"] + (", 비확장은 근사" if not home.extended else ""),
+                                    applicable=True, effect=_pct(eff, keep), start=start)
+        else:
+            cards["windows"] = dict(applicable=False, reason="이미 전부 교체했거나, 원래 창이 교체 창과 성능 차이가 작다")
+    elif np.median([b["u_win_dir"] for b in bld]) > np.median(win_new) + 0.2 and not home.window_replaced:
         cards["windows"] = dict(evidence=LABEL["model"] + (", 비확장은 근사" if not home.extended else ""),
                                 applicable=True, effect=_pct(ch["window"], keep))
     else:

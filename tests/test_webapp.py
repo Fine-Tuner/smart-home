@@ -149,6 +149,24 @@ def test_heat_cards_from_reference_output():
         assert next(r for r in vm["ranking"] if r["anchor"] == "setpoint")["value"] == f"{cards.n0(building)}%"
 
 
+@pytest.mark.skipif(not (ART / "answer-cards-v1.json").exists(), reason="run airlab.answers_v1 first")
+def test_window_card_states_original_window_premise_for_1990_era_only():
+    # docs/seoul-dh-results.md D2a: 1990 era key only; 2003 (D2b in range) keeps the plain wording
+    old = next(o for o in json.loads((ART / "answer-cards-v1.json").read_text()) if o["home"]["year"] == 1990)
+    for year, premise in ((1990, True), (2003, False)):
+        out = old | {"home": old["home"] | {"year": year}}
+        vm = cards.heat_cards(out)
+        win = next(c for c in vm["cards"] if c["id"] == "windows")
+        assert win["answer"].startswith("창이 원래 창일 때") is premise
+        rank = next(r for r in vm["ranking"] if r["anchor"] == "windows")
+        assert ("원래 창일 때" in rank["name"]) is premise
+        tip = vm["tips"][0]
+        if tip["href"] == "#windows":
+            assert ("원래 창일 때" in tip["detail"]) is premise
+        assert ("원래 창일 때" in win["stat"]["note"]) is premise
+        assert any("1.3배" in d for d in win["details"]) is premise
+
+
 @pytest.mark.skipif(not (ART / "iaq-v0.json").exists(), reason="run airlab.iaq_v0 first")
 def test_air_cards_from_reference_output():
     run = json.loads((ART / "iaq-v0.json").read_text())["runs"][0]

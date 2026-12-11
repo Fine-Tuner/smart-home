@@ -210,6 +210,8 @@ def draw_building(rng, home: Home) -> dict:
         mech_supply=_u(rng, iaq.R["mech_supply_ach"]) if r["mech_installed"] else 0.0,
         moist_recovery=_u(rng, iaq.R["moist_recovery"]),
     )
+    if b.get("win_state") in ("full", "balcony") and not home.extended:  # v1.1 §10.2: the balcony's outer glass
+        b["bal_u"] = min(b["bal_u"], b["u_win_new"])
     return b
 
 
