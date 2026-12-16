@@ -645,6 +645,34 @@
     counter-reset: step;
   }
 
+  /* one thin bar for the questions: how far through the current part */
+  .qbar {
+    height: var(--space-1);
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--glass-hover);
+  }
+
+  .qbar__fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--on-sky);
+    transition: width var(--duration-normal) var(--ease-standard);
+  }
+
+  /* one bar and one count ("필수 2 / 4", "난방 습관 3 / 6") instead of a second row of step bars */
+  [data-stepper] > .stepper {
+    display: none;
+  }
+
+  /* 동·호 waits until a complex is picked (its stack display would otherwise beat [hidden]) */
+  .unit[hidden],
+  .page-head[hidden] {
+    display: none;
+  }
+
   .stepper__item {
     flex: 1;
     padding-top: var(--space-3);

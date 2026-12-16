@@ -14,6 +14,9 @@ if (form && stepper && bar) {
   const prevButton = bar.querySelector("[data-prev]");
   const nextButton = bar.querySelector("[data-next]");
   const submitButton = bar.querySelector("[data-submit]");
+  const checkpoint = pages.findIndex((p) => p.hasAttribute("data-checkpoint"));
+  const eraHintText = () => document.querySelector("[data-era-hint]")?.textContent ?? "";
+  const intro = document.querySelector("[data-intro]");
   let current = 0;
   let depth = 0; // pages pushed onto history since load: "이전" goes back through them
 
@@ -34,14 +37,31 @@ if (form && stepper && bar) {
       label.classList.toggle("stepper__item--done", i < stepIndex);
       label.toggleAttribute("aria-current", i === stepIndex);
     });
-    const inStep = pages.filter((p) => steps[stepIndex].contains(p) && !isCheckpoint(p));
+    // one progress line: the required four first ("필수 2 / 4"), then each habits step on its own
+    const essential = current < checkpoint;
+    const inStep = essential
+      ? pages.slice(0, checkpoint)
+      : pages.filter(
+          (p) =>
+            steps[stepIndex].contains(p) &&
+            !isCheckpoint(p) &&
+            pages.indexOf(p) > checkpoint &&
+            needed(p),
+        );
     count.textContent = isCheckpoint(page)
       ? "필수 4개 완료"
-      : `${labels[stepIndex].textContent} ${inStep.indexOf(page) + 1} / ${inStep.length}`;
+      : `${essential ? "필수" : labels[stepIndex].textContent.replace(/^\d+\.\s*/, "")} ${inStep.indexOf(page) + 1} / ${inStep.length}`;
+    stepper.dataset.phase = essential || isCheckpoint(page) ? "essential" : "habits";
+    const fill = stepper.querySelector("[data-progress]");
+    if (fill) {
+      const done = isCheckpoint(page) ? 1 : (inStep.indexOf(page) + 1) / inStep.length;
+      fill.style.width = `${Math.round(done * 100)}%`;
+    }
+    intro?.toggleAttribute("hidden", current !== 0); // the big title only on the first screen
     const last = current === pages.length - 1;
     prevButton.hidden = current === 0;
     nextButton.hidden = last || isCheckpoint(page);
-    submitButton.hidden = isCheckpoint(page);
+    submitButton.hidden = essential || isCheckpoint(page); // no "결과 보기" before the required four
     submitButton.classList.toggle("button--primary", last);
     if (push) {
       history.pushState({ page: current }, "", `#${page.dataset.page}`);
@@ -65,8 +85,15 @@ if (form && stepper && bar) {
     return true;
   };
 
+  // The approval-period page only helps when the completion year sits near a rule change (the hint says so);
+  // otherwise the year already decides it, so the paged flow steps over it.
+  const needed = (page) => page?.dataset.page !== "q-era" || /기준이 바뀐/.test(eraHintText());
+
   const next = () => {
-    if (pageValid()) show(current + 1, { push: true });
+    if (!pageValid()) return;
+    let to = current + 1;
+    while (to < pages.length - 1 && !needed(pages[to])) to += 1;
+    show(to, { push: true });
   };
 
   const prev = () => {

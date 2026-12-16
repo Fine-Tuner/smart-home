@@ -258,7 +258,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     assert "우리 집으로 계산하기" in client.get("/today").text
     assert "finder__item" in client.get("/start", params={"q": "마곡엠밸리"}).text
     assert "finder__item" in client.get("/start/finder", params={"q": "마곡엠밸리"}).text
-    assert "승인은" in client.get("/api/era", params={"built": "2014"}).json()["hint"]
+    assert "기준이 바뀐 해" in client.get("/api/era", params={"built": "2014"}).json()["hint"]  # 2014 is near a rule change
     code = complexes.search("마곡엠밸리")[0].code
     assert complexes.get(code).built in client.get("/start", params={"complex": code}).text
     picked = client.get("/start", params={"complex": code}).text  # 마곡엠밸리: 지역난방 in K-apt

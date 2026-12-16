@@ -76,17 +76,17 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         "area", "home", "전용면적은요?",
         (Option("59", "59㎡", "옛 24–25평형"), Option("84", "84㎡", "옛 32–34평형")),
-        required=True, hint="v1은 LH 표준평면 두 가지만 계산합니다.", grade="A",
+        required=True, hint="둘 중 가까운 쪽을 골라 주세요.", grade="A",
     ),
     Question(
         "position", "home", "몇 층인가요?",
         (Option("mid", "중간층"), Option("top", "최상층", "지붕과 맞닿음"),
-         Option("low_ground", "1층", "아래가 주차장·창고"), Option("low_pilotis", "1층", "아래가 필로티(빈 공간)")),
+         Option("low_ground", "1층 · 아래가 막힘", "주차장·창고 위"), Option("low_pilotis", "1층 · 아래가 뚫림", "필로티(빈 공간) 위")),
         required=True, why="최상층은 같은 생활에서 중간층의 1.4–1.8배를 씁니다.", grade="A",
     ),
     Question(
-        "end_unit", "home", "옆 세대 없이 측면이 바깥에 닿는 끝 세대인가요?",
-        (Option("no", "아니요", "가운데 라인"), Option("yes", "예", "측세대")),
+        "end_unit", "home", "양옆에 이웃집이 있나요?",
+        (Option("no", "양옆 모두 있어요", "가운데 집"), Option("yes", "한쪽은 바깥 벽이에요", "끝 집(측세대)")),
         required=True, grade="A",
     ),
     Question(
