@@ -471,21 +471,27 @@
 
   .choice__note {
     color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
   }
 
+  /* a chosen answer reads at a glance: brighter, a white edge and a check */
   .choice:has(.choice__input:checked) {
-    border-color: var(--color-accent);
-    background: var(--color-surface);
+    border-color: var(--on-sky);
+    background: var(--glass-strong);
     box-shadow: var(--selected-ring);
+  }
+
+  .choice:has(.choice__input:checked)::after {
+    content: "✓";
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-3);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
   }
 
   .choice:has(.choice__input:focus-visible) {
     box-shadow: var(--focus-ring);
-  }
-
-  .choice--unknown {
-    border-style: dashed;
   }
 
   .chip--required {
@@ -1189,13 +1195,23 @@
     margin-inline: auto;
   }
 
+  /* the questions are a focused flow: no footer link, and room at the end for the pinned bar */
   :root:has(.wizard--paged) .site-footer {
+    display: none;
+  }
+
+  .wizard--paged {
     padding-bottom: calc(var(--space-9) * 1.5);
   }
 
-  .wizard-bar__submit,
+  /* 다음 leads; 결과 보기 is a quieter way out, 이전 the quietest */
   .wizard-bar__next {
     flex: 1;
+  }
+
+  .wizard-bar__submit:not(.button--primary) {
+    border-color: transparent;
+    background: transparent;
   }
 
   /* ---- app shell: bottom tab bar on phones (header nav on wider screens) ---- */
@@ -2623,21 +2639,6 @@
     padding: var(--space-3) 0 var(--space-4);
     background: linear-gradient(transparent, var(--sheet) 30%);
     text-align: center;
-  }
-
-  /* in the sheet a choice reads as chosen at a glance: brighter, a white edge and a check */
-  .plan__form .choice:has(.choice__input:checked) {
-    border-color: var(--on-sky);
-    background: var(--glass-strong);
-  }
-
-  .plan__form .choice:has(.choice__input:checked)::after {
-    content: "✓";
-    position: absolute;
-    top: var(--space-2);
-    right: var(--space-3);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-bold);
   }
 
   .plan__sheet-title {

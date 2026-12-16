@@ -28,8 +28,8 @@
         {% endfor %}
         {% if not q.required %}
           <label class="choice choice--unknown">
-            <input class="choice__input" type="radio" name="{{ q.key }}" value=""
-              {% if values[q.key] == "" %}checked{% endif %} />
+            {# not pre-ticked: "모름" is what an unanswered question means anyway, and a tick would look like an answer #}
+            <input class="choice__input" type="radio" name="{{ q.key }}" value="" />
             <span class="choice__label">{{ q.unknown_label }}</span>
 
           </label>
@@ -92,7 +92,7 @@
                 </div>
                 {# 동·호 → the home questions from the building registry (webapp/registry.py). Not stored. #}
                 <div class="unit stack stack--tight" data-unit {% if not picked %}hidden{% endif %}>
-                  <p class="field__hint">동·호를 적으면 면적, 층, 준공 연도를 건축물대장에서 채워요. 동·호는 저장하지 않아요.</p>
+                  <p class="field__hint">선택 · 동·호를 적으면 면적·층·준공 연도를 자동으로 채워요. 동·호는 저장하지 않아요.</p>
                   <div class="field__row">
                     <input class="field__input" type="text" name="dong" value="{{ unit.dong if unit else '' }}"
                       placeholder="동 (예: 201)" autocomplete="off" aria-label="동" data-unit-dong />

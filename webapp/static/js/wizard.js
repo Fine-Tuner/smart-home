@@ -41,16 +41,10 @@ if (form && stepper && bar) {
     const essential = current < checkpoint;
     const inStep = essential
       ? pages.slice(0, checkpoint)
-      : pages.filter(
-          (p) =>
-            steps[stepIndex].contains(p) &&
-            !isCheckpoint(p) &&
-            pages.indexOf(p) > checkpoint &&
-            needed(p),
-        );
+      : pages.filter((p, i) => i > checkpoint && needed(p)); // after the four: one count to the end
     count.textContent = isCheckpoint(page)
       ? "필수 4개 완료"
-      : `${essential ? "필수" : labels[stepIndex].textContent.replace(/^\d+\.\s*/, "")} ${inStep.indexOf(page) + 1} / ${inStep.length}`;
+      : `${essential ? "필수" : "더 알려주기"} ${inStep.indexOf(page) + 1} / ${inStep.length}`;
     stepper.dataset.phase = essential || isCheckpoint(page) ? "essential" : "habits";
     const fill = stepper.querySelector("[data-progress]");
     if (fill) {
@@ -87,7 +81,14 @@ if (form && stepper && bar) {
 
   // The approval-period page only helps when the completion year sits near a rule change (the hint says so);
   // otherwise the year already decides it, so the paged flow steps over it.
-  const needed = (page) => page?.dataset.page !== "q-era" || /기준이 바뀐/.test(eraHintText());
+  // A page is stepped over when its answer is already known: the approval period unless the year sits near a
+  // rule change, and the heating system when the picked complex filled it.
+  const needed = (page) => {
+    if (page?.dataset.page === "q-era") return /기준이 바뀐/.test(eraHintText());
+    if (page?.dataset.page === "q-heating")
+      return !(form.querySelector("[data-complex]")?.value && page.querySelector("input:checked"));
+    return true;
+  };
 
   const next = () => {
     if (!pageValid()) return;

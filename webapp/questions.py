@@ -102,8 +102,7 @@ QUESTIONS: tuple[Question, ...] = (
         # model-spec-v1.1 §10.2 (switched on alone, 2026-12-11): "모름" for 1987.7-2000.12 approvals = the 2002
         # KIER/KICT survey mix by size (about 10 % original); "yes" = the v1.0 answer "바꿨음" (survey mix of full/balcony)
         default_text="1987–2000년 승인은 조사 비율로 섞음(원래 창 약 10%), 그 뒤는 원래 창", grade="C",
-        hint="2008년 7월 이전 승인 단지에서만 결과가 달라집니다. 20년 넘은 단지는 약 90%가 창의 일부나 전부를 "
-             "바꿨습니다(전부는 약 3분의 1).",
+        hint="2008년쯤 이전에 지은 단지만 결과가 달라져요.",
         legacy=("yes",),
     ),
     Question(
@@ -133,7 +132,7 @@ QUESTIONS: tuple[Question, ...] = (
         "vent", "heat", "환기장치(전열교환기)를 켜나요?",
         (Option("never", "안 켠다"), Option("short", "하루 1–3시간"), Option("long", "하루 8시간 이상")),
         default_text="안 켬 50%, 1–3시간 30%, 8시간+ 20%", grade="D",
-        hint="2006년 이후 승인 단지에만 있습니다.",
+        hint="2006년쯤 이후 지은 단지에 있어요. 벽에 붙은 환기 조절기로 켜요.",
         why="환기장치가 있는 집에서 결과를 가장 크게 바꾸는 항목입니다.",
     ),
     Question(
