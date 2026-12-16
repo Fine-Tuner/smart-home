@@ -323,7 +323,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     r = client.post("/runs", data=HOME | {"heating": "central", "built": "1984"}, follow_redirects=False)
     central = r.headers["location"]
     page = client.get(central).text
-    assert "중앙난방 단지예요" in page and "계산 모양이 조금 달라요" in page and "1987년 이전" in page
+    assert "중앙난방 단지예요" in page and "표준과 달라서" in page and "1987년 이전" in page
     r = client.post(f"{central}/answer", data={"control": "valve"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("?tab=heat")
     valve_url = r.headers["location"].split("?")[0]

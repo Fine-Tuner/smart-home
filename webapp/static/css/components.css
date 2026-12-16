@@ -456,8 +456,11 @@
     transition: border-color var(--duration-fast) var(--ease-standard);
   }
 
-  .choice:hover {
-    border-color: var(--color-accent);
+  /* touch screens keep :hover on the last tapped spot, which looked like a second pick: mouse only */
+  @media (hover: hover) {
+    .choice:hover {
+      border-color: var(--color-accent);
+    }
   }
 
   .choice__input {
@@ -534,7 +537,8 @@
   .field__toggle {
     width: fit-content;
     cursor: pointer;
-    color: var(--color-accent);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
   }
 
   .field__more > p {
@@ -651,6 +655,11 @@
     counter-reset: step;
   }
 
+  .qcount {
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+  }
+
   /* one thin bar for the questions: how far through the current part */
   .qbar {
     height: var(--space-1);
@@ -764,7 +773,7 @@
   }
 
   .fitnote__summary {
-    color: var(--color-text-muted);
+    color: var(--color-text);
     cursor: pointer;
   }
 

@@ -50,7 +50,9 @@ if (form && stepper && bar) {
     stepper.dataset.phase = essential || isCheckpoint(page) ? "essential" : "habits";
     const fill = stepper.querySelector("[data-progress]");
     if (fill) {
-      const done = isCheckpoint(page) ? 1 : (inStep.indexOf(page) + 1) / inStep.length;
+      // one bar for the whole flow, so it never jumps back to empty after the required four
+      const all = pages.filter((p, i) => i !== checkpoint && needed(p));
+      const done = isCheckpoint(page) ? 4 / all.length : (all.indexOf(page) + 1) / all.length;
       fill.style.width = `${Math.round(done * 100)}%`;
     }
     intro?.toggleAttribute("hidden", current !== 0); // the big title only on the first screen

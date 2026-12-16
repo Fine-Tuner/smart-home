@@ -63,7 +63,7 @@
         {% for key, title, _desc, _qs in steps %}<li class="stepper__item" data-step-label="{{ key }}">{{ title }}</li>{% endfor %}
       </ol>
       <div class="qbar" aria-hidden="true"><i class="qbar__fill" data-progress></i></div>
-      <p class="small muted" aria-live="polite" data-count></p>
+      <p class="qcount" aria-live="polite" data-count></p>
     </div>
 
     <form class="stack stack--loose" method="post" action="/runs" data-wizard>
@@ -117,7 +117,7 @@
               <p class="muted">지금 결과를 볼 수 있어요. 생활 습관을 알려 주면 우리 집에 더 맞게 계산해요.</p>
               <div class="stack stack--tight">
                 <button class="button button--primary" type="submit">결과 보기</button>
-                <button class="button" type="button" data-next>습관 더 알려주기 · 1–2분</button>
+                <button class="button" type="button" data-next>습관 더 알려주기 · 2–3분</button>
               </div>
             </section>
 
