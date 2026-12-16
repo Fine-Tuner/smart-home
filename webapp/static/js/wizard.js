@@ -44,7 +44,9 @@ if (form && stepper && bar) {
       : pages.filter((p, i) => i > checkpoint && needed(p)); // after the four: one count to the end
     count.textContent = isCheckpoint(page)
       ? "필수 4개 완료"
-      : `${essential ? "필수" : "더 알려주기"} ${inStep.indexOf(page) + 1} / ${inStep.length}`;
+      : essential
+        ? `필수 ${inStep.indexOf(page) + 1} / 4`
+        : `더 알려주기 ${inStep.indexOf(page) + 1} / ${inStep.length} · 언제든 결과 보기로 끝낼 수 있어요`;
     stepper.dataset.phase = essential || isCheckpoint(page) ? "essential" : "habits";
     const fill = stepper.querySelector("[data-progress]");
     if (fill) {
@@ -245,7 +247,6 @@ if (finderInput && finderResults) {
       if (unitBox) {
         unitBox.hidden = false;
         unitResult?.replaceChildren();
-        unitDong?.focus();
         fetch(`/api/unit?${new URLSearchParams({ complex: complexInput.value })}`); // start the registry fetch early
       } else {
         builtInput.focus();

@@ -74,14 +74,14 @@ QUESTIONS: tuple[Question, ...] = (
         grade="A",
     ),
     Question(
-        "area", "home", "전용면적은요?",
-        (Option("59", "59㎡", "옛 24–25평형"), Option("84", "84㎡", "옛 32–34평형")),
+        "area", "home", "집 크기는요?",
+        (Option("59", "20평대", "전용 59㎡ · 24–25평형"), Option("84", "30평대", "전용 84㎡ · 32–34평형")),
         required=True, hint="둘 중 가까운 쪽을 골라 주세요.", grade="A",
     ),
     Question(
         "position", "home", "몇 층인가요?",
         (Option("mid", "중간층"), Option("top", "최상층", "지붕과 맞닿음"),
-         Option("low_ground", "1층 · 아래가 막힘", "주차장·창고 위"), Option("low_pilotis", "1층 · 아래가 뚫림", "필로티(빈 공간) 위")),
+         Option("low_ground", "1층", "아래가 주차장이나 창고"), Option("low_pilotis", "1층 (위로 띄운 집)", "아래가 기둥만 있는 빈 공간")),
         required=True, why="최상층은 같은 생활에서 중간층의 1.4–1.8배를 씁니다.", grade="A",
     ),
     Question(

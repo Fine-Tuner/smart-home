@@ -477,8 +477,8 @@
   /* a chosen answer reads at a glance: brighter, a white edge and a check */
   .choice:has(.choice__input:checked) {
     border-color: var(--on-sky);
-    background: var(--glass-strong);
-    box-shadow: var(--selected-ring);
+    background: var(--chosen);
+    box-shadow: var(--chosen-ring);
   }
 
   .choice:has(.choice__input:checked)::after {
@@ -674,6 +674,16 @@
   }
 
   /* 동·호 waits until a complex is picked (its stack display would otherwise beat [hidden]) */
+  .unit__summary {
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+  }
+
+  .unit[open] > .unit__summary {
+    margin-bottom: var(--space-3);
+  }
+
   .unit[hidden],
   .page-head[hidden] {
     display: none;
@@ -743,6 +753,19 @@
 
   .callout__title {
     font-weight: var(--font-weight-bold);
+  }
+
+  /* how this home differs from the calculated shape: one quiet line, details on tap */
+  .fitnote {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--glass);
+    font-size: var(--font-size-sm);
+  }
+
+  .fitnote__summary {
+    color: var(--color-text-muted);
+    cursor: pointer;
   }
 
   .fit-notes {

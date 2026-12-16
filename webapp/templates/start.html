@@ -6,7 +6,7 @@
     <legend class="field__legend">
       {{ q.title }}
       {% if q.essential %}<span class="chip chip--required chip--plain">필수</span>{% endif %}
-      {% if q.priority %}<span class="chip chip--assumption">답하면 더 정확해요</span>{% endif %}
+      
     </legend>
     {% if q.hint %}<p class="field__hint">{{ q.hint }}</p>{% endif %}
     {% if q.widget == "year" %}
@@ -91,18 +91,21 @@
                   {% include "partials/finder.html" %}
                 </div>
                 {# 동·호 → the home questions from the building registry (webapp/registry.py). Not stored. #}
-                <div class="unit stack stack--tight" data-unit {% if not picked %}hidden{% endif %}>
-                  <p class="field__hint">선택 · 동·호를 적으면 면적·층·준공 연도를 자동으로 채워요. 동·호는 저장하지 않아요.</p>
-                  <div class="field__row">
-                    <input class="field__input" type="text" name="dong" value="{{ unit.dong if unit else '' }}"
-                      placeholder="동 (예: 201)" autocomplete="off" aria-label="동" data-unit-dong />
-                    <input class="field__input" type="text" name="ho" value="{{ unit.ho if unit else '' }}"
-                      inputmode="numeric" placeholder="호 (예: 1202)" autocomplete="off" aria-label="호" data-unit-ho />
-                    <button class="button" type="submit" formaction="/start#q-built" formmethod="get" formnovalidate
-                      data-unit-go>채우기</button>
+                <details class="unit" data-unit {% if not picked %}hidden{% endif %}{% if unit %} open{% endif %}>
+                  <summary class="unit__summary">동·호로 면적·층 자동 채우기 <span class="muted">· 선택</span></summary>
+                  <div class="stack stack--tight">
+                    <div class="field__row">
+                      <input class="field__input" type="text" name="dong" value="{{ unit.dong if unit else '' }}"
+                        placeholder="동 (예: 201)" autocomplete="off" aria-label="동" data-unit-dong />
+                      <input class="field__input" type="text" name="ho" value="{{ unit.ho if unit else '' }}"
+                        inputmode="numeric" placeholder="호 (예: 1202)" autocomplete="off" aria-label="호" data-unit-ho />
+                      <button class="button" type="submit" formaction="/start#q-built" formmethod="get" formnovalidate
+                        data-unit-go>채우기</button>
+                    </div>
+                    <p class="field__hint">동·호는 저장하지 않아요.</p>
+                    <div data-unit-result aria-live="polite">{% include "partials/unit.html" %}</div>
                   </div>
-                  <div data-unit-result aria-live="polite">{% include "partials/unit.html" %}</div>
-                </div>
+                </details>
               </fieldset>
               {% for q in qs if q.widget == "year" %}{{ field(q, page=false) }}{% endfor %}
             </div>

@@ -204,8 +204,8 @@ def test_fit_notes():
     assert "탑상형" in scope.fit_notes(parse(HOME), template="tower_corner")[0]
     assert "동쪽" in scope.fit_notes(parse(HOME | {"facing": "E"}))[0]
     assert scope.fit_notes(parse(HOME | {"facing": "SE"})) == []  # within 45° of south
-    assert "3베이" in scope.fit_notes(parse(HOME | {"bays": "3"}))[0]
-    assert "2베이" in scope.fit_notes(parse(HOME | {"bays": "4"}), template="slab59_2bay")[0]
+    assert "방이 2개" in scope.fit_notes(parse(HOME | {"bays": "3"}))[0]
+    assert "방이 1개" in scope.fit_notes(parse(HOME | {"bays": "4"}), template="slab59_2bay")[0]
 
 
 @pytest.mark.skipif(not (ART / "answer-cards-v1.json").exists(), reason="run airlab.answers_v1 first")
@@ -323,7 +323,7 @@ def test_pages_end_to_end(tmp_path, monkeypatch):
     r = client.post("/runs", data=HOME | {"heating": "central", "built": "1984"}, follow_redirects=False)
     central = r.headers["location"]
     page = client.get(central).text
-    assert "중앙난방 단지예요" in page and "계산 기준과 다른 점" in page and "1987년 이전" in page
+    assert "중앙난방 단지예요" in page and "계산 모양이 조금 달라요" in page and "1987년 이전" in page
     r = client.post(f"{central}/answer", data={"control": "valve"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("?tab=heat")
     valve_url = r.headers["location"].split("?")[0]
