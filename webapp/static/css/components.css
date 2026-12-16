@@ -1309,18 +1309,21 @@
       display: none;
     }
 
+    /* a floating glass pill, inset from the edges; the current tab sits in a lighter pill of its own */
     .tabbar {
       position: fixed;
-      right: 0;
-      bottom: 0;
-      left: 0;
+      right: var(--space-5);
+      bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+      left: var(--space-5);
       z-index: var(--z-sticky);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      padding-bottom: env(safe-area-inset-bottom);
-      border-top: var(--border-width) solid var(--color-hairline);
-      background: var(--color-frost);
-      backdrop-filter: var(--blur-frost);
+      padding: var(--space-2);
+      border: var(--border-width) solid var(--bar-line);
+      border-radius: var(--radius-pill);
+      background: var(--bar-glass);
+      box-shadow: var(--bar-shadow);
+      backdrop-filter: var(--bar-blur);
     }
 
     .tabbar__item {
@@ -1330,15 +1333,18 @@
       justify-content: center;
       gap: var(--space-1);
       min-height: var(--tabbar-height);
-      color: var(--color-text-muted);
+      border-radius: var(--radius-pill);
+      color: var(--on-sky-muted);
       font-size: var(--font-size-xs);
       font-weight: var(--font-weight-medium);
       text-decoration: none;
       letter-spacing: normal;
+      transition: background var(--duration-fast) var(--ease-standard);
     }
 
     .tabbar__item[aria-current="page"] {
-      color: var(--color-accent);
+      background: var(--bar-active);
+      color: var(--on-sky);
       font-weight: var(--font-weight-bold);
     }
 
@@ -1352,13 +1358,13 @@
       stroke-width: 1.75;
     }
 
-    /* Room for the bar under the footer, and pinned action bars sit just above it. */
+    /* Room for the floating bar under the content, and pinned action bars sit just above it. */
     :root:has(.tabbar) body {
-      padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+      padding-bottom: calc(var(--tabbar-height) + var(--space-8) + env(safe-area-inset-bottom));
     }
 
     :root:has(.tabbar) .cta-bar {
-      bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+      bottom: calc(var(--tabbar-height) + var(--space-6) + env(safe-area-inset-bottom));
       padding-bottom: var(--space-3);
     }
   }
