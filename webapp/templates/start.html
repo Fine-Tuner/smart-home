@@ -145,10 +145,13 @@
         </section>
       {% endfor %}
 
-      <div class="cta-bar wizard-bar" data-wizard-bar hidden>
-        <button class="button button--ghost" type="button" data-prev>이전</button>
-        <button class="button wizard-bar__submit" type="submit" data-submit>결과 보기</button>
+      {# one round back button, one wide 다음; leaving early is a quiet text link under them #}
+      <div class="wizard-bar" data-wizard-bar hidden>
+        <button class="wizard-bar__back" type="button" data-prev aria-label="이전">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+        </button>
         <button class="button button--primary wizard-bar__next" type="button" data-next>다음</button>
+        <button class="wizard-bar__submit" type="submit" data-submit>여기까지 답하고 결과 보기</button>
       </div>
     </form>
   </div>

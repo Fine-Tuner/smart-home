@@ -1201,6 +1201,7 @@
 
   [data-page][hidden],
   .cta-bar[hidden],
+  .wizard-bar[hidden],
   .wizard-bar [hidden] {
     display: none;
   }
@@ -1216,15 +1217,76 @@
     font-size: var(--font-size-2xl);
   }
 
-  /* Pinned to the screen bottom even when a question is short; the page keeps room for it. */
+  /* Pinned to the screen bottom, floating on the sky: a round back button and one wide 다음, a quiet
+     "결과 보기" link under them. No band: the sky fades in behind so the content scrolls away under it. */
   .wizard-bar {
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
-    flex-wrap: nowrap;
+    z-index: var(--z-sticky);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "back main"
+      "link link";
+    align-items: center;
+    gap: var(--space-3) var(--space-3);
     max-width: var(--content-narrow);
     margin-inline: auto;
+    padding: var(--space-6) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, transparent, var(--sky-bottom) 45%);
+  }
+
+  .wizard-bar__back {
+    display: grid;
+    grid-area: back;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--glass-strong);
+    color: var(--on-sky);
+    cursor: pointer;
+    backdrop-filter: var(--blur-glass);
+  }
+
+  .wizard-bar__back svg {
+    width: var(--space-6);
+    height: var(--space-6);
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.2;
+  }
+
+  .wizard-bar__next,
+  .wizard-bar__submit.button--primary {
+    grid-area: main;
+    min-height: var(--control-height);
+  }
+
+  /* no back button on the first question: 다음 takes the whole row */
+  .wizard-bar:has(> .wizard-bar__back[hidden]) .wizard-bar__next,
+  .wizard-bar:has(> .wizard-bar__back[hidden]) .wizard-bar__submit.button--primary {
+    grid-column: 1 / -1;
+  }
+
+  .wizard-bar__submit:not(.button--primary) {
+    grid-area: link;
+    justify-self: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+    cursor: pointer;
   }
 
   /* the questions are a focused flow: no footer link, and room at the end for the pinned bar */
@@ -1233,17 +1295,7 @@
   }
 
   .wizard--paged {
-    padding-bottom: calc(var(--space-9) * 1.5);
-  }
-
-  /* 다음 leads; 결과 보기 is a quieter way out, 이전 the quietest */
-  .wizard-bar__next {
-    flex: 1;
-  }
-
-  .wizard-bar__submit:not(.button--primary) {
-    border-color: transparent;
-    background: transparent;
+    padding-bottom: calc(var(--space-9) * 2);
   }
 
   /* ---- app shell: bottom tab bar on phones (header nav on wider screens) ---- */

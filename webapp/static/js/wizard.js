@@ -60,7 +60,10 @@ if (form && stepper && bar) {
     prevButton.hidden = current === 0;
     nextButton.hidden = last || isCheckpoint(page);
     submitButton.hidden = essential || isCheckpoint(page); // no "결과 보기" before the required four
+    // on the last question 결과 보기 takes 다음's place as the wide button
+    submitButton.classList.toggle("button", last);
     submitButton.classList.toggle("button--primary", last);
+    submitButton.textContent = last ? "결과 보기" : "여기까지 답하고 결과 보기";
     if (push) {
       history.pushState({ page: current }, "", `#${page.dataset.page}`);
       depth += 1;

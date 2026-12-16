@@ -154,6 +154,7 @@
     --color-backdrop: rgb(0 0 0 / 40%);
 
     /* ---- motion ---- */
+    --control-height: 3.25rem; /* the question bar: round back button and the wide 다음 */
     --duration-fast: 120ms;
     --duration-normal: 200ms;
     --duration-chev: 1.5s; /* today's plan: one chevron after another lights up */
